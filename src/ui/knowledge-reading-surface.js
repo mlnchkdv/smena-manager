@@ -70,6 +70,13 @@ export function replaceReadingMarkup(root, html, retained = []) {
     const table = retainedFileTable(root, html);
     if (table) retained.push(table);
   }
+  // Catalog results can arrive while the user is about to activate this menu.
+  // Keep the trigger connected and refresh the menu's contents as usual.
+  const fileActions = root.querySelector('summary[data-file-actions-trigger]');
+  const fileActionsScope = fileActions?.dataset.fileActionsTrigger;
+  if (fileActionsScope && html.includes(`data-file-actions-trigger="${esc(fileActionsScope)}"`)) {
+    retained.push({ node: fileActions, selector: `summary[data-file-actions-trigger="${CSS.escape(fileActionsScope)}"]` });
+  }
   if (!retained.length || !keepConnected(root, html, retained)) {
     root.innerHTML = html;
     if (hasFileList) rememberFileRows(root);

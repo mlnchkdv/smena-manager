@@ -207,7 +207,8 @@ export function pageFiles(projectId = null) {
   const uploadPath = [proj(uploadProject)?.name, ...fileFolderPath(proj(uploadProject), currentFolder?.id).map(folder => folder.name)]
     .filter(Boolean)
     .join(' / ');
-  const details = `<details class="files-details ui-menu" ${S.ui.fileDetailsOpen ? 'open' : ''}><summary class="ibtn" aria-label="Details" title="Details">${ic('ellipsis', 16)}</summary><div class="files-details-panel">${
+  const actionsScope = esc(JSON.stringify([getSessionGeneration(), D().ws.id || D().ws.url, projectId || '', isRussian()]));
+  const details = `<details class="files-details ui-menu" ${S.ui.fileDetailsOpen ? 'open' : ''}><summary class="ibtn" data-file-actions-trigger="${actionsScope}" aria-label="Details" title="Details">${ic('ellipsis', 16)}</summary><div class="files-details-panel" data-keep="file-actions:${actionsScope}">${
     projectId
       ? ''
       : `<section class="files-summary" aria-label="File summary">
