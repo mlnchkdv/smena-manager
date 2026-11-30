@@ -185,7 +185,7 @@ export function renderSidebar() {
       .join('');
   const workspaceItems = items('workspace');
   const inProj = u.route === 'project' ? u.params.id : null;
-  return `<nav class="side" aria-label="Main">
+  return `<nav class="side" id="workspace-navigation" aria-label="Main">
     <div class="side-top">
       <div class="row" style="gap:2px">
         <button class="ws grow" data-a="pop" data-pop="ws" aria-haspopup="menu" title="${esc(tr('Switch workspace'))}">
@@ -295,7 +295,7 @@ export function renderTopbar() {
     state === 'saved' && !S.ui.workspaceSettingsDirty && S.ui.lastSyncedAt ? `${tr('Last synchronized')}: ${fmtTimestamp(S.ui.lastSyncedAt, true)}` : syncLabel;
   const returnLabel = tr(S.ui.materialSource?.route === 'graph' ? 'Back to graph' : 'Back to search');
   return `<header class="topbar">
-    <button class="ibtn" data-a="openMnav" aria-label="Open navigation" id="mnav-btn">${ic('menu', 17)}</button>
+    <button class="ibtn" data-a="openMnav" aria-label="Open navigation" id="mnav-btn" aria-controls="workspace-navigation" aria-expanded="${!!S.ui.mnav}" aria-haspopup="dialog">${ic('menu', 17)}</button>
     <button class="workspace-context pillbtn" data-a="pop" data-pop="ws" title="${esc(D().ws.name)}" aria-label="${esc(tr('Switch workspace'))}: ${esc(D().ws.name)}"><span class="trunc" translate="no">${esc(D().ws.name)}</span>${ic('chevron-down', 12)}</button>
     ${S.ui.materialSource ? `<button class="ibtn" data-a="returnToMaterialSource" aria-label="${esc(returnLabel)}" title="${esc(returnLabel)}">${ic('arrow-left', 16)}</button>` : ''}<nav class="crumbs trunc" aria-label="Breadcrumb">${crumbs()}</nav>
     <span class="sp"></span>
@@ -314,6 +314,6 @@ export function renderBottomNav() {
     `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(tr(route === 'mytasks' ? 'Tasks' : label))}</span>${extra}</button>`;
   return `<nav class="bottomnav" aria-label="Primary">
     ${b('home', 'Home', 'house')}${b('mytasks', 'My Tasks', 'circle-check')}${b('projects', 'Projects', 'folder-kanban')}${b('inbox', 'Inbox', 'inbox', unread ? '<span class="bdot"></span>' : '')}
-    <button id="bottom-menu-trigger" data-a="openMnav">${ic('ellipsis', 19)}<span>More</span></button>
+    <button id="bottom-menu-trigger" data-a="openMnav" aria-controls="workspace-navigation" aria-expanded="${!!S.ui.mnav}" aria-haspopup="dialog">${ic('ellipsis', 19)}<span>More</span></button>
   </nav>`;
 }

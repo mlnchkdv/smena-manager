@@ -718,17 +718,22 @@ test('mobile navigation keeps focus visible after route changes and resizing in 
     await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
+      const trigger = page.locator('[data-a=openMnav]:visible').first();
       for (const route of ['files', 'knowledge', 'whiteboards', 'graph']) {
-        await page.locator('[data-a=openMnav]:visible').first().click();
-        await expect(page.locator('.side')).toHaveAttribute('aria-modal', 'true');
+        await expect(trigger).toHaveAttribute('aria-controls', 'workspace-navigation');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await trigger.click();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('#workspace-navigation')).toHaveAttribute('aria-modal', 'true');
         await page.locator(`.side [data-a="go"][data-r="${route}"]`).click();
         await expect(page.locator('.side')).toHaveAttribute('aria-hidden', 'true');
         await expect(page.locator('#main-content')).toBeFocused();
         await expectNoPageOverflow(page);
       }
-      await page.locator('[data-a=openMnav]:visible').first().click();
+      await trigger.click();
       await page.keyboard.press('Escape');
-      await expect(page.locator('[data-a=openMnav]:visible').first()).toBeFocused();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      await expect(trigger).toBeFocused();
     }
     await page.setViewportSize({ width: 1366, height: 768 });
     await expect(page.locator('.side')).not.toHaveAttribute('inert', '');
