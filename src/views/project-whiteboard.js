@@ -178,27 +178,27 @@ export function projectWhiteboard(project) {
       <button type="button" data-a="whiteboardToggleOutline" data-view="canvas" class="${state.outline ? '' : 'on'}" aria-pressed="${!state.outline}">${ic('layout-dashboard', 15)}${T('Canvas', 'Холст')}</button>
       <button type="button" data-a="whiteboardToggleOutline" data-view="list" class="${state.outline ? 'on' : ''}" aria-pressed="${!!state.outline}">${ic('list', 15)}${T('Outline', 'Список')}</button>
     </div>`;
-  return `<section class="project-whiteboard${state.focus ? ' is-focused' : ''}${state.presentationId ? ' is-presenting' : ''}" data-project="${esc(project.id)}" ${connectionSource ? 'data-connecting="true"' : ''} data-has-selection="${Boolean(selectedIds.length || state.selectedEdge)}" data-multi-select="${!!state.multiSelect}" aria-label="${T('Whiteboard canvas', 'Содержимое холста')}" translate="no">${mobileView}<div class="whiteboard-toolbar" id="whiteboard-edit-toolbar" role="group" aria-label="${T('Canvas editing tools', 'Инструменты редактирования холста')}">
-  ${
-    editable
-      ? `<details class="ui-menu whiteboard-add" ${disclosureAttributes('whiteboard-add:' + project.id)}><summary class="btn btn-primary btn-sm" aria-label="${T('Add', 'Добавить')}">${ic('plus', 15)}<span>${T('Add', 'Добавить')}</span></summary><div>${[
-          ['whiteboardNewText', 'sticky-note', 'Text card', 'Текстовая карточка'],
-          ['whiteboardAddMaterial', 'file-plus', 'Linked material', 'Связанный материал'],
-          ['whiteboardNewFrame', 'square-dashed', 'Frame', 'Рамка'],
-          ['whiteboardNewShape', 'shapes', 'Shape', 'Фигура'],
-          ['whiteboardUploadMedia', 'image', 'Image or PDF', 'Изображение или PDF'],
-          ['whiteboardPaste', 'clipboard-paste', 'Paste link or text', 'Вставить ссылку или текст'],
-          ['whiteboardAddWebsite', 'globe', 'Website', 'Сайт'],
-          ['whiteboardNewEdge', 'move-right', 'Connection', 'Связь'],
-        ]
-          .map(([a, i, en, ru]) => `<button data-a="${a}">${ic(i, 15)}${T(en, ru)}</button>`)
-          .join(
-            '',
-          )}<p class="hint whiteboard-add-hint">${T('Drop images or PDF onto the canvas. Ctrl/Cmd + V pastes images, links or text.', 'Перетащите изображения или PDF на холст. Ctrl/Cmd + V вставляет изображения, ссылки или текст.')}</p></div></details>${button('whiteboardUndo', 'undo-2', 'Undo', 'Отменить', state.undo.length ? '' : 'disabled')}`
-      : `<span class="hint">${T('Read only', 'Только просмотр')}</span>`
-  }
+  const addMenu = editable
+    ? `<details class="ui-menu whiteboard-add" ${disclosureAttributes('whiteboard-add:' + project.id)}><summary class="btn btn-primary btn-sm" aria-label="${T('Add', 'Добавить')}">${ic('plus', 15)}<span>${T('Add', 'Добавить')}</span></summary><div>${[
+        ['whiteboardNewText', 'sticky-note', 'Text card', 'Текстовая карточка'],
+        ['whiteboardAddMaterial', 'file-plus', 'Linked material', 'Связанный материал'],
+        ['whiteboardNewFrame', 'square-dashed', 'Frame', 'Рамка'],
+        ['whiteboardNewShape', 'shapes', 'Shape', 'Фигура'],
+        ['whiteboardUploadMedia', 'image', 'Image or PDF', 'Изображение или PDF'],
+        ['whiteboardPaste', 'clipboard-paste', 'Paste link or text', 'Вставить ссылку или текст'],
+        ['whiteboardAddWebsite', 'globe', 'Website', 'Сайт'],
+        ['whiteboardNewEdge', 'move-right', 'Connection', 'Связь'],
+      ]
+        .map(([a, i, en, ru]) => `<button data-a="${a}">${ic(i, 15)}${T(en, ru)}</button>`)
+        .join(
+          '',
+        )}<p class="hint whiteboard-add-hint">${T('Drop images or PDF onto the canvas. Ctrl/Cmd + V pastes images, links or text.', 'Перетащите изображения или PDF на холст. Ctrl/Cmd + V вставляет изображения, ссылки или текст.')}</p></div></details>`
+    : '';
+  return `<section class="project-whiteboard${state.focus ? ' is-focused' : ''}${state.presentationId ? ' is-presenting' : ''}" data-project="${esc(project.id)}" ${connectionSource ? 'data-connecting="true"' : ''} data-has-selection="${Boolean(selectedIds.length || state.selectedEdge)}" data-multi-select="${!!state.multiSelect}" aria-label="${T('Whiteboard canvas', 'Содержимое холста')}" translate="no"><div class="whiteboard-toolbar" role="group" aria-label="${T('Canvas editing tools', 'Инструменты редактирования холста')}">
+  <div class="whiteboard-primary-tools">${mobileView}${addMenu}</div><div class="whiteboard-extra-tools" id="whiteboard-edit-toolbar">
+  ${editable ? button('whiteboardUndo', 'undo-2', 'Undo', 'Отменить', state.undo.length ? '' : 'disabled') : `<span class="hint">${T('Read only', 'Только просмотр')}</span>`}
   ${button('whiteboardToggleSelection', 'square-check', 'Select cards', 'Выбрать карточки', `aria-pressed="${!!state.multiSelect}" ${state.multiSelect ? 'aria-describedby="whiteboard-multi-help"' : ''}`)}<span class="whiteboard-count">${stored.nodes.length} / 200 · ${C(stored.edges.length, 'connection')}</span><span class="sp"></span><button class="btn btn-secondary btn-sm whiteboard-view-toggle" data-a="whiteboardToggleOutline" aria-label="${state.outline ? T('Outline. Show canvas', 'Список. Показать холст') : T('Canvas. Show outline', 'Холст. Показать список')}" title="${state.outline ? T('Outline. Show canvas', 'Список. Показать холст') : T('Canvas. Show outline', 'Холст. Показать список')}">${ic(state.outline ? 'layout-dashboard' : 'list', 15)}<span>${state.outline ? T('Canvas', 'Холст') : T('Outline', 'Список')}</span></button>${state.outline ? '' : `${whiteboardNavigation(state, editable)}`}<button class="btn btn-secondary btn-sm whiteboard-focus-toggle" data-a="whiteboardToggleFocus" aria-label="${state.focus ? T('Exit focus', 'Выйти из фокуса') : T('Focus', 'Фокус')}" aria-pressed="${!!state.focus}">${ic(state.focus ? 'minimize' : 'maximize', 15)}<span>${state.focus ? T('Exit focus', 'Выйти') : T('Focus', 'Фокус')}</span></button><button class="ibtn whiteboard-tools" data-a="openWhiteboardTools" aria-label="${T('More tools', 'Другие инструменты')}" title="${T('More tools', 'Другие инструменты')}">${ic('ellipsis', 16)}</button>
-  </div>${state.uploadingMedia ? `<div class="whiteboard-upload-status" role="status">${T('Uploading media…', 'Загружаем материалы…')}<button class="btn btn-ghost btn-sm" data-a="whiteboardUploadProgress">${T('Uploads', 'Загрузки')}</button></div>` : ''}<p id="whiteboard-help" class="sr">${state.outline ? T('Outline: choose a card to read or edit it. Connections are listed below.', 'Список: выберите карточку для чтения или изменения. Связи показаны ниже.') : whiteboardNavigationHint(navigationMode, editable)}</p>
+  </div></div>${state.uploadingMedia ? `<div class="whiteboard-upload-status" role="status">${T('Uploading media…', 'Загружаем материалы…')}<button class="btn btn-ghost btn-sm" data-a="whiteboardUploadProgress">${T('Uploads', 'Загрузки')}</button></div>` : ''}<p id="whiteboard-help" class="sr">${state.outline ? T('Outline: choose a card to read or edit it. Connections are listed below.', 'Список: выберите карточку для чтения или изменения. Связи показаны ниже.') : whiteboardNavigationHint(navigationMode, editable)}</p>
   <span class="sr" role="status" data-whiteboard-layer-status></span>${whiteboardPresentationNavigation(board, state)}${connectionSource ? whiteboardConnectionControls(connectionSource, state.reconnect) : selectedIds.length > 1 ? groupSelectionToolbar(project.id, board, selectedIds, state, editable) : whiteboardContext(board, state, editable)}${state.multiSelect ? `<p class="${selectedIds.length ? 'sr' : 'whiteboard-multi-hint'}" id="whiteboard-multi-help">${selectionHelp}</p>` : ''}
   ${
     state.outline

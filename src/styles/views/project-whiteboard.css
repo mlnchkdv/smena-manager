@@ -909,13 +909,13 @@
     flex-wrap: nowrap;
   }
   .whiteboard-toolbar .whiteboard-count,
-  .whiteboard-toolbar > .sp {
+  .whiteboard-extra-tools > .sp {
     display: none;
   }
-  .whiteboard-toolbar > button > span {
+  .whiteboard-extra-tools > button > span {
     display: none;
   }
-  .whiteboard-toolbar > button {
+  .whiteboard-extra-tools > button {
     min-width: 44px;
     padding-inline: 8px;
   }
@@ -924,16 +924,6 @@
   }
 }
 
-@media (max-width: 380px) {
-  .whiteboard-toolbar .whiteboard-add > summary > span {
-    display: none;
-  }
-  .whiteboard-toolbar .whiteboard-add > summary {
-    width: 44px;
-    min-width: 44px;
-    padding-inline: 8px;
-  }
-}
 .whiteboard-outline-group-tools {
   grid-column: 1 / -1;
   display: flex;
@@ -1006,7 +996,7 @@
 }
 
 /* Keep gestures with the primary tools; details are disclosed on demand. */
-.whiteboard-toolbar > .whiteboard-gesture {
+.whiteboard-extra-tools > .whiteboard-gesture {
   padding: 0;
   gap: 2px;
   flex-wrap: nowrap;
@@ -1016,7 +1006,6 @@
   padding: 8px;
 }
 @media (max-width: 900px), (max-height: 500px) {
-  .whiteboard-toolbar .whiteboard-add > summary > span,
   .whiteboard-toolbar .whiteboard-gesture > button:not(.select-btn) > span,
   .whiteboard-toolbar .whiteboard-gesture-help,
   .whiteboard-toolbar .whiteboard-count {
@@ -1035,10 +1024,10 @@
     gap: 2px;
     padding: 4px;
   }
-  .whiteboard-toolbar > button > span {
+  .whiteboard-extra-tools > button > span {
     display: none;
   }
-  .whiteboard-toolbar > .whiteboard-focus-toggle > span {
+  .whiteboard-extra-tools > .whiteboard-focus-toggle > span {
     display: inline;
   }
   .whiteboard-toolbar .whiteboard-focus-toggle {
@@ -1052,7 +1041,7 @@
   .whiteboard-page .whiteboard-viewport {
     height: max(180px, calc(100dvh - 170px));
   }
-  .whiteboard-toolbar > .whiteboard-tools {
+  .whiteboard-extra-tools > .whiteboard-tools {
     margin-left: auto;
   }
 }
@@ -1256,7 +1245,7 @@
   max-width: 160px;
   min-height: 34px;
 }
-.whiteboard-toolbar > .whiteboard-gesture {
+.whiteboard-extra-tools > .whiteboard-gesture {
   flex-shrink: 0;
 }
 @media (max-width: 640px), (pointer: coarse) {
@@ -1432,10 +1421,10 @@
     padding: 6px;
     min-height: 56px;
   }
-  .whiteboard-toolbar > :is([data-a='whiteboardUndo'], .whiteboard-count, .sp) {
+  .whiteboard-extra-tools > :is([data-a='whiteboardUndo'], .whiteboard-count, .sp) {
     display: none;
   }
-  .whiteboard-toolbar > .whiteboard-gesture {
+  .whiteboard-extra-tools > .whiteboard-gesture {
     order: 0;
     flex: 1 1 60px;
     min-width: 0;
@@ -1458,7 +1447,7 @@
   }
 }
 @media (max-width: 365px) {
-  .whiteboard-toolbar > .whiteboard-gesture {
+  .whiteboard-extra-tools > .whiteboard-gesture {
     flex: 0 0 44px;
   }
   .whiteboard-gesture .select-btn > .trunc {
@@ -1626,7 +1615,7 @@
   font-size: var(--fs-sm);
 }
 @media (max-width: 640px) {
-  .project-whiteboard[data-has-selection='true'] .whiteboard-toolbar > :is([data-a='whiteboardUndo'], [data-a='whiteboardToggleSelection']) {
+  .project-whiteboard[data-has-selection='true'] .whiteboard-extra-tools > :is([data-a='whiteboardUndo'], [data-a='whiteboardToggleSelection']) {
     display: none;
   }
   .whiteboard-context-actions [data-a='whiteboardDeselect'] {
