@@ -4,7 +4,7 @@ import { MOD, TODAY, ago, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { LB, PR, ST } from '../core/constants.js';
 import { D, S, mem, pColor, proj, task, teamsList } from '../core/store.js';
-import { FT, av, lbl, pIcon, prPill, stPill } from '../ui/helpers.js';
+import { FT, av, fsize, lbl, pIcon, prPill, stPill } from '../ui/helpers.js';
 import { projectAppearance } from '../ui/project-appearance.js';
 import { memberProfileModal } from '../ui/member-profile.js';
 import { ensureFilePreview } from '../core/file-preview.js';
@@ -368,7 +368,7 @@ export function filePreviewModal(m, H) {
   const path = [proj(f.project)?.name, ...fileFolderPath(proj(f.project), f.folderId).map(folder => folder.name)].filter(Boolean).join(' / ');
   const t = isHtmlFile(f) ? FT.html : FT[f.type] || FT.other;
   const preview = m.preview;
-  const metadata = `<p translate="no">${esc(path)}</p><p>${tr(t.n)} · ${f.size} · ${tr('Uploaded by')} <span translate="no">${esc(mem(f.by)?.name || tr('You'))}</span> ${ago(f.at)}</p>${context ? `<p>${isRussian() ? 'Страница каталога' : 'Catalog page'} ${Number(context.page || 0) + 1} / ${context.pages || 1}</p>${context.page > 0 && at === 0 ? `<button class="btn btn-secondary btn-sm" data-a="continueFilePreviewPage" data-page="${context.page - 1}">${isRussian() ? 'К предыдущей странице результатов' : 'Previous result page'}</button>` : ''}${at === context.ids.length - 1 && context.page + 1 < context.pages ? `<button class="btn btn-secondary btn-sm" data-a="continueFilePreviewPage" data-page="${context.page + 1}">${isRussian() ? 'К следующей странице результатов' : 'Next result page'}</button>` : ''}` : ''}`;
+  const metadata = `<p translate="no">${esc(path)}</p><p>${tr(t.n)} · ${esc(fsize(f.bytes, f.size))} · ${tr('Uploaded by')} <span translate="no">${esc(mem(f.by)?.name || tr('You'))}</span> ${ago(f.at)}</p>${context ? `<p>${isRussian() ? 'Страница каталога' : 'Catalog page'} ${Number(context.page || 0) + 1} / ${context.pages || 1}</p>${context.page > 0 && at === 0 ? `<button class="btn btn-secondary btn-sm" data-a="continueFilePreviewPage" data-page="${context.page - 1}">${isRussian() ? 'К предыдущей странице результатов' : 'Previous result page'}</button>` : ''}${at === context.ids.length - 1 && context.page + 1 < context.pages ? `<button class="btn btn-secondary btn-sm" data-a="continueFilePreviewPage" data-page="${context.page + 1}">${isRussian() ? 'К следующей странице результатов' : 'Next result page'}</button>` : ''}` : ''}`;
   const navigation =
     context?.ids.length > 1
       ? `<nav class="file-preview-navigation" aria-label="Files"><button class="ibtn" data-a="stepFilePreview" data-direction="-1" aria-label="Previous file" ${at <= 0 ? 'disabled' : ''}>${ic('chevron-left', 16)}</button><span class="hint num" translate="no">${at + 1} / ${context.ids.length}</span><button class="ibtn" data-a="stepFilePreview" data-direction="1" aria-label="Next file" ${at < 0 || at >= context.ids.length - 1 ? 'disabled' : ''}>${ic('chevron-right', 16)}</button></nav>`

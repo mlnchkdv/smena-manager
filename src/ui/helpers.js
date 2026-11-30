@@ -4,7 +4,7 @@ import { ic } from '../core/icons.js';
 import { LB, PR, projectStatus, ST } from '../core/constants.js';
 import { D, S, mem, pColor } from '../core/store.js';
 import { canLoadThumbnail } from '../shared/file-preview-policy.js';
-import { t } from '../core/i18n.js';
+import { locale, t } from '../core/i18n.js';
 import { projectImageData } from '../shared/project-appearance.js';
 import { calendarDate } from '../shared/calendar-time.js';
 import { projectDeadlineOverdue } from '../shared/portfolio-work.js';
@@ -131,11 +131,27 @@ export function fileType(name) {
   if (['js', 'ts', 'json', 'html', 'css', 'py'].includes(e)) return 'code';
   return 'other';
 }
-export function fsize(b) {
-  if (b < 1024) return b + ' B';
-  if (b < 1048576) return Math.round(b / 1024) + ' KB';
-  if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(1) + ' GB';
-  return (b / 1048576).toFixed(1) + ' MB';
+const fileSizeUnits = ['B', 'KB', 'MB', 'GB', 'TB'];
+const fileSizeFormats = new Map();
+export function fsize(bytes, fallback = '—') {
+  let amount = typeof bytes === 'number' ? bytes : Number(String(bytes ?? '').trim() || NaN);
+  let unit = 0;
+  if (!Number.isFinite(amount) || amount < 0) {
+    const legacy = /^(\d+(?:[.,]\d+)?)\s+(B|KB|MB|GB|TB)$/.exec(fallback);
+    if (!legacy) return fallback || '—';
+    amount = Number(legacy[1].replace(',', '.'));
+    unit = fileSizeUnits.indexOf(legacy[2]);
+  } else {
+    while (amount >= 1024 && unit < fileSizeUnits.length - 1) {
+      amount /= 1024;
+      unit++;
+    }
+  }
+  const digits = amount >= 100 || unit === 0 ? 0 : amount >= 10 ? 1 : 2;
+  const language = locale();
+  const key = `${language}:${digits}`;
+  if (!fileSizeFormats.has(key)) fileSizeFormats.set(key, new Intl.NumberFormat(language, { maximumFractionDigits: digits }));
+  return `${fileSizeFormats.get(key).format(amount)} ${fileSizeUnits[unit]}`;
 }
 export function filePrev(f) {
   const t = FT[f.type] || FT.other;

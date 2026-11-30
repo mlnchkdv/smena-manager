@@ -31,19 +31,6 @@ import { catalogFilterFooter, collectionHeader, collectionToolbar } from '../ui/
 import { disclosureAttributes } from '../ui/disclosure.js';
 import { uploadsHtml } from '../ui/file-uploads.js';
 
-function formatBytes(value) {
-  const bytes = Math.max(0, Number(value) || 0);
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let amount = bytes;
-  let unit = 0;
-  while (amount >= 1024 && unit < units.length - 1) {
-    amount /= 1024;
-    unit += 1;
-  }
-  const digits = amount >= 100 || unit === 0 ? 0 : amount >= 10 ? 1 : 2;
-  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(amount)} ${units[unit]}`;
-}
-
 function fileMeta(file) {
   return isHtmlFile(file) ? FT.html : FT[file.type] || FT.other;
 }
@@ -97,7 +84,7 @@ function fileCard(file) {
     ${fileSelectButton(file)}
     <button class="workspace-file-open" data-a="previewFile" data-id="${file.id}"><span class="sr">${tr('Open')} </span>
       ${preview}
-      <span class="fi"><span id="file-card-title-${esc(file.id)}" class="fn trunc" translate="no" title="${esc(file.name)}">${esc(file.name)}</span><span class="fm trunc"><span ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span> · ${esc(file.size || formatBytes(file.bytes))} · ${ago(file.at)}</span>${fileMatchHint(file)}</span>
+      <span class="fi"><span id="file-card-title-${esc(file.id)}" class="fn trunc" translate="no" title="${esc(file.name)}">${esc(file.name)}</span><span class="fm trunc"><span ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span> · ${esc(fsize(file.bytes, file.size))} · ${ago(file.at)}</span>${fileMatchHint(file)}</span>
     </button>
     <div class="workspace-file-card-foot"><div class="workspace-file-card-context">${textFileLocation(file, linkedTask)}</div><span class="sp"></span>${materialFavorite('file', file)}<button class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="file" data-id="${file.id}" aria-label="${actionLabel('File options', file.name, fileContext(file))}" title="${actionLabel('File options', file.name, fileContext(file))}">${ic('ellipsis', 13)}</button></div>
   </article>`;
@@ -109,7 +96,7 @@ function fileTable(files, projectId) {
     .map(file => {
       const meta = fileMeta(file);
       const author = mem(file.by);
-      return `<tr data-ctx="file" data-id="${file.id}"><td data-label="${tr('Name')}"><div class="workspace-file-title">${fileSelectButton(file)}<div class="min0 grow"><button class="workspace-file-name" data-a="previewFile" data-id="${file.id}" title="${esc(file.name)}"><span class="ftype" style="--c:${meta.c}">${ic(meta.i, 14)}</span><span class="trunc" translate="no">${esc(file.name)}</span></button>${folderChip(file)}${fileMatchHint(file)}</div></div><details class="file-row-details" ${disclosureAttributes(`file-row:${file.id}`)}><summary>${esc(tr(meta.n))} · ${esc(file.size || formatBytes(file.bytes))}<span class="sr"> · ${tr('Details')}</span></summary><dl><dt>${tr('Project')}</dt><dd>${projectChip(file) || '—'}</dd><dt>${tr('Uploaded by')}</dt><dd>${esc(author?.name || tr('Unknown member'))}</dd><dt>${tr('Date')}</dt><dd>${ago(file.at)}</dd></dl></details></td><td data-label="${tr('Project')}">${projectChip(file) || '—'}</td><td data-label="${tr('Type')}" class="muted">${esc(tr(meta.n))}</td><td data-label="${tr('Size')}" class="num muted">${esc(file.size || formatBytes(file.bytes))}</td><td data-label="${tr('Uploaded by')}"><span class="row workspace-file-author">${av(file.by, 'sm', false)}<span class="trunc" ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span></span></td><td data-label="${tr('Date')}" class="muted">${ago(file.at)}</td><td class="workspace-file-actions"><button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="file" data-id="${file.id}" aria-label="${actionLabel('File options', file.name, fileContext(file))}" title="${actionLabel('File options', file.name, fileContext(file))}">${ic('ellipsis', 14)}</button></td></tr>`;
+      return `<tr data-ctx="file" data-id="${file.id}"><td data-label="${tr('Name')}"><div class="workspace-file-title">${fileSelectButton(file)}<div class="min0 grow"><button class="workspace-file-name" data-a="previewFile" data-id="${file.id}" title="${esc(file.name)}"><span class="ftype" style="--c:${meta.c}">${ic(meta.i, 14)}</span><span class="trunc" translate="no">${esc(file.name)}</span></button>${folderChip(file)}${fileMatchHint(file)}</div></div><details class="file-row-details" ${disclosureAttributes(`file-row:${file.id}`)}><summary>${esc(tr(meta.n))} · ${esc(fsize(file.bytes, file.size))}<span class="sr"> · ${tr('Details')}</span></summary><dl><dt>${tr('Project')}</dt><dd>${projectChip(file) || '—'}</dd><dt>${tr('Uploaded by')}</dt><dd>${esc(author?.name || tr('Unknown member'))}</dd><dt>${tr('Date')}</dt><dd>${ago(file.at)}</dd></dl></details></td><td data-label="${tr('Project')}">${projectChip(file) || '—'}</td><td data-label="${tr('Type')}" class="muted">${esc(tr(meta.n))}</td><td data-label="${tr('Size')}" class="num muted">${esc(fsize(file.bytes, file.size))}</td><td data-label="${tr('Uploaded by')}"><span class="row workspace-file-author">${av(file.by, 'sm', false)}<span class="trunc" ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span></span></td><td data-label="${tr('Date')}" class="muted">${ago(file.at)}</td><td class="workspace-file-actions"><button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="file" data-id="${file.id}" aria-label="${actionLabel('File options', file.name, fileContext(file))}" title="${actionLabel('File options', file.name, fileContext(file))}">${ic('ellipsis', 14)}</button></td></tr>`;
     })
     .join('')}</tbody></table></div>`;
 }
@@ -179,7 +166,7 @@ export function pageFiles(projectId = null) {
   rememberFileContextPage(pageKey, window.page, !remote || (!remote.loading && !remote.error));
   const allTotal = remote?.allTotal ?? (remote?.loading ? '—' : allFiles.length);
   const totalBytes = remote?.totalBytes ?? (remote?.loading ? null : index.totalBytes);
-  const totalSize = totalBytes === null ? '—' : formatBytes(totalBytes);
+  const totalSize = totalBytes === null ? '—' : fsize(totalBytes);
   const projectCount = remote?.projectCount ?? (remote?.loading ? '—' : index.projectsWithFiles.size);
   if (remote) index.count = (project, folder) => remote.folderCounts?.find(row => row[0] === project && row[1] === folder)?.[2] ?? '—';
   const criteria = [
