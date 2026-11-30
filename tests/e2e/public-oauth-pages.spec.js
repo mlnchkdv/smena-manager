@@ -96,6 +96,10 @@ test('deployment acceptance: public capabilities demos work in both languages on
       const before = Number(await node.locator('circle').getAttribute('cx'));
       await node.press('ArrowRight');
       expect(Number(await node.locator('circle').getAttribute('cx'))).toBeGreaterThan(before);
+      await display.click();
+      await chooseScenario(text('Whiteboards', 'Холсты'));
+      await expect(page.locator('#panel-whiteboards')).toBeVisible();
+      await expect(page.locator('#panel-graph .demo-view-options')).not.toHaveAttribute('open');
       await chooseScenario(text('Research', 'Исследования'));
       const demo = page.getByRole('tabpanel').filter({ visible: true });
       await demo.locator('[data-stage="runs"]').click();

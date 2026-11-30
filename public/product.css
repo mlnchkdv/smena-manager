@@ -902,7 +902,8 @@ dd {
 .demo-view-options[open] > div {
   position: absolute;
   z-index: 4;
-  inset: calc(100% + 6px) auto auto 0;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
   display: grid;
   gap: 4px;
   padding: 6px;

@@ -22,8 +22,10 @@ if (tabs.length) {
       const selected = item === tab;
       item.setAttribute('aria-selected', String(selected));
       item.tabIndex = selected ? 0 : -1;
-      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
-      document.getElementById(item.getAttribute('aria-controls')).classList.toggle('demo-is-active', selected);
+      const panel = document.getElementById(item.getAttribute('aria-controls'));
+      if (!selected && !panel.hidden) for (const menu of panel.querySelectorAll('.demo-view-options[open]')) menu.open = false;
+      panel.hidden = !selected;
+      panel.classList.toggle('demo-is-active', selected);
     }
     if (focus) focusTarget(tab).focus();
     if (updateUrl) history.replaceState(null, '', tab.hash);
@@ -745,7 +747,7 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
 }
 
 const navigationToggle = document.querySelector('.product-nav-toggle');
-document.addEventListener('pointerdown', event => {
+document.addEventListener('click', event => {
   for (const menu of document.querySelectorAll('.demo-view-options[open]')) if (!menu.contains(event.target)) menu.open = false;
 });
 document.addEventListener('keydown', event => {
