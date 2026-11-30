@@ -17,7 +17,13 @@ function updatePreviewButton(button, fresh) {
     const previous = button.children[index];
     if (previous.outerHTML === child.outerHTML) continue;
     syncAttributes(previous, child);
-    if (previous.innerHTML !== child.innerHTML) previous.innerHTML = child.innerHTML;
+    if (previous.innerHTML === child.innerHTML) continue;
+    // WebKit can cancel a pending click when the text under the pointer is replaced.
+    const text = previous.firstChild;
+    const nextText = child.firstChild;
+    if (previous.childNodes.length === 1 && child.childNodes.length === 1 && text.nodeType === Node.TEXT_NODE && nextText.nodeType === Node.TEXT_NODE) {
+      text.nodeValue = nextText.nodeValue;
+    } else previous.innerHTML = child.innerHTML;
   }
 }
 
