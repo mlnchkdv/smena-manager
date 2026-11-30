@@ -1,4 +1,4 @@
-import { esc } from '../core/utils.js';
+import { esc } from '../shared/html-escape.js';
 
 /** Exclusive view/filter choices use native buttons, rather than tabs without panels. */
 export function segmentedControl({ label, key, value, items, className = '', action = 'set' }) {

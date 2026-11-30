@@ -121,13 +121,19 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       );
   };
   const dialog = example.querySelector('dialog');
+  let dialogOpener;
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
-  dialog.addEventListener('close', () => dialog.querySelectorAll('video,audio').forEach(media => media.pause()));
-  const show = content => {
+  dialog.addEventListener('close', () => {
+    dialog.querySelectorAll('video,audio').forEach(media => media.pause());
+    dialogOpener?.focus({ preventScroll: true });
+  });
+  const show = (content, title, opener) => {
     const body = dialog.querySelector('.example-dialog-body');
+    dialog.querySelector('.modal-h h2').textContent = title;
     body.replaceChildren(content);
+    dialogOpener = opener;
     dialog.showModal();
   };
   const researchSteps = [...example.querySelectorAll('[data-demo-action="research-stage"]')];
@@ -141,18 +147,29 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
   };
   if (researchSteps.length) showResearchStage(researchSteps[0].dataset.stage);
   example.addEventListener('click', event => {
-    const button = event.target.closest('[data-demo-action]');
+    const button = event.target.closest('[data-demo-action], [data-a="demoView"], .example-dialog [data-a="closeModal"]');
     if (!button) return;
-    const action = button.dataset.demoAction;
+    const action = button.dataset.demoAction || button.dataset.a;
+    if (action === 'demoView') {
+      const mode = button.dataset.v;
+      for (const choice of button.closest('.seg').querySelectorAll('button')) {
+        choice.setAttribute('aria-pressed', String(choice === button));
+        choice.classList.toggle('on', choice === button);
+      }
+      const targets = { 'board-layout': '.board', 'bookmark-layout': '.bookmark-grid', 'canvas-layout': '.canvas-trial' };
+      const surface = example.querySelector(targets[button.dataset.k] || '.demo-graph');
+      surface.classList.toggle('is-list', mode === 'list');
+      return;
+    }
     if (action === 'research-stage') {
       showResearchStage(button.dataset.stage);
       status(button.textContent.trim());
     }
     if (action === 'task') {
       const columns = [...example.querySelectorAll('.bcol')];
+      const card = button.closest('.kcard');
       const article = document.createElement('article');
-      const heading = document.createElement('h3');
-      heading.textContent = button.querySelector('.kcard-title').textContent;
+      const title = button.querySelector('.kcard-title').textContent;
       const label = document.createElement('label');
       label.className = 'field';
       label.textContent = words('Status', 'Статус');
@@ -175,31 +192,22 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       apply.className = 'btn btn-primary';
       apply.textContent = words('Apply in demo', 'Применить в демо');
       apply.onclick = () => {
-        const before = button.getBoundingClientRect(),
+        const before = card.getBoundingClientRect(),
           next = columns[Number(select.value)];
-        next.querySelector('.bcol-b').append(button);
-        const after = button.getBoundingClientRect();
+        next.querySelector('.bcol-b').append(card);
+        const after = card.getBoundingClientRect();
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-          button.animate([{ transform: `translate(${before.x - after.x}px,${before.y - after.y}px)` }, { transform: 'none' }], {
+          card.animate([{ transform: `translate(${before.x - after.x}px,${before.y - after.y}px)` }, { transform: 'none' }], {
             duration: 160,
             easing: 'ease-out',
           });
         for (const column of columns) column.querySelector('.cnt').textContent = column.querySelectorAll('.kcard').length;
-        status(heading.textContent + ' → ' + select.selectedOptions[0].textContent);
+        status(title + ' → ' + select.selectedOptions[0].textContent);
         dialog.close();
         button.focus();
       };
-      article.append(heading, description, label, apply);
-      show(article);
-    } else if (action === 'board-layout' || action === 'bookmark-layout') {
-      const board = example.querySelector(action === 'board-layout' ? '.board' : '.bookmark-grid');
-      const list = board.classList.toggle('is-list');
-      button.textContent = list ? words('Cards', '\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0438') : words('List', '\u0421\u043f\u0438\u0441\u043e\u043a');
-      status(
-        list
-          ? words('List view selected.', '\u0412\u043a\u043b\u044e\u0447\u0451\u043d \u0441\u043f\u0438\u0441\u043e\u043a.')
-          : words('Card view selected.', '\u0412\u043a\u043b\u044e\u0447\u0435\u043d\u044b \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0438.'),
-      );
+      article.append(description, label, apply);
+      show(article, title, button);
     } else if (action === 'favorite' || action === 'queue' || action === 'graph-simple') {
       const pressed = button.getAttribute('aria-pressed') !== 'true';
       button.setAttribute('aria-pressed', String(pressed));
@@ -250,36 +258,35 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       apply.className = 'btn btn-primary';
       apply.textContent = words('Save in demo', 'Сохранить в демо');
       apply.onclick = () => {
+        if (textarea.value !== body.dataset.current) body.dataset.previous = body.dataset.current;
         body.textContent = body.dataset.current = textarea.value;
-        const version = example.querySelector('[data-demo-action="note-version"]');
-        version.setAttribute('aria-pressed', 'false');
-        version.textContent = words('Previous version', 'Прежняя версия');
         status(words('Demo note saved. Earlier text remains in history.', 'Заметка демо сохранена. Прежний текст остался в истории.'));
         dialog.close();
       };
       label.append(textarea);
       const section = document.createElement('div');
       section.append(label, apply);
-      show(section);
+      show(section, words('Edit note', 'Изменить заметку'), button);
     } else if (action === 'note-version') {
       const body = example.querySelector('[data-demo-note-body]');
-      const previous = button.getAttribute('aria-pressed') !== 'true';
-      button.setAttribute('aria-pressed', String(previous));
-      body.textContent = previous ? body.dataset.previous : body.dataset.current;
-      button.textContent = previous
-        ? words('Current version', '\u0422\u0435\u043a\u0443\u0449\u0430\u044f \u0432\u0435\u0440\u0441\u0438\u044f')
-        : words('Previous version', '\u041f\u0440\u0435\u0436\u043d\u044f\u044f \u0432\u0435\u0440\u0441\u0438\u044f');
-      status(
-        previous
-          ? words(
-              'Showing an earlier draft.',
-              '\u041f\u043e\u043a\u0430\u0437\u0430\u043d \u043f\u0440\u0435\u0436\u043d\u0438\u0439 \u0447\u0435\u0440\u043d\u043e\u0432\u0438\u043a.',
-            )
-          : words(
-              'Showing the current decision.',
-              '\u041f\u043e\u043a\u0430\u0437\u0430\u043d\u043e \u0442\u0435\u043a\u0443\u0449\u0435\u0435 \u0440\u0435\u0448\u0435\u043d\u0438\u0435.',
-            ),
-      );
+      const versions = document.createElement('div');
+      versions.className = 'demo-version-list';
+      for (const [key, label] of [
+        ['current', words('Current version', 'Текущая версия')],
+        ['previous', words('Previous version', 'Предыдущая версия')],
+      ]) {
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.className = 'btn btn-secondary';
+        choice.textContent = label;
+        choice.onclick = () => {
+          body.textContent = body.dataset[key];
+          status(label);
+          dialog.close();
+        };
+        versions.append(choice);
+      }
+      show(versions, words('Version history', 'История версий'), button);
     } else if (action === 'archive') {
       const article = document.createElement('article');
       article.className = 'example-archive-viewer';
@@ -342,22 +349,21 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
         'Архив демо · HTML и стили · скрипты отключены. Оригинальный сайт не запрашивается.',
       );
       article.append(toolbar, report, frame, reader);
-      show(article);
+      show(article, words('Saved page', 'Сохранённая страница'), button);
     } else if (action === 'file') {
       const article = document.createElement('article');
-      const h3 = document.createElement('h3');
-      h3.textContent = button.querySelector('strong').textContent;
+      const title = button.querySelector('strong').textContent;
       const p = document.createElement('p');
       p.textContent = words(
         'This is a sample preview. The workspace opens supported documents and media with download and version controls.',
         '\u042d\u0442\u043e \u043f\u0440\u0438\u043c\u0435\u0440 \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440\u0430. \u0412 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u0435 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u044b\u0435 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u044b \u0438 \u043c\u0435\u0434\u0438\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0441 \u0443\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435\u043c \u0441\u043a\u0430\u0447\u0438\u0432\u0430\u043d\u0438\u0435\u043c \u0438 \u0432\u0435\u0440\u0441\u0438\u044f\u043c\u0438.',
       );
-      article.append(h3, p);
+      article.append(p);
       if (button.dataset.kind === 'MD') {
         const pre = document.createElement('pre');
         pre.textContent =
           '# ' +
-          h3.textContent +
+          title +
           '\n\n' +
           words(
             'Goal: collect project materials in one workspace.',
@@ -389,8 +395,8 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
           'Пример содержимого ZIP. При сборе файлов проекта структура папок сохраняется.',
         );
       }
-      show(article);
-    } else if (action === 'close-dialog') {
+      show(article, title, button);
+    } else if (action === 'closeModal') {
       dialog.querySelectorAll('video,audio').forEach(media => media.pause());
       dialog.close();
     } else if (action === 'graph-node') {
@@ -407,15 +413,23 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       );
     }
   });
-  example.querySelector('[data-demo-filter]')?.addEventListener('change', event => {
-    for (const file of example.querySelectorAll('[data-kind]')) file.hidden = event.target.value !== 'all' && event.target.value !== file.dataset.kind;
-    status(
-      words(
-        'File filter applied.',
-        '\u0424\u0438\u043b\u044c\u0442\u0440 \u0444\u0430\u0439\u043b\u043e\u0432 \u043f\u0440\u0438\u043c\u0435\u043d\u0451\u043d.',
-      ),
-    );
-  });
+  const fileFilter = example.querySelector('[data-demo-filter]');
+  const fileQuery = example.querySelector('[data-demo-file-query]');
+  if (fileFilter && fileQuery) {
+    const updateFiles = () => {
+      const query = fileQuery.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      for (const file of example.querySelectorAll('[data-kind]')) {
+        const shown = (fileFilter.value === 'all' || fileFilter.value === file.dataset.kind) && file.title.toLocaleLowerCase().includes(query);
+        file.closest('tr').hidden = !shown;
+        if (shown) visible++;
+      }
+      example.querySelector('[data-demo-file-empty]').hidden = visible > 0;
+      status(words('Files found: ', 'Файлов найдено: ') + visible);
+    };
+    fileFilter.addEventListener('change', updateFiles);
+    fileQuery.addEventListener('input', updateFiles);
+  }
   example.querySelector('[data-demo-type]')?.addEventListener('change', event => {
     let properties = example.querySelector('[data-demo-properties]');
     if (!properties) {
@@ -542,7 +556,11 @@ for (const example of document.querySelectorAll('[data-product-example="5"]')) {
       const p = point(event);
       move(index, p.x - drag.start.x, p.y - drag.start.y, drag.before);
     });
-    node.addEventListener('pointerup', () => {
+    node.addEventListener('pointerup', event => {
+      if (drag?.id === event.pointerId) {
+        const end = point(event);
+        if (Math.hypot(end.x - drag.start.x, end.y - drag.start.y) < 5) example.querySelector(`[data-demo-action="graph-node"][data-node="${index}"]`).click();
+      }
       drag = null;
     });
     node.addEventListener('pointercancel', () => {
@@ -578,6 +596,8 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
   const svg = stage.querySelector('svg'),
     path = svg.querySelector('path');
   const connections = canvas.querySelector('[data-demo-connections]');
+  const outline = canvas.querySelector('.demo-canvas-list');
+  const canvasView = canvas.querySelector('[data-v="canvas"]');
   const clamp = (n, low, high) => Math.max(low, Math.min(Math.max(low, high), n));
   let drag;
   const position = node => ({ x: node.offsetLeft, y: node.offsetTop, w: node.offsetWidth, h: node.offsetHeight });
@@ -646,6 +666,24 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
     }
   }
   nodes.forEach(bind);
+  function renderOutline() {
+    outline.replaceChildren(
+      ...nodes.map(node => {
+        const item = document.createElement('li');
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'btn btn-ghost';
+        open.textContent = node.querySelector('strong').textContent;
+        open.onclick = () => {
+          canvasView.click();
+          node.querySelector('.trial-node-title').focus();
+        };
+        item.append(open);
+        return item;
+      }),
+    );
+  }
+  renderOutline();
   connections.addEventListener('click', () => {
     const shown = connections.getAttribute('aria-pressed') !== 'true';
     connections.setAttribute('aria-pressed', String(shown));
@@ -655,6 +693,8 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
   const add = canvas.querySelector('[data-demo-action="canvas-add"]');
   add.addEventListener('click', () => {
     if (nodes.length >= 6) return;
+    add.closest('details').open = false;
+    canvasView.click();
     const node = nodes[0].cloneNode(true);
     node.dataset.added = 'true';
     node.dataset.demoNode = String(nodes.length);
@@ -671,6 +711,7 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
     stage.append(node);
     nodes.push(node);
     bind(node);
+    renderOutline();
     draw();
     node.querySelector('button').focus();
     add.disabled = nodes.length >= 6;
@@ -683,6 +724,7 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
       } else nodes[i].removeAttribute('style');
     }
     add.disabled = false;
+    renderOutline();
     connections.setAttribute('aria-pressed', 'true');
     svg.hidden = false;
     fit();
@@ -703,6 +745,16 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
 }
 
 const navigationToggle = document.querySelector('.product-nav-toggle');
+document.addEventListener('pointerdown', event => {
+  for (const menu of document.querySelectorAll('.demo-view-options[open]')) if (!menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || document.querySelector('.example-dialog[open]')) return;
+  const menu = event.target.closest('.demo-view-options[open]');
+  if (!menu) return;
+  menu.open = false;
+  menu.querySelector('summary').focus();
+});
 if (navigationToggle) {
   const navigation = document.getElementById(navigationToggle.getAttribute('aria-controls'));
   navigationToggle.hidden = false;

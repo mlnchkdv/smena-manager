@@ -23,10 +23,10 @@ import { TEMPLATES, SHORTCUTS } from './modal-data.js';
 import { fileFolderPath } from '../shared/file-organization.js';
 import { taskCycleControl } from '../ui/task-cycle.js';
 import { canEditFile } from '../shared/file-access.js';
+import { modalHeading } from '../shared/modal-heading.js';
 
 export function modalHtml(m) {
-  const H = (title, sub = '') =>
-    `<div class="modal-h"><div><h2 id="mt-${m.type}">${title}</h2>${sub ? `<div class="muted" style="font-size:12.5px;margin-top:2px">${sub}</div>` : ''}</div><button class="ibtn ibtn-sm" data-a="closeModal" aria-label="Close">${ic('x', 16)}</button></div>`;
+  const H = (title, subtitle) => modalHeading({ title, subtitle, titleId: 'mt-' + m.type, closeIcon: ic('x', 16) });
   const wrap = (cls, inner) => `<div class="modal ${cls}" role="dialog" aria-modal="true" aria-labelledby="mt-${m.type}">${inner}</div>`;
   switch (m.type) {
     case 'researchForm':

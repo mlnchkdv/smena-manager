@@ -3,13 +3,13 @@
    ===================================================================== */
 // Web fonts load without blocking first paint (the link starts as media=print).
 import { calendarDate, resolveTimeZone, formatTimestamp } from '../shared/calendar-time.js';
+export { esc } from '../shared/html-escape.js';
 
 document.querySelectorAll('link[data-font]').forEach(l => {
   l.media = 'all';
 });
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const uid = (p = 'x') => p + (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`);
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

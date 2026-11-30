@@ -699,43 +699,6 @@ dd {
   background: var(--st-done);
   border-color: var(--st-done);
 }
-.example-file-list {
-  display: grid;
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  overflow: hidden;
-}
-.example-file {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 12px;
-  text-align: start;
-  background: var(--surface);
-  width: 100%;
-  border-bottom: 1px solid var(--border);
-}
-.example-file:last-child {
-  border: 0;
-}
-.example-file:hover {
-  background: var(--surface-2);
-}
-.example-file > span:nth-child(2) {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: 4px;
-}
-.example-file strong {
-  overflow-wrap: anywhere;
-  font-size: var(--fs);
-  font-weight: 500;
-}
-.example-file small {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
 .product-demo .ftype {
   display: flex;
   flex-direction: column;
@@ -902,17 +865,89 @@ dd {
 .example-dialog::backdrop {
   background: var(--overlay);
 }
-.example-dialog-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--border);
-}
 .example-dialog-body {
-  padding: 24px;
   overflow-wrap: anywhere;
+}
+.product-demo .example-dialog:not([open]) {
+  display: none;
+}
+.demo-version-list,
+.demo-canvas-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.demo-version-list .btn,
+.demo-canvas-list .btn {
+  width: 100%;
+  justify-content: start;
+}
+.canvas-trial:not(.is-list) .demo-canvas-list,
+.canvas-trial.is-list :is(.canvas-trial-stage, .canvas-trial-hint),
+.demo-graph.is-list,
+.demo-graph:not(.is-list) + .example-graph-nodes {
+  display: none;
+}
+.demo-view-options {
+  position: relative;
+  min-width: 0;
+}
+.demo-view-options > summary {
+  list-style: none;
+}
+.demo-view-options > summary::-webkit-details-marker {
+  display: none;
+}
+.demo-view-options[open] > div {
+  position: absolute;
+  z-index: 4;
+  inset: calc(100% + 6px) auto auto 0;
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  width: max-content;
+  max-width: min(220px, calc(100vw - 80px));
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-pop);
+  background: var(--surface);
+}
+.demo-view-options > div .btn {
+  justify-content: start;
+  white-space: normal;
+  text-align: start;
+}
+.demo-files {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.demo-files .workspace-file-table {
+  table-layout: auto;
+}
+.demo-files .workspace-file-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .demo-files .workspace-file-name {
+    min-height: 44px;
+  }
+}
+@media (max-width: 640px) {
+  .demo-files .workspace-file-table .demo-file-detail {
+    display: none;
+  }
+  .product-demo .example-dialog[open] {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 90dvh;
+    border-radius: 12px 12px 0 0;
+  }
 }
 .example-dialog-body h3 {
   margin-top: 0;
