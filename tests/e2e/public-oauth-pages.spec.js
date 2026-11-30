@@ -3,7 +3,7 @@ import { expect, test } from './fixtures.js';
 test('public Google OAuth disclosure pages are accessible and responsive without signing in', async ({ page }) => {
   test.setTimeout(60000);
   await page.goto('/');
-  await expect(page.locator('.auth-foot a[href="/product.html"]')).toHaveText('Возможности smena.team');
+  await expect(page.locator('.auth-foot a[href="/product.html"]')).toHaveText('Возможности');
   await expect(page.locator('.auth-foot a[href="/privacy.html"]')).toHaveText('Конфиденциальность');
 
   for (const [path, heading] of [
