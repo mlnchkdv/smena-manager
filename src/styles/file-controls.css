@@ -820,7 +820,7 @@
     overflow-wrap: anywhere;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 440px) {
   .files-page .files-upload-actions > .files-upload-target {
     display: none;
   }
