@@ -1093,6 +1093,7 @@ test('shared content, files, settings, and backups persist through core workflow
   await page.goto('/e2e-team/projects');
   await page.locator('.project-card-link[aria-label="Проверка интерфейса"]').click();
   await page.locator('.proj-h [data-a="go"][data-r="project"][data-tab="files"]').click();
+  await page.locator('.files-upload-menu > summary').click();
   const projectFilePicker = page.waitForEvent('filechooser');
   await page.locator('.files-page-head [data-a="chooseStoredFiles"][data-picker="workspace-files-upload"]').click();
   await (
@@ -1337,6 +1338,7 @@ test('file folders preserve uploads and moves through reload and archive on mobi
   };
   await createFolder(folderA);
   await expect(page.getByRole('heading', { name: 'В этой папке пока нет файлов', exact: true })).toBeVisible();
+  await page.locator('.files-upload-menu > summary').click();
   const pickerEvent = page.waitForEvent('filechooser');
   await page.locator('.files-page-head [data-a="chooseStoredFiles"][data-picker="workspace-files-upload"]').click();
   await (await pickerEvent).setFiles({ name: fileName, mimeType: 'text/plain', buffer: Buffer.from('Folder upload / Загрузка в папку') });
@@ -1376,9 +1378,11 @@ test('file folders preserve uploads and moves through reload and archive on mobi
     await openFileFolderTools(page);
     await expect(page.locator('[data-a="newFileFolder"]')).toHaveAccessibleName(language === 'Русский' ? 'Новая папка' : 'New folder');
     await page.keyboard.press('Escape');
+    await page.locator('.files-upload-menu > summary').click();
     await expect(page.locator('.files-page-head [data-a="chooseStoredFiles"][data-picker="workspace-files-upload"]')).toHaveAccessibleName(
       language === 'Русский' ? 'Загрузить файлы' : 'Upload files',
     );
+    await page.keyboard.press('Escape');
     await expect(page.locator('.side')).toHaveAttribute('inert', '');
     await page.locator('[data-a=openMnav]:visible').first().click();
     await expect(page.locator('.side')).toHaveAttribute('role', 'dialog');
@@ -2139,6 +2143,7 @@ test('PDF previews render pages locally without document scripts in Russian and 
   await setFilesView(page, 'grid');
   await expect(page.locator('.workspace-file-card')).toHaveCount(expectedFileCount - 1);
   const originalPickerInput = await page.locator('#workspace-files-upload').elementHandle();
+  await page.locator('.files-upload-menu > summary').press('Enter');
   const chooser = page.waitForEvent('filechooser');
   await page.locator('.files-page-head [data-a="chooseStoredFiles"][data-picker="workspace-files-upload"]').press('Enter');
   const picker = await chooser;

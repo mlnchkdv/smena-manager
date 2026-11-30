@@ -72,10 +72,11 @@ export function replaceReadingMarkup(root, html, retained = []) {
   }
   // Catalog results can arrive while the user is about to activate this menu.
   // Keep the trigger connected and refresh the menu's contents as usual.
-  const fileActions = root.querySelector('summary[data-file-actions-trigger]');
-  const fileActionsScope = fileActions?.dataset.fileActionsTrigger;
-  if (fileActionsScope && html.includes(`data-file-actions-trigger="${esc(fileActionsScope)}"`)) {
-    retained.push({ node: fileActions, selector: `summary[data-file-actions-trigger="${CSS.escape(fileActionsScope)}"]` });
+  for (const node of root.querySelectorAll('summary[data-file-actions-trigger]')) {
+    const key = node.dataset.fileActionsTrigger;
+    if (html.includes(`data-file-actions-trigger="${esc(key)}"`)) {
+      retained.push({ node, selector: `summary[data-file-actions-trigger="${CSS.escape(key)}"]` });
+    }
   }
   if (!retained.length || !keepConnected(root, html, retained)) {
     root.innerHTML = html;

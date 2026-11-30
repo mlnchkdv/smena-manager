@@ -13,9 +13,6 @@
   color: var(--text-3);
   padding: 6px 0;
 }
-.files-details .files-summary {
-  margin: 8px 0;
-}
 .files-page .workspace-files-dropzone {
   display: none;
 }

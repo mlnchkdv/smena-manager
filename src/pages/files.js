@@ -208,22 +208,28 @@ export function pageFiles(projectId = null) {
     .filter(Boolean)
     .join(' / ');
   const actionsScope = esc(JSON.stringify([getSessionGeneration(), D().ws.id || D().ws.url, projectId || '', isRussian()]));
-  const details = `<details class="files-details ui-menu" ${S.ui.fileDetailsOpen ? 'open' : ''}><summary class="ibtn" data-file-actions-trigger="${actionsScope}" aria-label="Details" title="Details">${ic('ellipsis', 16)}</summary><div class="files-details-panel" data-keep="file-actions:${actionsScope}">${
-    projectId
-      ? ''
-      : `<section class="files-summary" aria-label="File summary">
+  const statistics = projectId
+    ? ''
+    : `<details class="files-statistics" ${disclosureAttributes('files:statistics')}><summary class="btn btn-ghost btn-sm">${ic('chart-no-axes-column', 15)}File statistics</summary><section class="files-summary" aria-label="File statistics">
       <div><span class="files-summary-icon">${ic('files', 16)}</span><span><small>Total files</small><b>${allTotal}</b></span></div>
       <div><span class="files-summary-icon">${ic('hard-drive', 16)}</span><span><small>Storage used</small><b>${totalSize}</b></span></div>
       <div><span class="files-summary-icon">${ic('folder-kanban', 16)}</span><span><small>Projects with files</small><b>${projectCount}</b></span></div>
-    </section>`
-  }<button class="btn btn-ghost btn-sm" data-a="openMediaBackups" translate="no">${document.documentElement.lang === 'ru' ? 'Независимые копии файлов' : 'Independent file copies'}</button>${uploadProject ? `<input type="file" id="workspace-folder-upload" multiple webkitdirectory hidden data-in="uploadFiles" data-project="${uploadProject}" data-folder="${currentFolder?.id || ''}"><button class="btn btn-ghost btn-sm" data-a="chooseStoredFiles" data-picker="workspace-folder-upload" translate="no">${document.documentElement.lang === 'ru' ? 'Загрузить папку' : 'Upload folder'}</button>` : ''}<p class="hint" id="file-upload-limits"><span>Upload limits</span>: ${maxSize} <span>per file</span>. <span>Up to 500 files in the queue.</span>${S.ui.filePolicy?.directUploadEnabled ? ' <span>Large files upload directly to Google Drive in chunks.</span>' : ''}</p><section class="files-presets" aria-label="Saved file filters">${filePresetsHtml()}<span class="sp"></span>${currentFolder ? `<button class="btn btn-ghost btn-sm" data-a="toggleFileRecursive" aria-pressed="${Boolean(S.ui.fileRecursive)}">${ic('folders', 15)}Include subfolders</button><span class="hint">${S.ui.fileRecursive ? 'Showing this folder tree.' : 'Showing direct files only.'}</span>` : ''}</section>${activeExports ? '' : exportPanel}</div></details>`;
+    </section></details>`;
+  const details = `<details class="files-details ui-menu" ${S.ui.fileDetailsOpen ? 'open' : ''}><summary class="ibtn" data-file-actions-trigger="${actionsScope}" aria-label="File actions" title="File actions">${ic('ellipsis', 16)}<span class="files-actions-label">Actions</span></summary><div class="files-details-panel" data-keep="file-actions:${actionsScope}"><h2 class="files-actions-title">File actions</h2><button class="btn btn-ghost btn-sm" data-a="openMediaBackups" translate="no">${isRussian() ? 'Независимые копии файлов' : 'Independent file copies'}</button><section class="files-presets" aria-label="Saved file filters">${filePresetsHtml()}<span class="sp"></span>${currentFolder ? `<button class="btn btn-ghost btn-sm" data-a="toggleFileRecursive" aria-pressed="${Boolean(S.ui.fileRecursive)}">${ic('folders', 15)}Include subfolders</button><span class="hint">${S.ui.fileRecursive ? 'Showing this folder tree.' : 'Showing direct files only.'}</span>` : ''}</section>${activeExports ? '' : exportPanel}</div></details>`;
+  const uploadMenu = `<details class="files-upload-menu ui-menu" ${disclosureAttributes('files:upload:' + (projectId || 'workspace'))}><summary class="btn btn-primary" data-file-actions-trigger="${actionsScope}:upload">${ic('upload', 14)}<span>Upload</span>${ic('chevron-down', 13)}</summary><div>
+    <button class="btn btn-ghost" data-a="chooseStoredFiles" data-picker="workspace-files-upload" aria-describedby="file-upload-limits">${ic('file-up', 16)}Upload files</button>
+    <button class="btn btn-ghost" data-a="chooseStoredFiles" data-picker="workspace-folder-upload" aria-describedby="file-upload-limits">${ic('folder-up', 16)}Upload folder</button>
+    <p id="file-upload-limits" class="hint"><span>Upload limits</span>: ${maxSize} <span>per file</span>. <span>Up to 500 files in the queue.</span>${S.ui.filePolicy?.directUploadEnabled ? ' <span>Large files upload directly to Google Drive in chunks.</span>' : ''}</p>
+  </div></details>
+  <input id="workspace-files-upload" type="file" multiple hidden data-in="uploadFiles" data-project="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}">
+  <input id="workspace-folder-upload" type="file" multiple webkitdirectory hidden data-in="uploadFiles" data-project="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}">`;
   return `<div class="files-page layout-catalog ${projectId ? 'project-files-page' : ''}" data-preview-page-key="${esc(pageKey)}" data-preview-page="${window.page}" data-preview-pages="${window.pages}" ${uploadProject ? `data-dropzone="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}"` : ''}>
     ${collectionHeader(
       `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span>${tr(scopeLabel)}: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
       ${
         readOnly || !projects.length
           ? ''
-          : `<div class="files-upload-actions">${projectId ? '' : `<label class="files-upload-target" for="files-upload-project"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="files-upload-project" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${project.id}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`}<button class="btn btn-primary" data-a="chooseStoredFiles" data-picker="workspace-files-upload" aria-label="Upload files" aria-describedby="file-upload-limits" title="${esc(projectId ? uploadPath : maxSize + ' ' + tr('per file') + ' · ' + tr('Up to 500 files in the queue.'))}">${ic('upload', 14)}<span>Upload files</span></button><input id="workspace-files-upload" type="file" multiple hidden data-in="uploadFiles" data-project="${uploadProject}" data-folder="${esc(currentFolder?.id || '')}"></div>`
+          : `<div class="files-upload-actions">${projectId ? '' : `<label class="files-upload-target" for="files-upload-project"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="files-upload-project" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${project.id}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`}${uploadMenu}</div>`
       }
       ${details}
     `,
@@ -233,6 +239,7 @@ export function pageFiles(projectId = null) {
 
 
 
+    ${statistics}
     ${fileCollectionPanel()}
     ${uploadsHtml()}
     ${collectionToolbar(
