@@ -396,8 +396,9 @@ function restoreHistoryFocus(context) {
   const path = location.pathname;
   const controller = new AbortController();
   const attempt = () => {
+    if (controller.signal.aborted) return;
     const active = document.activeElement;
-    if (path !== location.pathname || S.ui.knowledgeDrawer || S.ui.modals.length || (active !== content && active !== document.body)) {
+    if (path !== location.pathname || S.ui.knowledgeDrawer || S.ui.modals.length || (active?.id !== 'main-content' && active !== document.body)) {
       controller.abort();
     } else if (tryFocus(context.focus)) {
       restoreWorkScroll(context);
