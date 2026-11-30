@@ -386,6 +386,30 @@ function finishSessionRestore() {
   window.addEventListener('smena:rendered', afterRender);
 }
 
+function restoreHistoryFocus(context) {
+  if (!context?.focus || S.ui.modals.length || tryFocus(context.focus)) return;
+  const content = document.getElementById('main-content');
+  content?.focus({ preventScroll: true });
+  if (!['knowledge', 'whiteboards'].includes(context.route)) return;
+  // A catalog can temporarily render its loading state after restoring a search.
+  // Restore the card as soon as it is available, unless the user has moved on.
+  const path = location.pathname;
+  const controller = new AbortController();
+  const attempt = () => {
+    const active = document.activeElement;
+    if (path !== location.pathname || S.ui.knowledgeDrawer || S.ui.modals.length || (active !== content && active !== document.body)) {
+      controller.abort();
+    } else if (tryFocus(context.focus)) {
+      restoreWorkScroll(context);
+      controller.abort();
+    }
+  };
+  const retry = () => requestAnimationFrame(attempt);
+  window.addEventListener('smena:rendered', retry, { signal: controller.signal });
+  setTimeout(() => controller.abort(), 6000);
+  retry();
+}
+
 window.addEventListener('popstate', event => {
   const form = S.ui.modals.at(-1);
   if (form?.type === 'researchForm' && form.beforeClose() === false) {
@@ -418,7 +442,7 @@ window.addEventListener('popstate', event => {
   const context = restoreWorkContext(saved, { location: !target.key || !!S.ui.drawer });
   render();
   restoreWorkScroll(context);
-  if (context?.focus && !S.ui.modals.length && !tryFocus(context.focus)) document.getElementById('main-content')?.focus({ preventScroll: true });
+  restoreHistoryFocus(context);
   const catalog = preview?.catalogReturn;
   if (catalog && catalog.path === location.pathname && !S.ui.modals.length) {
     const list = document.querySelector('#main-content .files-page');
