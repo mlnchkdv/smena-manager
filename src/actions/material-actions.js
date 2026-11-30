@@ -15,7 +15,7 @@ import { D, S, save } from '../core/store.js';
 import { knowledgeDisplayParts } from '../shared/knowledge-frontmatter.js';
 
 import { mutate, toast } from '../ui/toast.js';
-import { focusKey, go, render } from '../shell/render.js';
+import { focusKey, go, render, tryFocus } from '../shell/render.js';
 import { closeModal, openModal } from '../overlays/modals.js';
 
 import { getSessionGeneration } from '../core/api.js';
@@ -837,14 +837,23 @@ A.newBookmarkFolder = () => {
   });
 };
 A.toggleBookmarkRead = el => {
-  mutate(() => {
-    const link = bookmarkCollections().links.find(item => item.id === el.dataset.id);
-    if (link) {
+  const link = bookmarkCollections().links.find(item => item.id === el.dataset.id);
+  if (!link) return;
+  const focused = document.activeElement === el;
+  if (
+    !mutate(() => {
       link.is_read = !link.is_read;
       link.readingStatus = link.is_read ? 'done' : 'unread';
       link.updated_at = new Date().toISOString();
-    }
-  });
+    })
+  )
+    return;
+  if (focused && document.activeElement === document.body && !tryFocus(focusKey(el))) tryFocus('button[data-a="searchBookmarkCatalog"]');
+  const live = document.getElementById('sr-live');
+  if (live) {
+    const status = link.is_read ? (isRussian() ? 'Разобрано' : 'Processed') : isRussian() ? 'Прочитать' : 'To read';
+    live.textContent = `${link.title || link.url} · ${status}`;
+  }
 };
 A.toggleBookmarkArchive = el => {
   mutate(() => {
