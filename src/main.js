@@ -412,6 +412,7 @@ window.addEventListener('popstate', event => {
   const opener = S.ui.drawer ? S.ui.drawerOpener : null;
   const preview = form?.type === 'filePreview' ? form.previewContext : null;
   const returningFromTask = Boolean(S.ui.drawer && target.kind !== 'task');
+  if (S.ui.knowledgeDrawer && target.kind !== 'note') S.ui.knowledgeWikiTrail = [];
   applyBrowserLocation();
   const saved = workHistoryContext(event.state);
   const context = restoreWorkContext(saved, { location: !target.key || !!S.ui.drawer });

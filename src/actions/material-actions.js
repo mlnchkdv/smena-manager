@@ -15,7 +15,8 @@ import { D, S, save } from '../core/store.js';
 import { knowledgeDisplayParts } from '../shared/knowledge-frontmatter.js';
 
 import { mutate, toast } from '../ui/toast.js';
-import { focusKey, go, render, tryFocus } from '../shell/render.js';
+import { focusKey, go, render, syncBrowserLocation, tryFocus } from '../shell/render.js';
+import { captureWorkContext, saveWorkHistory } from '../core/work-navigation.js';
 import { closeModal, openModal } from '../overlays/modals.js';
 
 import { getSessionGeneration } from '../core/api.js';
@@ -208,6 +209,12 @@ IN.importKnowledgeMarkdown = el => {
   return importKnowledgeFiles(files);
 };
 A.openKnowledgeNote = el => {
+  const fromCatalog = S.ui.route === 'knowledge' && S.ui.locationReady && !S.ui.knowledgeDrawer && el.isConnected && el.matches('.knowledge-preview-open');
+  if (fromCatalog) {
+    const context = captureWorkContext();
+    context.focus = focusKey(el);
+    saveWorkHistory(context);
+  }
   if (!S.ui.knowledgeDrawer) S.ui.knowledgeDrawerOpener = el.isConnected ? focusKey(el) : S.ui.knowledgeDrawerOpener;
   S.ui.knowledgeDrawer = el.dataset.id;
   S.ui.knowledgeDrawerView = 'preview';
@@ -216,6 +223,7 @@ A.openKnowledgeNote = el => {
     S.ui.knowledgeQuery = '';
     S.ui.knowledgeFolder = 'all';
   }
+  if (fromCatalog) syncBrowserLocation({ push: true, noteFromCatalog: true });
   render();
   if (S.ui.knowledgeDrawer) {
     const drawer = $('.knowledge-drawer');
@@ -257,9 +265,14 @@ A.clearSearchInput = el => {
 };
 A.closeKnowledgeDrawer = () => {
   S.ui.knowledgeWikiTrail = [];
+  if (S.ui.route === 'knowledge' && S.ui.knowledgeDrawer && history.state?.noteFromCatalog) {
+    history.back();
+    return;
+  }
+  const opener = S.ui.knowledgeDrawerOpener;
   S.ui.knowledgeDrawer = null;
   render();
-  if (!document.activeElement || document.activeElement === document.body) document.querySelector('[data-in="knowledgeQuery"]')?.focus();
+  if (S.ui.route === 'knowledge' && !tryFocus(opener) && document.activeElement === document.body) tryFocus('#knowledge-view-title');
 };
 A.followKnowledgeWiki = el => {
   if (S.ui.knowledgeDirty) return toast('Save the note before navigating.', { kind: 'info' });

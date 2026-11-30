@@ -1,7 +1,7 @@
 import { S, canSee, proj, task } from './store.js';
 import { getActiveWorkspace } from './api.js';
 
-const taskRoutes = new Set([
+const workRoutes = new Set([
   'tasks',
   'mytasks',
   'inbox',
@@ -14,6 +14,7 @@ const taskRoutes = new Set([
   'overview',
   'search',
   'graph',
+  'knowledge',
 ]);
 const calendar = ['calDate', 'calMode', 'calAgendaAnchor'];
 const timeline = ['tlPresentation', 'tlZoom', 'tlGroup', 'tlAnchor', 'tlAnchorKey'];
@@ -45,39 +46,41 @@ const belongsToView = (name, key, isTimeline) => name.startsWith(key + ':') || (
 
 export function captureWorkContext() {
   const { route, params, drawer } = S.ui;
-  if (!taskRoutes.has(route)) return null;
+  if (!workRoutes.has(route)) return null;
   const key = route === 'project' ? (params.tab?.startsWith('v:') ? 's' + params.tab : 'p:' + params.id) : { calendar: 'cal', timeline: 'tl' }[route] || route;
   const fields =
-    route === 'search'
-      ? ['searchQ', 'searchCat', 'searchOffsets', 'searchPageContext']
-      : route === 'graph'
-        ? [
-            'graphView',
-            'graphSelected',
-            'graphQuery',
-            'graphKind',
-            'graphProject',
-            'graphDepth',
-            'graphArchive',
-            'graphConnected',
-            'graphCenter',
-            'graphFiltersOpen',
-            'graphSelectionClosed',
-            'graphClustersChosen',
-            'graphClustersEnabled',
-            'graphClustersExpanded',
-          ]
-        : route === 'calendar' || params.tab === 'calendar'
-          ? calendar
-          : route === 'timeline' || params.tab === 'timeline'
-            ? timeline
-            : route === 'activity'
-              ? activity
-              : route === 'inbox'
-                ? ['inboxCat', 'inboxQuery', 'inboxSel', 'inboxUnread', 'inboxWindow']
-                : route === 'notifications'
-                  ? ['notifFilter']
-                  : [];
+    route === 'knowledge'
+      ? ['knowledgeQuery', 'knowledgeFolder', 'knowledgeTag', 'knowledgeSort', 'knowledgeNoteLayout']
+      : route === 'search'
+        ? ['searchQ', 'searchCat', 'searchOffsets', 'searchPageContext']
+        : route === 'graph'
+          ? [
+              'graphView',
+              'graphSelected',
+              'graphQuery',
+              'graphKind',
+              'graphProject',
+              'graphDepth',
+              'graphArchive',
+              'graphConnected',
+              'graphCenter',
+              'graphFiltersOpen',
+              'graphSelectionClosed',
+              'graphClustersChosen',
+              'graphClustersEnabled',
+              'graphClustersExpanded',
+            ]
+          : route === 'calendar' || params.tab === 'calendar'
+            ? calendar
+            : route === 'timeline' || params.tab === 'timeline'
+              ? timeline
+              : route === 'activity'
+                ? activity
+                : route === 'inbox'
+                  ? ['inboxCat', 'inboxQuery', 'inboxSel', 'inboxUnread', 'inboxWindow']
+                  : route === 'notifications'
+                    ? ['notifFilter']
+                    : [];
   const positions = [...document.querySelectorAll('.content, .content [data-keep]')].map(el => [
     el.matches('.content') ? null : el.dataset.keep,
     el.scrollTop,
@@ -108,7 +111,7 @@ export function captureWorkContext() {
 }
 
 export function restoreWorkContext(context, { location = false } = {}) {
-  if (!S.ui.currentUser || !context || context.scope !== scope() || !taskRoutes.has(context.route)) return null;
+  if (!S.ui.currentUser || !context || context.scope !== scope() || !workRoutes.has(context.route)) return null;
   if (context.route === 'project' && !canSee(proj(context.params?.id))) return null;
   if (context.drawer && (S.ui.drawer !== context.drawer || !canSee(proj(task(context.drawer)?.project)))) return null;
   if (location) {

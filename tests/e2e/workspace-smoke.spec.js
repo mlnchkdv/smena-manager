@@ -3,6 +3,30 @@ import { readFile } from 'node:fs/promises';
 import { unzipSync, strFromU8 } from 'fflate';
 import { chooseSelect } from './controls.js';
 
+test('a note opened from search returns to the same catalog card', async ({ page }) => {
+  await signIn(page);
+  const document = (await (await page.request.get('/api/workspace-documents/knowledge')).json()).data;
+  document.knowledgeNotes.push({ id: 'return-history-note', title: 'Return history note', formatted_markdown: '# Return history note', tags: [] });
+  expect((await page.request.put('/api/workspace-documents/knowledge', { data: { revision: document.revision, data: document } })).ok()).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/e2e-team/overview');
+  await expect(page.locator('.portfolio-heading')).toBeVisible();
+  await page.goto('/e2e-team/knowledge');
+  const query = page.locator('input[data-in="knowledgeQuery"]:visible');
+  await query.fill('Return history');
+  const opener = page.locator('[data-a="openKnowledgeNote"][data-id="return-history-note"]:visible');
+  for (const exit of ['back', 'escape']) {
+    await opener.click();
+    await expect(page.locator('.knowledge-drawer')).toBeVisible();
+    await expect(page).toHaveURL(/\/note\/return-history-note$/);
+    if (exit === 'back') await page.goBack();
+    else await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/knowledge$/);
+    await expect(query).toHaveValue('Return history');
+    await expect(opener).toBeFocused();
+  }
+});
+
 test('focused whiteboards yield keyboard ownership to readers and command menus in both languages', async ({ page }) => {
   await signIn(page);
   await waitForSaved(page);

@@ -110,6 +110,9 @@ export function syncBrowserLocation(options = {}) {
       smena: true,
       ...(options.fromFileCatalog || (history.state?.fromFileCatalog && S.ui.modals.at(-1)?.type === 'filePreview') ? { fromFileCatalog: true } : {}),
       ...(options.taskFromWork ? { taskFromWork: true } : {}),
+      ...(options.noteFromCatalog || (history.state?.noteFromCatalog && S.ui.route === 'knowledge' && S.ui.knowledgeDrawer && !options.push)
+        ? { noteFromCatalog: true }
+        : {}),
     },
     '',
     path,
