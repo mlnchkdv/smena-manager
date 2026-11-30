@@ -88,6 +88,13 @@ test('deployment acceptance opens a saved research ZIP and bookmark archive on d
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto(`/e2e-team/project/${project}/research/${record}`);
+      if (width === 390) {
+        await page.locator('.research-record-head').waitFor({ timeout: 20000 });
+        await page.locator('[data-a="researchBack"]').click();
+        const row = page.locator(`#research-results [data-a="researchOpen"][data-id="${record}"]`);
+        await expect(row).toBeFocused();
+        await row.press('Enter');
+      }
       const summary = page.getByText(lang === 'ru' ? 'История, проверка и экспорт' : 'History, review and export', { exact: true });
       await summary.waitFor({ state: 'visible', timeout: 20000 });
       await summary.click();
