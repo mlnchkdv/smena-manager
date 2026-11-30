@@ -1,62 +1,11 @@
 import { sameKnowledgeReadingInputs } from '../shared/knowledge-reading-state.js';
 import { retainedFileTable, rememberFileRows } from './file-table-surface.js';
 import { esc } from '../core/utils.js';
+import { keepConnected } from './retained-markup.js';
 
 const metadata = new WeakMap();
 let capture = null,
   sequence = 0;
-
-function keepConnected(root, html, retained) {
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const pairs = new Map();
-  for (const item of retained) {
-    let fresh = template.content.querySelector(item.selector),
-      old = item.node;
-    if (!fresh) return false;
-    while (fresh !== template.content && old !== root) {
-      if (!fresh || !old || fresh.nodeType !== old.nodeType || fresh.nodeName !== old.nodeName || (pairs.has(fresh) && pairs.get(fresh) !== old)) return false;
-      pairs.set(fresh, old);
-      fresh = fresh.parentNode;
-      old = old.parentNode;
-    }
-    if (fresh !== template.content || old !== root) return false;
-  }
-  const surfaces = new Map(retained.map(item => [item.node, item]));
-  pairs.set(template.content, root);
-  // Validate sibling order before touching the live DOM. A changed layout uses
-  // the ordinary replacement path instead of attempting an in-place reorder.
-  for (const [fresh, old] of pairs) {
-    if (surfaces.has(old)) continue;
-    const expected = [...fresh.childNodes].map(child => pairs.get(child)).filter(Boolean);
-    const existing = [...old.childNodes].filter(child => expected.includes(child));
-    if (existing.length !== expected.length || existing.some((child, index) => child !== expected[index])) return false;
-  }
-  const update = (old, fresh) => {
-    if (surfaces.has(old)) {
-      surfaces.get(old).update?.(old, fresh);
-      return;
-    }
-    if (old !== root) {
-      for (const attr of [...old.attributes]) if (!fresh.hasAttribute(attr.name)) old.removeAttribute(attr.name);
-      for (const attr of fresh.attributes) if (old.getAttribute(attr.name) !== attr.value) old.setAttribute(attr.name, attr.value);
-    }
-    const children = [...fresh.childNodes],
-      kept = new Set(children.map(child => pairs.get(child)).filter(Boolean));
-    // Remove siblings first so retained ancestors never need to move or detach.
-    for (const child of [...old.childNodes]) if (!kept.has(child)) child.remove();
-    let anchor = old.firstChild;
-    for (const child of children) {
-      const existing = pairs.get(child);
-      if (existing) {
-        update(existing, child);
-        anchor = existing.nextSibling;
-      } else old.insertBefore(child, anchor);
-    }
-  };
-  update(root, template.content);
-  return true;
-}
 
 export function replaceReadingMarkup(root, html, retained = []) {
   for (const attribute of ['data-bookmark-archive-frame', 'data-html-preview-frame']) {
@@ -78,10 +27,13 @@ export function replaceReadingMarkup(root, html, retained = []) {
       retained.push({ node, selector: `summary[data-file-actions-trigger="${CSS.escape(key)}"]` });
     }
   }
-  if (!retained.length || !keepConnected(root, html, retained)) {
-    root.innerHTML = html;
-    if (hasFileList) rememberFileRows(root);
+  if (retained.length) {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    if (keepConnected(root, template.content, retained)) return;
   }
+  root.innerHTML = html;
+  if (hasFileList) rememberFileRows(root);
 }
 
 // Only reuse nodes from the immediately preceding visible surface. Closing the
