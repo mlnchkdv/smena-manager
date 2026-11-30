@@ -1939,7 +1939,7 @@ function samplePdf() {
 }
 
 test('page three keeps the selected PDF and reading position across catalog changes and rotation', async ({ page, context }) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   await signIn(page);
   const read = async client => (await (await client.get('/api/workspace')).json()).data;
   const initial = await read(page.request);
@@ -1955,63 +1955,87 @@ test('page three keeps the selected PDF and reading position across catalog chan
   const data = await read(page.request);
   for (let n = 1; n <= 60; n++) data.files.push({ ...file, id: 'pdf-catalog-' + n, name: 'PDF-catalog-' + String(n).padStart(3, '0') + '.pdf' });
   expect((await page.request.put('/api/workspace', { data: { revision: data.revision, data } })).ok()).toBeTruthy();
-  await page.goto('/e2e-team/files');
-  await setFilesView(page, 'list');
-  await page.locator('#workspace-file-q').fill('PDF-catalog');
-  for (const [selector, value] of [
-    ['#workspace-file-sort', 'name'],
-    ['#workspace-file-type', 'pdf'],
-    ['#files-page-size', '25'],
-  ]) {
-    await expect(page.locator(selector)).toBeAttached();
-    await page.evaluate(
-      ([selector, value]) => {
-        const select = document.querySelector(selector);
-        select.value = value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      },
-      [selector, value],
-    );
-    await expect(page.locator(selector)).toHaveValue(value);
-  }
-  const jump = page.locator('#files-page-jump');
-  await jump.fill('2');
-  await jump.press('Enter');
-  await expect(page.locator('[data-a="previewFile"][data-id="pdf-catalog-38"]')).toBeVisible();
-  await jump.fill('3');
-  await jump.press('Enter');
-  const opener = page.locator('.workspace-file-table [data-a="previewFile"][data-id="pdf-catalog-57"]');
-  await expect(opener).toBeVisible();
   const writer = await context.newPage();
-  await writer.goto('/e2e-team/files');
-  const latest = await read(writer.request);
-  latest.files.find(row => row.id === 'pdf-catalog-56').name = 'PDF-catalog-056b.pdf';
-  expect((await writer.request.put('/api/workspace', { data: { revision: latest.revision, data: latest } })).ok()).toBeTruthy();
-  await page.bringToFront();
-  await page.setViewportSize({ width: 390, height: 844 });
-  // The other tab's write can replace the current catalog snapshot. Measure
-  // the return position against the page that already includes the rename.
-  await page.evaluate(() => dispatchEvent(new Event('focus')));
-  await expect(page.locator('.workspace-file-table [data-a="previewFile"][data-id="pdf-catalog-56"]')).toHaveText('PDF-catalog-056b.pdf', { timeout: 20000 });
   const content = page.locator('#main-content');
-  for (const exit of ['close', 'escape', 'back']) {
-    await opener.scrollIntoViewIfNeeded();
-    const scroll = await content.evaluate(el => el.scrollTop);
-    await opener.click();
-    await expect(page.locator('.modal .file-preview-image')).toBeVisible();
-    await expect(page).toHaveURL(/file\/pdf-catalog-57$/);
-    if (exit === 'close') {
-      await page.setViewportSize({ width: 844, height: 390 });
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.locator('.modal [data-a="closeModal"]').first().click();
-    } else if (exit === 'escape') await page.keyboard.press('Escape');
-    else await page.goBack();
-    await expect(opener).toBeFocused();
-    await expect(jump).toHaveValue('3');
-    await expect(page.locator('#workspace-file-q')).toHaveValue('PDF-catalog');
-    await expect(page.locator('#workspace-file-sort')).toHaveValue('name');
-    await expect(page.locator('#workspace-file-type')).toHaveValue('pdf');
-    expect(Math.abs((await content.evaluate(el => el.scrollTop)) - scroll)).toBeLessThanOrEqual(2);
+  const query = page.locator('#workspace-file-q');
+  const jump = page.locator('#files-page-jump');
+  const opener = page.locator('.workspace-file-table [data-a="previewFile"][data-id="pdf-catalog-57"]');
+
+  for (const [language, locale] of [
+    ['Русский', 'ru'],
+    ['English (US)', 'en'],
+  ]) {
+    await page.goto('/e2e-team/settings/language');
+    const languageSelect = page.locator('select[data-k="lang"]');
+    await expect(languageSelect).toBeAttached();
+    if ((await languageSelect.inputValue()) !== language) await chooseSelect(page, languageSelect, language);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await waitForSaved(page);
+
+    for (const [width, height] of [
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await test.step(locale + ' at ' + width + ' px', async () => {
+        await page.setViewportSize({ width, height });
+        await page.goto('/e2e-team/files');
+        await setFilesView(page, 'list');
+        await query.fill('PDF-catalog');
+        await openFileFilters(page);
+        await chooseSelect(page, page.locator('#workspace-file-sort'), 'name');
+        await openFileFilters(page);
+        await chooseSelect(page, page.locator('#workspace-file-type'), 'pdf');
+        if (await page.locator('.files-filter-options.is-mobile[open]').count()) await page.keyboard.press('Escape');
+        const size = page.locator('#files-page-size');
+        // Pagination is rebuilt when a server-backed search or page-size change settles.
+        await expect(size).toBeAttached({ timeout: 20000 });
+        if ((await size.inputValue()) !== '25') {
+          await size.locator('xpath=following-sibling::button[1]').click();
+          await page.getByRole('option', { name: '25', exact: true }).click();
+          await expect(size).toHaveValue('25', { timeout: 20000 });
+        }
+        await jump.fill('2');
+        await jump.press('Enter');
+        await expect(page.locator('[data-a="previewFile"][data-id="pdf-catalog-38"]')).toBeVisible({ timeout: 20000 });
+        await jump.fill('3');
+        await jump.press('Enter');
+        await expect(opener).toBeVisible({ timeout: 20000 });
+
+        for (const exit of ['close', 'escape', 'back']) {
+          await opener.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          const scroll = await content.evaluate(el => el.scrollTop);
+          expect(scroll).toBeGreaterThan(0);
+          if (locale === 'ru' && width === 390 && exit === 'close') {
+            // Rename the file under the pointer while the catalog revalidates between mouse buttons.
+            const latest = await read(writer.request);
+            const name = 'PDF-catalog-057b.pdf';
+            latest.files.find(row => row.id === 'pdf-catalog-57').name = name;
+            const bounds = await opener.boundingBox();
+            await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+            await page.mouse.down();
+            expect((await writer.request.put('/api/workspace', { data: { revision: latest.revision, data: latest } })).ok()).toBeTruthy();
+            await page.evaluate(() => dispatchEvent(new Event('focus')));
+            await expect(opener).toHaveText(name, { timeout: 20000 });
+            await page.mouse.up();
+          } else await opener.click();
+          await expect(page.locator('.modal canvas.file-preview-image')).toBeVisible({ timeout: 20000 });
+          await expect(page).toHaveURL(/file\/pdf-catalog-57$/);
+          if (exit === 'close') {
+            await page.setViewportSize({ width: height, height: width });
+            await page.setViewportSize({ width, height });
+            await page.locator('.modal [data-a="closeModal"]').first().click();
+          } else if (exit === 'escape') await page.keyboard.press('Escape');
+          else await page.goBack();
+          await expect(opener).toBeFocused();
+          await expect(jump).toHaveValue('3');
+          await expect(query).toHaveValue('PDF-catalog');
+          await expect(page.locator('#workspace-file-sort')).toHaveValue('name');
+          await expect(page.locator('#workspace-file-type')).toHaveValue('pdf');
+          await expect(page.locator('#files-page-size')).toHaveValue('25');
+          expect(Math.abs((await content.evaluate(el => el.scrollTop)) - scroll)).toBeLessThanOrEqual(2);
+        }
+      });
+    }
   }
   await writer.goto('/e2e-team/file/pdf-catalog-57');
   const directPage = writer.locator('.modal canvas.file-preview-image');
