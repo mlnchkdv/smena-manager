@@ -1324,6 +1324,7 @@ test('file folders preserve uploads and moves through reload and archive on mobi
   const folderA = `E2E Files A ${browserName}`;
   const folderB = `E2E Files B ${browserName}`;
   const fileName = `e2e-folder-${browserName}.txt`;
+  const fileEntry = page.locator(':is(article, tr)[data-ctx="file"]', { hasText: fileName });
   await signIn(page);
   await page.goto('/e2e-team/settings/language');
   await page.locator('select[data-k="lang"]').selectOption('Русский');
@@ -1343,28 +1344,28 @@ test('file folders preserve uploads and moves through reload and archive on mobi
   await page.locator('.files-page-head [data-a="chooseStoredFiles"][data-picker="workspace-files-upload"]').click();
   await (await pickerEvent).setFiles({ name: fileName, mimeType: 'text/plain', buffer: Buffer.from('Folder upload / Загрузка в папку') });
   await page.locator('[data-a="confirmUploadReview"]').click();
-  await expect(page.locator('.workspace-file-card', { hasText: fileName })).toBeVisible({ timeout: 15000 });
+  await expect(fileEntry).toBeVisible({ timeout: 15000 });
   await waitForSaved(page);
   await page.reload();
-  await expect(page.locator('.workspace-file-card', { hasText: fileName }).locator('[data-a="ctxBtn"]')).toHaveAccessibleName(new RegExp(folderA), {
+  await expect(fileEntry.locator('[data-a="ctxBtn"]')).toHaveAccessibleName(new RegExp(folderA), {
     timeout: 15_000,
   });
   // Reload restores the saved view, not a transient folder filter. Verify the
   // persisted folder membership by entering it before returning via breadcrumbs.
   await page.locator('.files-folder-crumbs [data-project="all"]').click();
   await page.locator('.files-folder-tile', { hasText: folderA }).locator('.files-folder-open').click();
-  await expect(page.locator('.workspace-file-card', { hasText: fileName })).toBeVisible();
+  await expect(fileEntry).toBeVisible();
   await page.locator('.files-folder-crumbs [data-project="all"]').click();
   await expect(page.locator('#workspace-file-project')).toHaveValue('all');
   await createFolder(folderB);
   await page.locator('.files-folder-crumbs [data-project="all"]').click();
-  await page.locator('.workspace-file-card', { hasText: fileName }).locator('[data-a="ctxBtn"]').click();
+  await fileEntry.locator('[data-a="ctxBtn"]').click();
   await page.locator('[data-a="moveFileToFolder"]').click();
   await page.locator('.file-move-row', { hasText: folderB }).click();
   await page.locator('[data-a="confirmFileMove"]').click();
   await waitForSaved(page);
   await page.reload();
-  await expect(page.locator('.workspace-file-card', { hasText: fileName }).locator('[data-a="ctxBtn"]')).toHaveAccessibleName(new RegExp(folderB), {
+  await expect(fileEntry.locator('[data-a="ctxBtn"]')).toHaveAccessibleName(new RegExp(folderB), {
     timeout: 15_000,
   });
   for (const language of ['English (US)', 'Русский']) {
@@ -1392,11 +1393,13 @@ test('file folders preserve uploads and moves through reload and archive on mobi
     await expect(page.locator('.side')).toHaveAttribute('inert', '');
     const folder = page.locator('.files-folder-tile', { hasText: folderA });
     await folder.locator('summary').click();
-    // A click outside dismisses actions; a reopened menu survives background reads.
-    await page.locator('#workspace-file-q').click();
-    await page.locator('#workspace-file-q').fill(fileName);
-    await expect(page.locator('.workspace-file-card', { hasText: fileName })).toBeVisible();
+    const fileQuery = page.locator('#workspace-file-q');
+    await fileQuery.click();
     await expect(folder.locator('details')).not.toHaveAttribute('open', '');
+    // The file is now in folder B. Its search result can filter folder A out of the catalog.
+    await fileQuery.fill(fileName);
+    await expect(fileEntry).toBeVisible();
+    await fileQuery.fill('');
     await folder.locator('summary').click();
     await expect(folder.locator('details')).toHaveAttribute('open', '');
     const menuBox = await folder.locator('details > div').boundingBox();
