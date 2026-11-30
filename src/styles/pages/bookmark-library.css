@@ -418,14 +418,16 @@
 }
 
 button.bookmark-save-state {
+  justify-content: flex-start;
+  min-block-size: 32px;
+  min-inline-size: 44px;
   cursor: pointer;
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
-@media (pointer: coarse), (max-width: 640px) {
+@media (pointer: coarse), (max-width: 900px) {
   .bookmark-preview-row :is(button, a) {
     min-height: 44px;
-    align-content: center;
   }
 }
