@@ -207,6 +207,8 @@ export function pageFiles(projectId = null) {
   const uploadPath = [proj(uploadProject)?.name, ...fileFolderPath(proj(uploadProject), currentFolder?.id).map(folder => folder.name)]
     .filter(Boolean)
     .join(' / ');
+  const uploadTarget = id =>
+    `<label class="files-upload-target" for="${id}"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="${id}" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${esc(project.id)}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`;
   const actionsScope = esc(JSON.stringify([getSessionGeneration(), D().ws.id || D().ws.url, projectId || '', isRussian()]));
   const statistics = projectId
     ? ''
@@ -217,6 +219,7 @@ export function pageFiles(projectId = null) {
     </section></details>`;
   const details = `<details class="files-details ui-menu" ${S.ui.fileDetailsOpen ? 'open' : ''}><summary class="ibtn" data-file-actions-trigger="${actionsScope}" aria-label="File actions" title="File actions">${ic('ellipsis', 16)}<span class="files-actions-label">Actions</span></summary><div class="files-details-panel" data-keep="file-actions:${actionsScope}"><h2 class="files-actions-title">File actions</h2><button class="btn btn-ghost btn-sm" data-a="openMediaBackups" translate="no">${isRussian() ? 'Независимые копии файлов' : 'Independent file copies'}</button><section class="files-presets" aria-label="Saved file filters">${filePresetsHtml()}<span class="sp"></span>${currentFolder ? `<button class="btn btn-ghost btn-sm" data-a="toggleFileRecursive" aria-pressed="${Boolean(S.ui.fileRecursive)}">${ic('folders', 15)}Include subfolders</button><span class="hint">${S.ui.fileRecursive ? 'Showing this folder tree.' : 'Showing direct files only.'}</span>` : ''}</section>${activeExports ? '' : exportPanel}</div></details>`;
   const uploadMenu = `<details class="files-upload-menu ui-menu" ${disclosureAttributes('files:upload:' + (projectId || 'workspace'))}><summary class="btn btn-primary" data-file-actions-trigger="${actionsScope}:upload">${ic('upload', 14)}<span>Upload</span>${ic('chevron-down', 13)}</summary><div>
+    <div class="files-upload-menu-target">${projectId ? `<p><span>Upload to:</span> <strong translate="no">${esc(uploadPath)}</strong></p>` : uploadTarget('files-upload-project-compact')}</div>
     <button class="btn btn-ghost" data-a="chooseStoredFiles" data-picker="workspace-files-upload" aria-describedby="file-upload-limits">${ic('file-up', 16)}Upload files</button>
     <button class="btn btn-ghost" data-a="chooseStoredFiles" data-picker="workspace-folder-upload" aria-describedby="file-upload-limits">${ic('folder-up', 16)}Upload folder</button>
     <p id="file-upload-limits" class="hint"><span>Upload limits</span>: ${maxSize} <span>per file</span>. <span>Up to 500 files in the queue.</span>${S.ui.filePolicy?.directUploadEnabled ? ' <span>Large files upload directly to Google Drive in chunks.</span>' : ''}</p>
@@ -226,11 +229,7 @@ export function pageFiles(projectId = null) {
   return `<div class="files-page layout-catalog ${projectId ? 'project-files-page' : ''}" data-preview-page-key="${esc(pageKey)}" data-preview-page="${window.page}" data-preview-pages="${window.pages}" ${uploadProject ? `data-dropzone="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}"` : ''}>
     ${collectionHeader(
       `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span>${tr(scopeLabel)}: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
-      ${
-        readOnly || !projects.length
-          ? ''
-          : `<div class="files-upload-actions">${projectId ? '' : `<label class="files-upload-target" for="files-upload-project"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="files-upload-project" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${project.id}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`}${uploadMenu}</div>`
-      }
+      ${readOnly || !projects.length ? '' : `<div class="files-upload-actions">${projectId ? '' : uploadTarget('files-upload-project')}${uploadMenu}</div>`}
       ${details}
     `,
       'files-page-head',

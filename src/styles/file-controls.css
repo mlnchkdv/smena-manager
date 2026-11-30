@@ -167,6 +167,9 @@
   justify-content: flex-start;
   min-height: 44px;
 }
+.files-upload-menu-target {
+  display: none;
+}
 .files-page .files-upload-menu #file-upload-limits {
   display: block;
   margin: 4px 8px 0;
@@ -815,6 +818,34 @@
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 360px) {
+  .files-page .files-upload-actions > .files-upload-target {
+    display: none;
+  }
+  .files-upload-menu-target {
+    display: block;
+    min-width: 0;
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+  }
+  .files-upload-menu-target .files-upload-target {
+    display: grid;
+    min-width: 0;
+  }
+  .files-upload-menu-target .select-btn {
+    width: 100%;
+  }
+  .files-upload-menu-target > p {
+    margin: 0 0 4px;
+  }
+  .files-page .workspace-files-toolbar {
+    flex-wrap: nowrap;
+  }
+  .files-page .workspace-files-toolbar .workspace-file-search {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 
