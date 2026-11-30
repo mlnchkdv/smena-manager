@@ -4,6 +4,7 @@ import { filePreviewPolicy } from '../shared/file-preview-policy.js';
 import { uid } from './utils.js';
 import { clampedMediaStart } from '../shared/whiteboard-media.js';
 import { isRussian } from './i18n.js';
+import { closeModal } from '../overlays/modals.js';
 
 const previews = new Map();
 
@@ -15,7 +16,10 @@ window.addEventListener('message', event => {
   if (!frame || frame.contentWindow !== event.source) return;
   const { type, path, offset, y } = event.data;
   if (type === 'smena:reader-exit-focus' && document.activeElement === frame) {
-    frame.closest('.html-reader')?.querySelector('.html-reader-close')?.focus();
+    // Take focus out of the frame before traversing history so repeated
+    // messages cannot request another Back navigation while the reader closes.
+    frame.closest('.html-reader')?.querySelector('.html-reader-close')?.focus({ preventScroll: true });
+    closeModal(true);
   } else if (type === 'smena:reader-ready' && modal.readingPosition) {
     event.source.postMessage({ type: 'smena:reader-restore', ...modal.readingPosition }, '*');
   } else if (

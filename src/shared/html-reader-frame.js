@@ -91,7 +91,8 @@ export function installHtmlReaderPosition() {
     restore(y);
   });
   addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) {
+    if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && !event.repeat) {
+      event.preventDefault();
       parent.postMessage({ type: 'smena:reader-exit-focus' }, '*');
     }
   });
