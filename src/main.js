@@ -417,6 +417,7 @@ window.addEventListener('popstate', event => {
   const context = restoreWorkContext(saved, { location: !target.key || !!S.ui.drawer });
   render();
   restoreWorkScroll(context);
+  if (context?.focus && !S.ui.modals.length && !tryFocus(context.focus)) document.getElementById('main-content')?.focus({ preventScroll: true });
   const catalog = preview?.catalogReturn;
   if (catalog && catalog.path === location.pathname && !S.ui.modals.length) {
     const list = document.querySelector('#main-content .files-page');

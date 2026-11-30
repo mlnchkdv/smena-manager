@@ -705,7 +705,7 @@ A.researchBack = () => {
   const record = id && list?.querySelector(`button[data-a="researchOpen"][data-id="${CSS.escape(id)}"]`);
   (record || list || document.getElementById('main-content'))?.focus();
 };
-A.researchOpen = el => go('project', researchLocation(state(), el.dataset.id));
+A.researchOpen = el => go('project', researchLocation(state(), el.dataset.id), { workFocus: el.closest('#research-results') && el });
 async function loadResearchRecord(model, id) {
   const request = { id };
   model.recordRequest = request;

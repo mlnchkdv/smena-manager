@@ -87,14 +87,25 @@ test('deployment acceptance opens a saved research ZIP and bookmark archive on d
       [320, 700],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.goto(`/e2e-team/project/${project}/research/${record}`);
+      const journal = `/e2e-team/project/${project}/research`;
       if (width === 390) {
+        await page.goto(journal);
+        const query = page.locator('#research-query');
+        await query.fill('Export check');
+        await query.press('Enter');
+        const row = page.locator(`#research-results [data-a="researchOpen"][data-id="${record}"]`);
+        await expect(page.locator('#research-results')).toHaveAttribute('aria-busy', 'false');
+        await row.press('Enter');
+        await page.locator('.research-record-head').waitFor({ timeout: 20000 });
+        await page.goBack();
+        await expect(row).toBeFocused();
+        await expect(query).toHaveValue('Export check');
+        await row.press('Enter');
         await page.locator('.research-record-head').waitFor({ timeout: 20000 });
         await page.locator('[data-a="researchBack"]').click();
-        const row = page.locator(`#research-results [data-a="researchOpen"][data-id="${record}"]`);
         await expect(row).toBeFocused();
         await row.press('Enter');
-      }
+      } else await page.goto(`${journal}/${record}`);
       const summary = page.getByText(lang === 'ru' ? 'История, проверка и экспорт' : 'History, review and export', { exact: true });
       await summary.waitFor({ state: 'visible', timeout: 20000 });
       await summary.click();

@@ -64,6 +64,7 @@ export function go(route, params = {}, opt = {}) {
   const same = S.ui.route === route && JSON.stringify(S.ui.params) === JSON.stringify(params);
   if (!same && !opt.back && !opt.fromPopstate) {
     const context = captureWorkContext();
+    if (context && opt.workFocus) context.focus = focusKey(opt.workFocus);
     S.ui.history.push({ route: S.ui.route, params: S.ui.params, context });
     if (S.ui.history.length > 50) S.ui.history.shift();
     saveWorkHistory(context);
