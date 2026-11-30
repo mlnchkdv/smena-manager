@@ -620,7 +620,7 @@ export function restoreUploadQueue() {
     }
   })();
 }
-export async function enqueueFiles(files, ctx) {
+export async function enqueueFiles(files, ctx, opener) {
   restoreUploadQueue();
   await restoring;
   if (!files?.length || !valid()) return [];
@@ -700,7 +700,7 @@ export async function enqueueFiles(files, ctx) {
           resolve(false);
         },
       };
-      openModal(review);
+      openModal(review, opener);
       if (entries.length) {
         void checkUploadReviewTarget(review);
         void prepareUploadReviewSources(review);

@@ -765,13 +765,13 @@ export function deleteTasks(ids, toTrash = true) {
 
 /* attachments */
 
-export async function handleFiles(files, ctx) {
+export async function handleFiles(files, ctx, opener) {
   const picked = [...(files || [])];
   if (!picked.length) return [];
   const generation = getSessionGeneration();
   const module = await import('../core/file-upload-queue.js');
   if (generation !== getSessionGeneration()) return [];
-  return module.enqueueFiles(picked, ctx);
+  return module.enqueueFiles(picked, ctx, opener);
 }
 
 /* comments */

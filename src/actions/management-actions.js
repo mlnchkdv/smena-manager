@@ -72,7 +72,6 @@ import { retryPersonalPreferences } from '../core/personal-preferences.js';
 import { newTaskCycle, copiedTaskCycle, taskCycleProject, filteredTaskCycle } from '../shared/task-cycles.js';
 import {
   A,
-  IN,
   KEY,
   DBL,
   refreshSystemStatus,
@@ -866,40 +865,56 @@ handlers.A.chooseStoredFiles = async el => {
   if (input?.matches('input[type="file"][data-in="uploadFiles"]') && canEditProject(proj(input.dataset.project), D().me, S.ui.currentUser?.role)) {
     const generation = getSessionGeneration();
     const workspace = S.ui.activeWorkspace;
+    const path = location.pathname;
+    const trigger = el.closest('.files-upload-menu')?.querySelector(':scope > summary');
+    const scope = trigger?.dataset.fileActionsTrigger;
+    const isCurrent = () => generation === getSessionGeneration() && workspace === S.ui.activeWorkspace;
+    const uploadOpener = () => {
+      const current = document.getElementById('file-upload-trigger');
+      return scope && isCurrent() && path === location.pathname && scope === current?.dataset.fileActionsTrigger ? current : undefined;
+    };
+    const restoreFocus = () => {
+      if (document.activeElement === document.body || document.activeElement === el) uploadOpener()?.focus({ preventScroll: true });
+    };
+    // The menu closes when its command is selected. Focus its visible summary before opening the system dialog.
+    trigger?.focus({ preventScroll: true });
     if (S.ui.filePolicy?.directUploadEnabled && typeof window.showOpenFilePicker === 'function' && !input.hasAttribute('webkitdirectory')) {
       try {
         const handles = await window.showOpenFilePicker({ multiple: true, id: 'smena-uploads' });
         const pairs = await Promise.all(handles.map(async handle => [await handle.getFile(), handle]));
-        if (generation !== getSessionGeneration() || workspace !== S.ui.activeWorkspace) return;
+        if (!isCurrent()) return;
         await handleFiles(
           pairs.map(([file]) => file),
           { project: input.dataset.project, task: input.dataset.task, folderId: input.dataset.folder, sourceHandles: new Map(pairs) },
+          uploadOpener(),
         );
         return;
       } catch (error) {
-        if (error.name === 'AbortError') return;
+        if (error.name === 'AbortError') return restoreFocus();
         // Feature restrictions or a dismissed permission keep the standard file
         // input available; no file bytes are cached to emulate filesystem access.
-        if (generation !== getSessionGeneration() || workspace !== S.ui.activeWorkspace) return;
+        if (!isCurrent()) return;
       }
     }
     // The catalog may rerender while the OS picker is open. A detached input
     // no longer bubbles change to the delegated document listener.
     input.onchange = event => {
       event.stopPropagation();
-      if (generation !== getSessionGeneration()) {
+      if (!isCurrent()) {
         input.value = '';
         return;
       }
-      IN.uploadFiles(input);
+      uploadPickedFiles(input, uploadOpener());
     };
+    input.oncancel = restoreFocus;
     input.click();
   }
 };
-handlers.IN.uploadFiles = el => {
-  void handleFiles(el.files, { project: el.dataset.project, task: el.dataset.task, folderId: el.dataset.folder });
+function uploadPickedFiles(el, opener) {
+  void handleFiles(el.files, { project: el.dataset.project, task: el.dataset.task, folderId: el.dataset.folder }, opener);
   el.value = '';
-};
+}
+handlers.IN.uploadFiles = el => uploadPickedFiles(el);
 handlers.A.downloadStoredFile = async el => {
   const file = D().files.find(item => item.id === el.dataset.id) || S.ui.modals.find(modal => modal.file?.id === el.dataset.id)?.file;
   if (!file?.storageName) return toast('This legacy file has no stored content.', { kind: 'err' });
