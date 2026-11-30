@@ -1606,6 +1606,13 @@
 .whiteboard-add > div {
   max-height: min(420px, calc(100dvh - 24px));
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .whiteboard-add > div > button {
+    min-height: var(--control-target);
+  }
 }
 
 .whiteboard-menu-heading {
