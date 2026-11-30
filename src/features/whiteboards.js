@@ -160,7 +160,7 @@ A.openWhiteboardDocument = el => {
     state.scroll = document.getElementById('main-content')?.scrollTop || 0;
     state.restoreScroll = true;
     saveWhiteboardCatalog();
-    go('whiteboard', { id: b.id });
+    go('whiteboard', { id: b.id }, { workFocus: el });
   }
 };
 

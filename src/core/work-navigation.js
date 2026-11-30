@@ -15,6 +15,7 @@ const workRoutes = new Set([
   'search',
   'graph',
   'knowledge',
+  'whiteboards',
 ]);
 const calendar = ['calDate', 'calMode', 'calAgendaAnchor'];
 const timeline = ['tlPresentation', 'tlZoom', 'tlGroup', 'tlAnchor', 'tlAnchorKey'];
