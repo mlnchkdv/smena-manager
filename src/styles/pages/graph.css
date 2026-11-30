@@ -1258,10 +1258,25 @@
     align-items: center;
   }
   .graph-page .graph-toolbar .graph-search {
-    flex: 1 1 100%;
-    min-width: 0;
+    display: contents;
+  }
+  .graph-page .graph-query-field {
+    flex: 1 0 100%;
+  }
+  .graph-page .graph-find > summary {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .graph-page .graph-find > summary > span {
+    display: none;
+  }
+  .graph-page .graph-find[open] > div {
+    position: fixed;
+    inset: auto 8px calc(76px + env(safe-area-inset-bottom));
     width: auto;
-    grid-column: auto;
+    max-height: 55dvh;
+    overflow: auto;
   }
   .graph-page .graph-toolbar .seg button > span {
     display: inline;
@@ -1274,6 +1289,12 @@
     min-height: 280px;
   }
   .graph-page:not(.is-focused):not(:has(.graph-toolbar.options-open)) .graph-controls button:not(.graph-touch-control):not([data-command='fit']) {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .graph-page .graph-toolbar .graph-filter-toggle > span:not(.cnt),
+  .graph-page .graph-toolbar .seg button > span {
     display: none;
   }
 }
