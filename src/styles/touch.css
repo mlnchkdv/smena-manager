@@ -96,6 +96,17 @@
   font-size: 13px;
   text-align: left;
 }
+@media (max-width: 900px), (pointer: coarse) {
+  .topbar > :is(#mnav-btn, .topsearch, [data-r='notifications']),
+  .graph-page .graph-toolbar > :is(.graph-filter-toggle, .graph-display-trigger) {
+    min-width: var(--control-target);
+    min-height: var(--control-target);
+  }
+  .graph-filter-panel :is(.select-btn, .graph-filter-checks > label),
+  .knowledge-filter-options .select-btn {
+    min-height: var(--control-target);
+  }
+}
 @media (max-width: 640px), (pointer: coarse) {
   .graph-legend-disclosure > summary,
   .files-details > summary,
