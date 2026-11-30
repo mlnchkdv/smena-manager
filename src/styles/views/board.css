@@ -151,6 +151,9 @@
   .kcard {
     --board-actions-size: 44px;
   }
+  .kcard .board-card-open {
+    min-height: var(--board-actions-size);
+  }
 }
 .kcard .title {
   font-size: var(--fs);
