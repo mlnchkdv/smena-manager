@@ -26,7 +26,7 @@ export function productDemo(c, index, compact = false) {
     `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-secondary'}" data-demo-action="${action}">${icon ? ic(icon) : ''}${label}</button>`;
   const heading = text =>
     `<div class="example-heading"><span class="picon" style="--c:var(--accent)">${ic(['FolderKanban', 'Files', 'Library', 'Bookmark', 'PanelsTopLeft', 'Network', 'FlaskConical'][index])}</span><strong>${text}</strong></div>`;
-  const view = (key, label, value, items) => segmentedControl({ key, label, value, items, action: 'demoView' });
+  const view = (key, label, value, items) => segmentedControl({ key, label, value, items, action: 'demoView', demo: true });
   const viewLabel = T('View', 'Вид');
   let body = '';
   if (index === 0) {
@@ -152,6 +152,6 @@ export function productDemo(c, index, compact = false) {
     body = `${heading(T('Research journal', 'Журнал исследований'))}<div class="research-demo-nav seg" role="group" aria-label="${T('Research steps', 'Шаги исследования')}">${stages.map(([id, label]) => `<button type="button" data-demo-action="research-stage" data-stage="${id}" aria-pressed="false">${esc(label)}</button>`).join('')}</div><div class="research-preview">${stages.map(([id, label, title, description]) => `<section data-demo-research-view="${id}" class="research-demo-card"><header class="research-record-head"><div><p class="hint">${esc(label)} · ${T('Revision 1', 'Редакция 1')}</p><h3>${esc(title)}</h3><div class="research-status-line"><span class="badge">${T('Not reviewed', 'Не проверено')}</span></div></div></header><dl class="research-hypothesis"><dt>${id === 'experiment' ? T('Hypothesis', 'Гипотеза') : ''}</dt><dd>${esc(description)}</dd></dl></section>`).join('')}</div>`;
   }
   const titleId = `example-title-${index}-${compact ? 'feature' : 'demo'}`;
-  const modal = modalHeading({ title: T('Preview', 'Просмотр'), titleId, closeIcon: ic('X'), closeLabel: T('Close', 'Закрыть') });
+  const modal = modalHeading({ title: T('Preview', 'Просмотр'), titleId, closeIcon: ic('X'), closeLabel: T('Close', 'Закрыть'), demo: true });
   return `<div class="product-demo" data-product-example="${index}">${body}<p class="example-status" role="status" aria-live="polite">${T('Demo. Changes are not saved.', 'Демонстрация. Изменения не сохраняются.')}</p><dialog class="modal lg example-dialog" aria-labelledby="${titleId}">${modal}<div class="modal-b example-dialog-body"></div></dialog></div>`;
 }

@@ -147,9 +147,9 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
   };
   if (researchSteps.length) showResearchStage(researchSteps[0].dataset.stage);
   example.addEventListener('click', event => {
-    const button = event.target.closest('[data-demo-action], [data-a="demoView"], .example-dialog [data-a="closeModal"]');
+    const button = event.target.closest('[data-demo-action]');
     if (!button) return;
-    const action = button.dataset.demoAction || button.dataset.a;
+    const action = button.dataset.demoAction;
     if (action === 'demoView') {
       const mode = button.dataset.v;
       for (const choice of button.closest('.seg').querySelectorAll('button')) {

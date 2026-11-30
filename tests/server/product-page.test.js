@@ -21,7 +21,10 @@ test('public product pages expose all capabilities without scripts and keep acce
     assert.equal(elements.filter(node => node.attribs.class === 'feature-story').length, 8);
     const ids = elements.map(node => node.attribs.id).filter(Boolean);
     assert.equal(ids.length, new Set(ids).size, 'no duplicate IDs across repeated examples');
-    for (const node of elements.filter(node => node.name === 'dialog')) assert.ok(node.attribs['aria-label']);
+    for (const node of elements.filter(node => node.name === 'dialog')) {
+      const heading = node.attribs['aria-labelledby'];
+      assert.ok(node.attribs['aria-label'] || (heading && findAll(child => child.attribs?.id === heading && child.name === 'h2', node.children).length));
+    }
     for (const node of elements.filter(node => node.name === 'script')) {
       assert.match(node.attribs.src, /^\/product(?:-theme)?\.js$/);
       assert.equal(node.children.length, 0, 'no inline scripts under the production CSP');
