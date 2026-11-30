@@ -430,4 +430,8 @@ button.bookmark-save-state {
   .bookmark-preview-row :is(button, a) {
     min-height: 44px;
   }
+  .bookmark-library .bookmark-card-actions > :is(.material-star, [data-a='toggleBookmarkRead']) {
+    min-width: var(--control-target);
+    min-height: var(--control-target);
+  }
 }
