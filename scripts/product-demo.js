@@ -3,6 +3,19 @@ import { esc } from '../src/shared/html-escape.js';
 import { modalHeading } from '../src/shared/modal-heading.js';
 import { segmentedControl } from '../src/ui/segmented-control.js';
 
+export function archiveSample(c, previous) {
+  const ru = c.other === '/product-en.html';
+  return {
+    title: previous ? (ru ? 'Общая память команды' : 'A shared team memory') : ru ? 'Работайте с контекстом.' : 'Work with context.',
+    body: c.bookmarkBody,
+    heading: ru ? 'От источника к решению' : 'From source to decision',
+    detail: ru
+      ? 'Сохраните полезную страницу, свяжите её с заметкой и используйте в следующей задаче.'
+      : 'Save a useful page, connect it to a note and use it in the next task.',
+    steps: [c.demoTabs[3], c.demoTabs[2], c.demoTabs[0]],
+  };
+}
+
 function ic(name, size = 16) {
   let nodes = icons[name];
   if (nodes[0] === 'svg') nodes = nodes[2];
@@ -86,7 +99,15 @@ export function productDemo(c, index, compact = false) {
         ['grid', T('Grid', 'Плитка')],
         ['list', T('List', 'Список')],
       ],
-    )}</div><div class="bookmark-library"><div class="bookmark-grid">${cards}</div></div><p class="example-empty" hidden>${T('No matches. Try another search.', 'Ничего не найдено. Измените запрос.')}</p><template data-demo-archive><article class="example-saved-page"><small>${T('Saved HTML sample · 17 November 2026', 'Пример сохранённого HTML · 17 ноября 2026')}</small><h3>${T('Work with context.', 'Работайте с контекстом.')}</h3><p>${c.bookmarkBody}</p><div class="example-saved-columns"><span>${c.demoTabs[2]}</span><span>${c.demoTabs[0]}</span><span>${c.demoTabs[1]}</span></div><p>${T('The real archive stores the downloaded page styles, images and fonts. Scripts and embedded pages are disabled.', 'Настоящий архив сохраняет загруженные стили, изображения и шрифты страницы. Скрипты и встроенные страницы отключены.')}</p></article></template>`;
+    )}</div><div class="bookmark-library"><div class="bookmark-grid">${cards}</div></div><p class="example-empty" hidden>${T('No matches. Try another search.', 'Ничего не найдено. Измените запрос.')}</p>${[
+      'current',
+      'previous',
+    ]
+      .map(key => {
+        const sample = archiveSample(c, key === 'previous');
+        return `<template data-demo-archive="${key}"><article class="example-saved-page"><small></small><h3>${sample.title}</h3><p>${sample.body}</p><h4>${sample.heading}</h4><p>${sample.detail}</p><ol>${sample.steps.map(step => `<li>${step}</li>`).join('')}</ol></article></template>`;
+      })
+      .join('')}`;
   } else if (index === 4) {
     body = `<div class="canvas-trial" data-product-canvas><div class="canvas-trial-tools">${view('canvas-layout', viewLabel, 'canvas', [
       ['canvas', T('Canvas', 'Холст')],

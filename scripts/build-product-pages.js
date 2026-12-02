@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import postcss from 'postcss';
-import { productDemo as demo } from './product-demo.js';
+import { archiveSample, productDemo as demo } from './product-demo.js';
 
 // Public copy is deliberately independent of workspace data and credentials.
 const copy = {
@@ -479,10 +479,10 @@ for (const [lang, c] of Object.entries(copy))
 for (const [lang, c] of Object.entries(copy))
   for (const previous of [false, true]) {
     const ru = lang === 'ru';
-    const title = previous ? (ru ? 'Общая память команды' : 'A shared team memory') : ru ? 'Работайте с контекстом.' : 'Work with context.';
+    const { title, body, heading, detail, steps } = archiveSample(c, previous);
     await writeFile(
       new URL(`../public/product-saved-page-${lang}${previous ? '-previous' : ''}.html`, import.meta.url),
-      `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="/product-saved-page.css"></head><body class="${previous ? 'previous' : ''}"><header><small>SMENA.TEAM / ${ru ? 'СОХРАНЁННЫЙ ПРИМЕР' : 'SAVED EXAMPLE'} / ${previous ? '12' : '17'}.11.2026</small><h1>${title}</h1><p>${c.bookmarkBody}</p></header><main><h2>${ru ? 'От источника к решению' : 'From source to decision'}</h2><p>${ru ? 'Сохраните полезную страницу, свяжите её с заметкой и используйте в следующей задаче.' : 'Save a useful page, connect it to a note and use it in the next task.'}</p><div class="steps">${[c.demoTabs[3], c.demoTabs[2], c.demoTabs[0]].map((name, index) => `<section><b>0${index + 1}</b><strong>${name}</strong></section>`).join('')}</div><p>${ru ? 'Этот пример показывает независимое оформление сохранённой страницы. В системе HTML, стили, изображения и шрифты сохраняются в архив.' : 'This example shows the saved page with its own appearance. In the workspace, HTML, styles, images and fonts are kept in the archive.'}</p></main></body></html>`,
+      `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="/product-saved-page.css"></head><body class="${previous ? 'previous' : ''}"><header><small>SMENA.TEAM / ${ru ? 'СОХРАНЁННЫЙ ПРИМЕР' : 'SAVED EXAMPLE'} / ${previous ? '12' : '17'}.11.2026</small><h1>${title}</h1><p>${body}</p></header><main><h2>${heading}</h2><p>${detail}</p><div class="steps">${steps.map((name, index) => `<section><b>0${index + 1}</b><strong>${name}</strong></section>`).join('')}</div><p>${ru ? 'Этот пример показывает независимое оформление сохранённой страницы. В системе HTML, стили, изображения и шрифты сохраняются в архив.' : 'This example shows the saved page with its own appearance. In the workspace, HTML, styles, images and fonts are kept in the archive.'}</p></main></body></html>`,
       'utf8',
     );
   }

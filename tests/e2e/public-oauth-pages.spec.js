@@ -73,6 +73,9 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await expect(dialog.frameLocator('iframe').locator('h1')).toHaveText(text('A shared team memory', 'Общая память команды'));
       await dialog.getByRole('button', { name: text('Text', 'Текст'), exact: true }).click();
       await expect(dialog.locator('.example-archive-text')).toBeVisible();
+      await expect(dialog.locator('.example-archive-text h3')).toHaveText(text('A shared team memory', 'Общая память команды'));
+      await dialog.getByRole('combobox').selectOption('current');
+      await expect(dialog.locator('.example-archive-text h3')).toHaveText(text('Work with context.', 'Работайте с контекстом.'));
       await page.keyboard.press('Escape');
       await chooseScenario(text('Files', 'Файлы'));
       const files = page.getByRole('tabpanel').filter({ visible: true });

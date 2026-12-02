@@ -322,10 +322,10 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       frame.title = words('Saved page example', 'Пример сохранённой страницы');
       const reader = document.createElement('div');
       reader.className = 'example-archive-text';
-      reader.append(example.querySelector('[data-demo-archive]').content.cloneNode(true));
       reader.hidden = true;
       const load = () => {
         frame.src = `/product-saved-page-${russian ? 'ru' : 'en'}${version.value === 'previous' ? '-previous' : ''}.html`;
+        reader.replaceChildren(example.querySelector(`[data-demo-archive="${version.value}"]`).content.cloneNode(true));
         reader.querySelector('small').textContent = version.selectedOptions[0].textContent;
       };
       html.onclick = () => {
