@@ -320,16 +320,14 @@ p {
   font-size: 12px;
   margin: 0;
 }
-.workbench,
-.story-scene {
+.workbench {
   border: 1px solid var(--border-strong);
   border-radius: var(--r-lg);
   overflow: hidden;
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
-.workbench-bar,
-.scene-chrome {
+.workbench-bar {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -338,8 +336,7 @@ p {
   border-bottom: 1px solid var(--border);
   font-size: 13px;
 }
-.workbench-brand,
-.scene-chrome > span {
+.workbench-brand {
   display: grid;
   place-items: center;
   width: 24px;
@@ -352,11 +349,6 @@ p {
 .workbench-status {
   margin-left: auto;
   color: var(--green);
-}
-.scene-chrome small {
-  margin-left: auto;
-  color: var(--text-3);
-  font-size: 11px;
 }
 .demo-tabs {
   display: flex;
@@ -427,28 +419,33 @@ p {
   padding-bottom: 60px;
   scroll-margin-top: 100px;
 }
-.feature-story {
+.feature-stories {
   display: grid;
-  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.25fr);
-  gap: clamp(32px, 5vw, 80px);
-  align-items: center;
-  margin-bottom: 100px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.feature-story {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
   scroll-margin-top: 110px;
 }
-.feature-story:nth-of-type(even) .story-copy {
-  order: 2;
+.feature-story :is(.eyebrow, h3) {
+  margin: 0;
 }
-.story-copy .eyebrow {
-  margin-bottom: 16px;
-}
-.story-copy h3 {
-  margin-bottom: 28px;
+.feature-story h3 {
+  font-size: clamp(20px, 2.7vw, 30px);
 }
 dl {
   margin: 0;
 }
-.story-copy dl > div {
-  margin-bottom: 20px;
+.feature-story dl > div + div {
+  margin-top: 12px;
 }
 dt {
   font-weight: 600;
@@ -465,33 +462,11 @@ dd {
   font-size: 14px;
   border-bottom: 1px solid var(--control-border);
 }
-.story-scene > .product-demo {
-  padding: 20px;
-}
-.demo-access {
-  padding: 32px;
-  font-size: 14px;
-}
-.type-pill {
+.story-action {
   display: inline-flex;
-  padding: 4px 8px;
-  border-radius: var(--r-xs);
-  color: var(--accent);
-  background: var(--accent-soft);
-  font-size: 11px;
-}
-.demo-access h4 {
-  font-size: 28px;
-  margin: 20px 0;
-}
-.demo-access > div {
-  display: grid;
-  gap: 4px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-}
-.demo-access > div span {
-  color: var(--text-2);
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
 }
 .start-section {
   background: var(--bg-side);
@@ -775,9 +750,6 @@ dd {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   overflow: hidden;
-}
-.story-scene .product-demo .bookmark-library .bookmark-grid {
-  grid-template-columns: 1fr;
 }
 .demo-panel .product-demo .bookmark-library .bookmark-grid:not(.is-list) {
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
@@ -1149,13 +1121,6 @@ dd {
     flex: 1 1 100%;
     justify-content: center;
   }
-  .feature-story {
-    grid-template-columns: minmax(230px, 0.9fr) minmax(0, 1.1fr);
-    gap: 32px;
-  }
-  .story-scene > .product-demo {
-    padding: 16px;
-  }
 }
 @media (max-width: 800px) {
   .wrap {
@@ -1166,22 +1131,6 @@ dd {
   }
   .hero-lead {
     font-size: 19px;
-  }
-  .feature-story {
-    grid-template-columns: 1fr;
-    margin-bottom: 64px;
-    gap: 28px;
-  }
-  .feature-story:nth-of-type(even) .story-copy {
-    order: 0;
-  }
-  .story-copy dl {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 24px;
-  }
-  .feature-story h3 {
-    max-width: 650px;
   }
   .workflow-steps {
     grid-template-columns: 1fr 1fr;
@@ -1204,10 +1153,6 @@ dd {
   .workflow {
     margin-bottom: 0;
     padding-bottom: 64px;
-  }
-  .scene-chrome small {
-    max-width: 45%;
-    text-align: right;
   }
 }
 @media (max-width: 600px) {
@@ -1325,26 +1270,8 @@ dd {
   .example-upload > span:first-child {
     flex: 1 1 100%;
   }
-  .story-copy dl {
+  .feature-stories {
     grid-template-columns: 1fr;
-  }
-  .story-copy h3 {
-    font-size: 28px;
-  }
-  .story-copy dl > div {
-    margin-bottom: 18px;
-  }
-  .story-scene > .product-demo {
-    padding: 14px;
-  }
-  .scene-chrome {
-    padding: 12px 14px;
-  }
-  .scene-chrome strong {
-    font-size: 12px;
-  }
-  .scene-chrome small {
-    font-size: 10px;
   }
   .start-section {
     padding-block: 48px;

@@ -453,12 +453,15 @@ function stories(c, lang) {
     ],
     [['08', ...c.features[5].slice(1)], 7],
   ];
-  return rows
-    .map(
-      ([[number, title, lead, details], index]) =>
-        `<section class="feature-story" id="feature-${index === 7 ? 'spaces' : ids[index]}"><div class="story-copy"><p class="eyebrow">${number} / ${title}</p><h3>${lead}</h3><dl>${details.map(([h, p]) => `<div><dt>${h}</dt><dd>${p}</dd></div>`).join('')}</dl>${index === 7 ? `<a class="text-link" href="${ru ? '/mcp-setup.html' : '/mcp-setup-en.html'}">${c.guide} ↗</a>` : ''}</div><div class="story-scene"><div class="scene-chrome"><span aria-hidden="true">S</span><strong>${c.project}</strong><small>${title}</small></div>${index < ids.length ? demo(c, index, true) : `<div class="demo-access"><span class="type-pill">smena.team / ${ru ? 'КОМАНДА' : 'TEAM'}</span><h4>${ru ? 'Общая работа. Ваши настройки.' : 'Shared work. Your own setup.'}</h4><div><b>${ru ? 'Пространства' : 'Workspaces'}</b><span>${ru ? 'Команда · Личное' : 'Team · Personal'}</span></div><div><b>${ru ? 'Доступ' : 'Access'}</b><span>${ru ? 'Роли · Срок ссылки · Отзыв' : 'Roles · Link expiry · Revoke'}</span></div><div><b>API / MCP</b><span>Codex ↔ ${ru ? 'Заметки и файлы' : 'Notes and files'}</span></div></div>`}</div></section>`,
-    )
-    .join('');
+  return `<div class="feature-stories">${rows
+    .map(([[, title, lead, details], index]) => {
+      const id = ids[index];
+      const action = id
+        ? `<a class="text-link story-action" data-demo-entry href="#panel-${id}" aria-label="${esc((ru ? 'Попробовать в демо — ' : 'Try the demo — ') + title)}">${ru ? 'Попробовать в демо' : 'Try the demo'}</a>`
+        : `<a class="text-link story-action" href="${ru ? '/mcp-setup.html' : '/mcp-setup-en.html'}">${c.guide} ↗</a>`;
+      return `<section class="feature-story" id="feature-${id || 'spaces'}"><p class="eyebrow">${title}</p><h3>${lead}</h3><dl>${details.map(([h, p]) => `<div><dt>${h}</dt><dd>${p}</dd></div>`).join('')}</dl>${action}</section>`;
+    })
+    .join('')}</div>`;
 }
 function page(lang, c) {
   const route = lang === 'ru' ? '/product.html' : '/product-en.html';

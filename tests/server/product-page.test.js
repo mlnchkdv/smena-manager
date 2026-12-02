@@ -17,7 +17,7 @@ test('public product pages expose all capabilities without scripts and keep acce
     assert.doesNotMatch(html, /SMENA\.|Smena Manager|>Smena</);
     assert.doesNotMatch(html, /href="\/about\.html/);
     assert.match(html, /agency-wordmark/);
-    assert.equal(elements.filter(node => node.attribs['data-product-example']).length, 14);
+    assert.equal(elements.filter(node => node.attribs['data-product-example']).length, 7);
     assert.equal(elements.filter(node => node.attribs.class === 'feature-story').length, 8);
     const ids = elements.map(node => node.attribs.id).filter(Boolean);
     assert.equal(ids.length, new Set(ids).size, 'no duplicate IDs across repeated examples');
@@ -33,6 +33,7 @@ test('public product pages expose all capabilities without scripts and keep acce
     for (const id of ['projects', 'files', 'knowledge', 'bookmarks', 'whiteboards', 'graph', 'research']) {
       const panel = elements.find(node => node.attribs.id === 'panel-' + id);
       assert.ok(panel);
+      assert.equal(elements.filter(node => Object.hasOwn(node.attribs, 'data-demo-entry') && node.attribs.href === '#panel-' + id).length, 1);
       assert.equal(panel.attribs.hidden, undefined, 'all capabilities readable without JavaScript');
     }
   }

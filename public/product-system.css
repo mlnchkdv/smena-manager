@@ -1389,6 +1389,9 @@
   flex-shrink: 0;
 }
 @media (max-width: 900px), (pointer: coarse) {
+  .product-demo .bcol .addcard {
+    min-height: 44px;
+  }
   .product-demo .kcard .meta {
     flex-wrap: wrap;
     gap: 2px 4px;

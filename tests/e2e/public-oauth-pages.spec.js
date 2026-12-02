@@ -137,6 +137,11 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await demo.locator('[data-stage="article"]').click();
       await expect(demo.locator('[data-demo-research-view="article"]')).toBeVisible();
       await expect(demo.locator('[data-demo-research-view="runs"]')).toBeHidden();
+      await page.locator('#feature-files [data-demo-entry]').click();
+      await expect(page.locator('#panel-files')).toBeVisible();
+      await expect(page).toHaveURL(/#panel-files$/);
+      if (width <= 480) await expect(page.locator('.demo-picker')).toBeFocused();
+      else await expect(page.locator('#tab-files')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     }
 });

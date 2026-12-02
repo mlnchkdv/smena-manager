@@ -75,10 +75,15 @@ if (tabs.length) {
     if (requested) select(requested, true);
   };
   window.addEventListener('hashchange', selectFromHash);
-  document.querySelectorAll('.hero-paths a').forEach(link =>
-    link.addEventListener('click', () => {
+  document.querySelectorAll('.hero-paths a, [data-demo-entry]').forEach(link =>
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const tab = tabs.find(tab => tab.hash === link.hash);
-      if (tab) select(tab, true);
+      if (!tab) return;
+      event.preventDefault();
+      if (location.hash !== tab.hash) history.pushState(null, '', tab.hash);
+      select(tab);
+      focusDemo();
     }),
   );
   select(tabs.find(tab => tab.hash === location.hash) || tabs[0]);

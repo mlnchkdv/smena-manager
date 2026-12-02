@@ -32,7 +32,7 @@ function ic(name, size = 16) {
 
 // Same component classes, hierarchy, icons and source CSS as the application.
 // Only invented fixture data and local demo actions; never imports the app store.
-export function productDemo(c, index, compact = false) {
+export function productDemo(c, index) {
   const ru = c.other === '/product-en.html';
   const T = (en, russian) => (ru ? russian : en);
   const button = (action, label, icon = '', primary = false) =>
@@ -85,7 +85,6 @@ export function productDemo(c, index, compact = false) {
         '\u0427\u0435\u043a-\u043b\u0438\u0441\u0442: \u043e\u0442 \u0438\u0434\u0435\u0438 \u0434\u043e \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0430',
       ),
     ]
-      .slice(0, compact ? 1 : 3)
       .map(
         (title, i) =>
           `<article class="bookmark-card"><button class="bookmark-thumbnail" data-demo-action="archive" aria-label="${T('View saved page', 'Открыть сохранённую страницу')}"><span class="example-page-cover"><small>RESEARCH / 01</small><strong>${esc(covers[i])}</strong><span>example.org</span></span></button><div class="bookmark-card-top"><div class="bookmark-card-heading"><button class="bookmark-title" data-demo-action="archive">${esc(title)}</button><span class="bookmark-host">example.org</span></div></div><p class="bookmark-description">${c.bookmarkBody}</p><div class="bookmark-preview-row"><span class="bookmark-save-state">${ic('Archive', 13)} ${T('HTML saved', 'HTML сохранён')}</span><button class="btn btn-ghost btn-sm" data-demo-action="archive">${T('View archive', 'Открыть архив')}</button></div><div class="bookmark-card-foot"><span class="bookmark-read-state">${T('To read', 'Прочитать')}</span><button class="ibtn" data-demo-action="favorite" aria-label="${T('Favorite sample bookmark', 'Избранное для закладки демо')}" aria-pressed="false">${ic('Star')}</button></div></article>`,
@@ -172,7 +171,7 @@ export function productDemo(c, index, compact = false) {
     ];
     body = `${heading(T('Research journal', 'Журнал исследований'))}<div class="research-demo-nav seg" role="group" aria-label="${T('Research steps', 'Шаги исследования')}">${stages.map(([id, label]) => `<button type="button" data-demo-action="research-stage" data-stage="${id}" aria-pressed="false">${esc(label)}</button>`).join('')}</div><div class="research-preview">${stages.map(([id, label, title, description]) => `<section data-demo-research-view="${id}" class="research-demo-card"><header class="research-record-head"><div><p class="hint">${esc(label)} · ${T('Revision 1', 'Редакция 1')}</p><h3>${esc(title)}</h3><div class="research-status-line"><span class="badge">${T('Not reviewed', 'Не проверено')}</span></div></div></header><dl class="research-hypothesis"><dt>${id === 'experiment' ? T('Hypothesis', 'Гипотеза') : ''}</dt><dd>${esc(description)}</dd></dl></section>`).join('')}</div>`;
   }
-  const titleId = `example-title-${index}-${compact ? 'feature' : 'demo'}`;
+  const titleId = `example-title-${index}-demo`;
   const modal = modalHeading({ title: T('Preview', 'Просмотр'), titleId, closeIcon: ic('X'), closeLabel: T('Close', 'Закрыть'), demo: true });
   return `<div class="product-demo" data-product-example="${index}">${body}<p class="example-status" role="status" aria-live="polite">${T('Demo. Changes are not saved.', 'Демонстрация. Изменения не сохраняются.')}</p><dialog class="modal lg example-dialog" aria-labelledby="${titleId}">${modal}<div class="modal-b example-dialog-body"></div></dialog></div>`;
 }
