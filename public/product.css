@@ -927,6 +927,9 @@ dd {
 .demo-files .workspace-file-table {
   table-layout: auto;
 }
+.demo-files [data-demo-file-reset] {
+  margin: 8px;
+}
 .demo-files .workspace-file-name {
   max-width: 100%;
   overflow-wrap: anywhere;

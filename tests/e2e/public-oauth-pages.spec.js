@@ -96,6 +96,13 @@ test('deployment acceptance: public capabilities demos work in both languages on
       const search = files.locator('[data-demo-file-query]');
       await search.fill('MP4');
       await expect(files.locator('.workspace-file-table tbody tr:visible')).toHaveCount(1);
+      await files.locator('[data-demo-filter]').selectOption('ZIP');
+      await expect(files.locator('[data-demo-file-empty]')).toBeVisible();
+      await files.locator('[data-demo-file-reset]').click();
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue('');
+      await expect(files.locator('[data-demo-filter]')).toHaveValue('all');
+      await expect(files.locator('.workspace-file-table tbody tr:visible')).toHaveCount(3);
       const video = files.locator('[data-kind="MP4"]');
       await video.click();
       await expect(dialog.locator('video')).toHaveAttribute('src', '/product-demo.mp4');

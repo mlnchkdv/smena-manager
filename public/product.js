@@ -435,6 +435,7 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
   const fileFilter = example.querySelector('[data-demo-filter]');
   const fileQuery = example.querySelector('[data-demo-file-query]');
   if (fileFilter && fileQuery) {
+    const reset = example.querySelector('[data-demo-file-reset]');
     const updateFiles = () => {
       const query = fileQuery.value.trim().toLocaleLowerCase();
       let visible = 0;
@@ -444,10 +445,17 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
         if (shown) visible++;
       }
       example.querySelector('[data-demo-file-empty]').hidden = visible > 0;
+      reset.hidden = !fileQuery.value && fileFilter.value === 'all';
       status(words('Files found: ', 'Файлов найдено: ') + visible);
     };
     fileFilter.addEventListener('change', updateFiles);
     fileQuery.addEventListener('input', updateFiles);
+    reset.addEventListener('click', () => {
+      fileFilter.value = 'all';
+      fileQuery.value = '';
+      updateFiles();
+      fileQuery.focus();
+    });
   }
   example.querySelector('[data-demo-type]')?.addEventListener('change', event => {
     let properties = example.querySelector('[data-demo-properties]');
