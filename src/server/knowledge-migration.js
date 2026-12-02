@@ -89,7 +89,7 @@ export async function rebuildKnowledgeSearch(profile, profiles = []) {
       return data;
     },
     current.revision,
-    { role: 'admin', scope: 'knowledge' },
+    { role: 'admin', scope: 'knowledgeSearch' },
   );
   return { indexed: forceIds.length };
 }

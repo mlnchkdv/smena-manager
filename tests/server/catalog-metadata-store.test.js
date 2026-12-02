@@ -13,6 +13,9 @@ import { readProjectWorkflow, writeProjectWorkflow } from '../../src/server/proj
 import { readProjectAutomations, writeProjectAutomations, previewProjectAutomations } from '../../src/server/project-automations-store.js';
 import { metadataWriteBase, patchCatalogMetadata } from '../../src/server/storage/catalog-metadata-write.js';
 import { stageKnowledgeMetadata, materializeKnowledgeMetadata } from '../../src/server/storage/knowledge-metadata-shards.js';
+import { storeKnowledgeBody } from '../../src/server/knowledge-body-store.js';
+import { rebuildKnowledgeSearch } from '../../src/server/knowledge-migration.js';
+import { queryKnowledgeIndex } from '../../src/server/knowledge-search-query.js';
 
 async function fixture(t, extra = {}, { shardKnowledge = false } = {}) {
   const keys = ['VERCEL', 'WORKSPACE_WRITE_MODE', 'REDIS_URL', 'KNOWLEDGE_CATALOG_ENABLED', 'KNOWLEDGE_METADATA_SHARDS_ENABLED'];
@@ -59,14 +62,13 @@ async function fixture(t, extra = {}, { shardKnowledge = false } = {}) {
   const reads = { full: 0, metadata: 0, core: 0, writes: 0 };
   const drive = new GoogleDriveStorageProvider();
   const knowledgeParts = new Map();
+  drive.writeKnowledgeMetadata = async (text, sha) => {
+    knowledgeParts.set(sha, text);
+  };
   if (shardKnowledge) {
     process.env.KNOWLEDGE_CATALOG_ENABLED = 'true';
     process.env.KNOWLEDGE_METADATA_SHARDS_ENABLED = 'true';
-    root = await stageKnowledgeMetadata(root, {
-      writeKnowledgeMetadata: async (text, sha) => {
-        knowledgeParts.set(sha, text);
-      },
-    });
+    root = await stageKnowledgeMetadata(root, drive);
   }
   reads.knowledge = 0;
   drive.readKnowledgeMetadata = async sha => {
@@ -244,6 +246,40 @@ test('workflow reads and writes retain sharded knowledge without reading its met
   const complete = await f.knowledge();
   assert.equal(complete.knowledgeNotes.length, 1001);
   assert.equal(complete.knowledgeNotes.at(-1).title, notes.at(-1).title);
+});
+
+test('rebuilding sharded search metadata publishes only the index and preserves document revisions', async t => {
+  const bodies = new Map();
+  const note = await storeKnowledgeBody(
+    { writeKnowledgeBody: async (text, sha) => bodies.set(sha, text) },
+    { id: 'n', title: 'Guide', formatted_markdown: 'Калибровка and photogrammetry' },
+  );
+  const f = await fixture(t, { knowledgeNotes: [note] }, { shardKnowledge: true });
+  const search = new Map();
+  f.storage.readKnowledgeBody = async sha => bodies.get(sha);
+  f.storage.readKnowledgeSearch = async sha => search.get(sha);
+  f.storage.writeKnowledgeSearch = async (text, sha) => search.set(sha, text);
+  const owner = { id: 'me', role: 'admin' };
+  const before = structuredClone(f.root());
+  const baseline = await f.knowledge();
+  await assert.rejects(queryKnowledgeIndex(baseline, owner, [], { query: 'photogrammetry' }), { code: 'KNOWLEDGE_SEARCH_UNAVAILABLE' });
+  await assert.rejects(rebuildKnowledgeSearch({ id: 'other', role: 'viewer' }), { statusCode: 403 });
+  assert.deepEqual(await rebuildKnowledgeSearch(owner), { indexed: 1 });
+  const rebuilt = await f.knowledge();
+  for (const query of ['калибровка', 'photogrammetry']) assert.deepEqual((await queryKnowledgeIndex(rebuilt, owner, [], { query })).matches, ['n']);
+  const actual = structuredClone(f.root());
+  delete actual._knowledgeCatalog.fields._knowledgeSearch;
+  assert.deepEqual(actual, {
+    ...before,
+    revision: 10,
+    updatedAt: actual.updatedAt,
+    _fileCatalog: {
+      ...before._fileCatalog,
+      accounting: { ...before._fileCatalog.accounting, revision: 10, catalogBytes: before._fileCatalog.accounting.catalogBytes + 1 },
+    },
+  });
+  assert.equal(f.reads.full, 0);
+  assert.equal(f.reads.writes, 1);
 });
 
 test('automation metadata settings preserve receipts and reject attempts to erase the server journal', async t => {

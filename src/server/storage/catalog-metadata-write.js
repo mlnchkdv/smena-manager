@@ -7,6 +7,7 @@ import { PROJECT_AUTOMATION_FIELDS, validateStoredProjectAutomations } from '../
 
 const SCOPES = {
   knowledge: ['knowledgeNotes', 'knowledgeFolders', '_documentRevisions', '_knowledgeSearch'],
+  knowledgeSearch: ['_knowledgeSearch'],
   knowledgeApi: ['knowledgeNotes', 'knowledgeFolders', '_documentRevisions', '_knowledgeSearch', '_integrationOperations', '_integrationAudit'],
   knowledgeTrash: ['knowledgeNotes', 'trash', '_documentRevisions', '_knowledgeSearch', '_adminEvents'],
   knowledgeMigration: ['knowledgeNotes', 'trash', '_documentRevisions', '_knowledgeMigration', '_knowledgeStorageVersion', '_knowledgeSearch'],
@@ -70,7 +71,7 @@ export function patchCatalogMetadata(root, current, next, scope, memberId) {
     const fields = scope === 'automations' ? PROJECT_AUTOMATION_FIELDS : ['workflow', 'workflowRevision', 'workflowUpdatedBy', 'workflowUpdatedAt'];
     for (let index = 0; index < current.projects.length; index++)
       if (!same(omit(current.projects[index], fields), omit(next.projects[index], fields))) throw forbidden();
-  } else if (!['directory', 'mediaCopies', 'research'].includes(scope)) {
+  } else if (!['directory', 'mediaCopies', 'research', 'knowledgeSearch'].includes(scope)) {
     const document = ['knowledgeTrash', 'knowledgeMigration', 'knowledgeImport', 'knowledgeApi'].includes(scope) ? 'knowledge' : scope;
     if (
       document !== scope &&
