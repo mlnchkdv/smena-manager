@@ -42,6 +42,14 @@
   background: var(--surface-2);
 }
 @media (max-width: 900px), (pointer: coarse) {
+  .home-project-link,
+  .settings-scope > summary {
+    min-height: 44px;
+    align-content: center;
+  }
+  .home-project-link {
+    min-width: 44px;
+  }
   .knowledge-sidebar :is(.knowledge-head-actions, .knowledge-folder-toolbar) .ibtn,
   .knowledge-sidebar .knowledge-mobile-folder-button,
   .knowledge-sidebar .knowledge-folder-menu > summary {
