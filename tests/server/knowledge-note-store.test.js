@@ -21,7 +21,7 @@ import { app } from '../../src/server/app.js';
 import { readKnowledgeCatalog, knowledgeCoreCatalog, restoreKnowledgeTrashReferences } from '../../src/server/knowledge-catalog.js';
 import { replaceKnowledgeCatalog } from '../../src/server/knowledge-catalog-write.js';
 import { updateKnowledgeTrash } from '../../src/server/knowledge-trash.js';
-import { readKnowledgeMigration, startKnowledgeMigration, stepKnowledgeMigration } from '../../src/server/knowledge-migration.js';
+import { readKnowledgeMigration, rebuildKnowledgeSearch, startKnowledgeMigration, stepKnowledgeMigration } from '../../src/server/knowledge-migration.js';
 import { stageKnowledgeSearch } from '../../src/server/knowledge-search-store.js';
 import { queryKnowledgeIndex } from '../../src/server/knowledge-search-query.js';
 import { resetKnowledgeSearchCache } from '../../src/server/knowledge-search-cache.js';
@@ -202,6 +202,23 @@ test('body edits update only the affected index part; corrupt and missing indexe
   resetKnowledgeSearchCache();
   storage.readKnowledgeSearch = async () => '{"broken":true}';
   await assert.rejects(queryKnowledgeIndex(canonical, profile('viewer'), [], { query: 'needle' }), { code: 'KNOWLEDGE_SEARCH_UNAVAILABLE' });
+});
+
+test('an owner can restore the search index without changing notes or their revisions', async () => {
+  const before = await getWorkspaceDatabase();
+  const oldPart = before._knowledgeSearch.parts[0];
+  await fs.writeFile(storage.knowledgeSearchPath(oldPart.sha256), '{"broken":true}');
+  delete before._knowledgeSearch;
+  await storage.saveDatabase(before);
+  resetWorkspaceStore();
+  await assert.rejects(rebuildKnowledgeSearch(profile('editor')), { code: 'ADMIN_REQUIRED' });
+  assert.deepEqual(await rebuildKnowledgeSearch(profile('owner')), { indexed: 2 });
+  const restored = await getWorkspaceDatabase();
+  assert.ok(restored._knowledgeSearch.parts.every(part => part.sha256 !== oldPart.sha256));
+  assert.deepEqual(restored.knowledgeNotes, before.knowledgeNotes);
+  assert.deepEqual(restored._documentRevisions, before._documentRevisions);
+  resetKnowledgeSearchCache();
+  assert.deepEqual((await queryKnowledgeIndex(restored, profile('viewer'), [], { query: 'bbbb' })).matches, ['b']);
 });
 
 test('catalog folder writes load no bodies and a rename loads only the changed note', async () => {

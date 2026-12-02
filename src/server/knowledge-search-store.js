@@ -80,7 +80,7 @@ export async function loadSearchPart(storage, part, { signal } = {}) {
     throw knowledgeSearchError();
   }
 }
-async function storePart(storage, prefix, rows) {
+async function storePart(storage, prefix, rows, generation) {
   rows.sort((a, b) => a[0].localeCompare(b[0]));
   const raw = JSON.stringify(rows),
     bytes = Buffer.byteLength(raw);
@@ -88,7 +88,7 @@ async function storePart(storage, prefix, rows) {
     const parts = [];
     for (const hex of '0123456789abcdef') {
       const selected = rows.filter(row => bucket(row[0]).startsWith(prefix + hex));
-      if (selected.length) parts.push(...(await storePart(storage, prefix + hex, selected)));
+      if (selected.length) parts.push(...(await storePart(storage, prefix + hex, selected, generation)));
     }
     return parts;
   }
@@ -97,6 +97,7 @@ async function storePart(storage, prefix, rows) {
     format: 'smena-knowledge-search-v1',
     prefix,
     rawBytes: bytes,
+    ...(generation ? { generation } : {}),
     data: deflateRawSync(Buffer.from(raw), { level: 1 }).toString('base64'),
   });
   if (Buffer.byteLength(text) > SEARCH_OBJECT_MAX_BYTES) throw knowledgeSearchError();
@@ -108,7 +109,7 @@ async function storePart(storage, prefix, rows) {
 }
 // Publish immutable parts first, then let the canonical root CAS publish their
 // pointers. A failed write never exposes an incomplete index or note body.
-export async function stageKnowledgeSearch(next, previous, storage, { forceIds = [], reset = false } = {}) {
+export async function stageKnowledgeSearch(next, previous, storage, { forceIds = [], reset = false, generation } = {}) {
   if (reset) next._knowledgeSearch = { version: 1, parts: [] };
   const before = new Map((previous.knowledgeNotes || []).map(note => [note.id, note]));
   const after = new Map((next.knowledgeNotes || []).map(note => [note.id, note]));
@@ -169,7 +170,7 @@ export async function stageKnowledgeSearch(next, previous, storage, { forceIds =
       rows.set(id, [id, hash, body]);
     }
     parts = parts.filter(part => part.prefix !== prefix);
-    if (rows.size) parts.push(...(await storePart(storage, prefix, [...rows.values()])));
+    if (rows.size) parts.push(...(await storePart(storage, prefix, [...rows.values()], generation)));
   }
   parts.sort((a, b) => a.prefix.localeCompare(b.prefix));
   knowledgeSearchParts({ _knowledgeSearch: { version: 1, parts } });

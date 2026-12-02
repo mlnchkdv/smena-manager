@@ -76,9 +76,12 @@ export async function readKnowledgeMigration(profile, profiles = []) {
 export async function rebuildKnowledgeSearch(profile, profiles = []) {
   const current = await getWorkspaceDatabase({ fields: ['members', 'createdAt', 'revision', 'knowledgeNotes'] });
   admin(current, profile, profiles);
-  const forceIds = (current.knowledgeNotes || []).filter(note => validKnowledgeBodyRef(note.bodyRef)).map(note => note.id);
+  const external = (current.knowledgeNotes || []).filter(note => note.bodyRef);
+  if (external.some(note => !validKnowledgeBodyRef(note.bodyRef))) throw fail('KNOWLEDGE_BODY_INTEGRITY', 503);
+  const forceIds = external.map(note => note.id);
   const rebuilt = { knowledgeNotes: current.knowledgeNotes };
-  await stageKnowledgeSearch(rebuilt, current, getStorageProvider(), { forceIds, reset: true });
+  // A damaged immutable object cannot safely be overwritten at the old hash.
+  await stageKnowledgeSearch(rebuilt, current, getStorageProvider(), { forceIds, reset: true, generation: randomUUID() });
   await mutateWorkspaceMetadata(
     data => {
       admin(data, profile, profiles);
