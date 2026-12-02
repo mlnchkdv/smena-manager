@@ -1300,6 +1300,28 @@
     padding-inline: 6px;
   }
 }
+@media (min-width: 641px) and (max-width: 900px) {
+  .graph-page .graph-toolbar:has(.graph-display-trigger) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+  .graph-page .graph-toolbar > .graph-search {
+    flex: 1 0 100%;
+  }
+  .graph-page .graph-toolbar .graph-find > summary {
+    width: 44px;
+    min-width: 44px;
+    padding-inline: 0;
+  }
+  .graph-page .graph-toolbar .graph-find > summary > span {
+    display: none;
+  }
+  .graph-page .graph-toolbar .seg {
+    margin-inline-start: auto;
+  }
+}
 .graph-filter-panel .catalog-filter-footer {
   flex: 1 0 100%;
   grid-column: 1/-1;
