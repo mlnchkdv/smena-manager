@@ -318,8 +318,16 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       toolbar.append(html, text);
       const frame = document.createElement('iframe');
       frame.className = 'example-archive-frame';
-      frame.setAttribute('sandbox', '');
+      // These frames load only the scriptless, bundled demo pages.
+      frame.setAttribute('sandbox', 'allow-same-origin');
       frame.title = words('Saved page example', 'Пример сохранённой страницы');
+      frame.addEventListener('load', () => {
+        frame.contentDocument?.addEventListener('keydown', event => {
+          if (event.key !== 'Escape' || !dialog.open) return;
+          event.preventDefault();
+          dialog.close();
+        });
+      });
       const reader = document.createElement('div');
       reader.className = 'example-archive-text';
       reader.hidden = true;

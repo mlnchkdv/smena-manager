@@ -67,7 +67,8 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await expect(project.locator('.bcol').nth(1).locator('.kcard')).toHaveCount(2);
       await chooseScenario(text('Bookmarks', 'Закладки'));
       const bookmarks = page.getByRole('tabpanel').filter({ visible: true });
-      await bookmarks.locator('[data-demo-action="archive"]').first().click();
+      const archive = bookmarks.locator('[data-demo-action="archive"]').first();
+      await archive.click();
       await expect(dialog.frameLocator('iframe').locator('h1')).toHaveText(text('Work with context.', 'Работайте с контекстом.'));
       await dialog.getByRole('combobox').selectOption('previous');
       await expect(dialog.frameLocator('iframe').locator('h1')).toHaveText(text('A shared team memory', 'Общая память команды'));
@@ -76,7 +77,10 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await expect(dialog.locator('.example-archive-text h3')).toHaveText(text('A shared team memory', 'Общая память команды'));
       await dialog.getByRole('combobox').selectOption('current');
       await expect(dialog.locator('.example-archive-text h3')).toHaveText(text('Work with context.', 'Работайте с контекстом.'));
+      await dialog.getByRole('button', { name: text('Saved HTML', 'Сохранённый HTML'), exact: true }).click();
+      await dialog.frameLocator('iframe').locator('h1').click();
       await page.keyboard.press('Escape');
+      await expect(archive).toBeFocused();
       await chooseScenario(text('Files', 'Файлы'));
       const files = page.getByRole('tabpanel').filter({ visible: true });
       const search = files.locator('[data-demo-file-query]');
