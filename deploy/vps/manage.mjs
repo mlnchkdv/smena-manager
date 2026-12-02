@@ -21,6 +21,7 @@ import {
 import { activateRelease } from './transaction.mjs';
 import { verifyBackend, verifyVhost, waitForVhost } from './health.mjs';
 import { assertBuildDisk, buildInvocation } from './build-resources.mjs';
+import { applyReleaseCleanup, releaseCleanupPlan } from './cleanup-releases.mjs';
 import { provisionCaptureRuntime } from './capture-runtime.mjs';
 
 const CONFIG = '/etc/smena-manager/deploy.json';
@@ -302,6 +303,24 @@ export async function publishAssets(from, to) {
     } else throw new Error('Symlinks/special files are not allowed in published assets.');
   }
 }
+async function prepareReleaseDisk(config, commit) {
+  try {
+    await assertBuildDisk(ROOT);
+  } catch (error) {
+    if (error.code !== 'BUILD_DISK_LOW') throw error;
+    const message = git(config.source, 'show', '-s', '--format=%B', commit).text;
+    if (!message.trimEnd().endsWith('\nSmena-Release-Cleanup: once')) throw error;
+    const plan = await releaseCleanupPlan(ROOT);
+    console.log(JSON.stringify({ releaseCleanup: { protected: plan.protected, candidates: plan.candidates.map(item => item.id) } }));
+    if (!plan.candidates.length) throw error;
+    const receipt = path.join(ROOT, `.release-cleanup-${commit}`);
+    await fs.writeFile(receipt, plan.reviewKey + '\n', { flag: 'wx', mode: 0o600 });
+    const { removed } = await applyReleaseCleanup(ROOT, plan.reviewKey);
+    console.log(`Removed ${removed} eligible release directories.`);
+    const disk = await assertBuildDisk(ROOT);
+    console.log(`Free build space after cleanup: ${(disk.free / 1024 ** 3).toFixed(1)} GiB.`);
+  }
+}
 async function buildRelease(config, ref, fetchSource) {
   if (fetchSource) {
     const remote = git(config.source, 'remote', 'get-url', 'origin').text.trim();
@@ -317,7 +336,7 @@ async function buildRelease(config, ref, fetchSource) {
     return null;
   }
   const id = `${commit}-${randomUUID()}`;
-  await assertBuildDisk(ROOT);
+  await prepareReleaseDisk(config, commit);
   const stage = path.join(ROOT, 'releases', `.stage-${id}`);
   const target = releasePath(id);
   await fs.mkdir(stage, { mode: 0o755 });

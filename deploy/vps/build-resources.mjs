@@ -6,8 +6,10 @@ export async function assertBuildDisk(directory, statfs = fs.statfs) {
   const free = Number(disk.bavail) * Number(disk.bsize),
     total = Number(disk.blocks) * Number(disk.bsize);
   const required = Math.max(8 * 1024 ** 3, Math.ceil(total * 0.1));
-  if (!Number.isFinite(free) || !Number.isFinite(total) || total <= 0 || free < required)
+  if (!Number.isFinite(free) || !Number.isFinite(total) || total <= 0)
     throw Error('Insufficient build disk space. Keep at least 8 GiB and 10% free; review retained releases.');
+  if (free < required)
+    throw Object.assign(Error('Insufficient build disk space. Keep at least 8 GiB and 10% free; review retained releases.'), { code: 'BUILD_DISK_LOW' });
   return { free, required };
 }
 export function buildInvocation(stage, program, args, env) {
