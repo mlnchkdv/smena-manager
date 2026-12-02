@@ -404,23 +404,23 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
     instance.on('zoom pan dragfree lock unlock', () => window.dispatchEvent(new Event('smena:diagram-layout-changed')));
     instance.on('zoom', updateDensity);
     instance.on('pan', updateDensity);
+    const fitOverview = (padding = 35) => {
+      const compact = container.clientWidth <= 420 && graph.nodes.length <= 40;
+      const limit = compact ? 1.65 : 1.2;
+      cy.fit(undefined, compact ? 22 : padding);
+      if (cy.zoom() > limit) {
+        cy.zoom(limit);
+        cy.center();
+      }
+    };
     manualCamera = !!previous?.manual;
     if (previous?.signature === signature) {
       instance.nodes().positions(node => pins.get(node.id()) || previous.positions.get(node.id()) || positions.get(node.id()));
       if (manualCamera || (previous.width === container.clientWidth && previous.height === container.clientHeight)) {
         instance.zoom(previous.zoom);
         instance.pan({ x: previous.pan.x + (container.clientWidth - previous.width) / 2, y: previous.pan.y + (container.clientHeight - previous.height) / 2 });
-      } else {
-        instance.fit(undefined, 35);
-        if (instance.zoom() > 1.2) {
-          instance.zoom(1.2);
-          instance.center();
-        }
-      }
-    } else if (instance.zoom() > 1.2) {
-      instance.zoom(1.2);
-      instance.center();
-    }
+      } else fitOverview();
+    } else fitOverview();
     if (selected && previous?.selected !== selected && container.clientWidth <= 640) {
       const focus = instance.nodes(':selected').closedNeighborhood();
       instance.fit(focus, 55);
@@ -444,13 +444,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
         container.dataset.physicsState = 'settled';
         const liveStatus = document.querySelector('[data-graph-physics-status]');
         if (liveStatus) liveStatus.textContent = t('Layout settled');
-        if (fit) {
-          cy.fit(undefined, 45);
-          if (cy.zoom() > 1.2) {
-            cy.zoom(1.2);
-            cy.center();
-          }
-        }
+        if (fit && !manualCamera) fitOverview(45);
         updateDensity();
       });
       layout.run();
@@ -555,11 +549,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
       height = container.clientHeight;
       instance.resize();
       if (manualCamera) instance.panBy(delta);
-      else instance.fit(undefined, 35);
-      if (!manualCamera && instance.zoom() > 1.2) {
-        instance.zoom(1.2);
-        instance.center();
-      }
+      else fitOverview();
     });
     resizeObserver = ownedResizeObserver;
     ownedResizeObserver.observe(container);

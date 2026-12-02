@@ -1293,9 +1293,11 @@
   }
 }
 @media (max-width: 375px) {
-  .graph-page .graph-toolbar .graph-filter-toggle > span:not(.cnt),
   .graph-page .graph-toolbar .seg button > span {
     display: none;
+  }
+  .graph-page .graph-toolbar .graph-filter-toggle {
+    padding-inline: 6px;
   }
 }
 .graph-filter-panel .catalog-filter-footer {
