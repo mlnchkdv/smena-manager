@@ -1052,7 +1052,8 @@ dd {
 }
 .trial-node-title strong {
   font-weight: 500;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 .trial-node > span {
   color: var(--text-3);
@@ -1376,6 +1377,19 @@ dd {
   .trial-node {
     height: 124px;
     padding: 8px;
+    width: min(42%, 150px);
+  }
+  .trial-node-0,
+  .trial-node-2 {
+    top: 10%;
+  }
+  .trial-node-1 {
+    left: 29%;
+    top: 56%;
+  }
+  .trial-node-2 {
+    left: auto;
+    right: 4%;
   }
   .canvas-trial-stage {
     height: 350px;

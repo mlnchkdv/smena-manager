@@ -637,6 +637,9 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
   function update(node, resize, dx, dy, start) {
     const width = stage.clientWidth,
       height = stage.clientHeight;
+    node.dataset.positioned = 'true';
+    node.style.right = 'auto';
+    node.style.left = (start.x / width) * 100 + '%';
     if (resize) {
       node.style.width = clamp(start.w + dx, 96, width - start.x - 4) + 'px';
       node.style.height = clamp(start.h + dy, 90, height - start.y - 4) + 'px';
@@ -740,7 +743,10 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
       if (nodes[i].dataset.added) {
         nodes[i].remove();
         nodes.splice(i, 1);
-      } else nodes[i].removeAttribute('style');
+      } else {
+        nodes[i].removeAttribute('style');
+        delete nodes[i].dataset.positioned;
+      }
     }
     add.disabled = false;
     renderOutline();
@@ -751,6 +757,7 @@ for (const canvas of document.querySelectorAll('[data-product-canvas]')) {
   function fit() {
     if (!stage.clientWidth) return;
     for (const node of nodes) {
+      if (!node.dataset.positioned && !node.dataset.added) continue;
       const p = position(node);
       node.style.width = Math.min(p.w, stage.clientWidth - 8) + 'px';
       node.style.left = (clamp(p.x, 4, stage.clientWidth - node.offsetWidth - 4) / stage.clientWidth) * 100 + '%';

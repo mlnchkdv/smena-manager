@@ -115,7 +115,13 @@ test('deployment acceptance: public capabilities demos work in both languages on
       expect(Number(await node.locator('circle').getAttribute('cx'))).toBeGreaterThan(before);
       await display.click();
       await chooseScenario(text('Whiteboards', 'Холсты'));
-      await expect(page.locator('#panel-whiteboards')).toBeVisible();
+      const whiteboards = page.locator('#panel-whiteboards');
+      await expect(whiteboards).toBeVisible();
+      if (width <= 480) {
+        const cards = await whiteboards.locator('[data-demo-node]').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+        for (const [index, a] of cards.entries())
+          for (const b of cards.slice(index + 1)) expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBeTruthy();
+      }
       await expect(page.locator('#panel-graph .demo-view-options')).not.toHaveAttribute('open');
       await chooseScenario(text('Research', 'Исследования'));
       const demo = page.getByRole('tabpanel').filter({ visible: true });
