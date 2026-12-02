@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { buildDiskStatus } from './build-resources.mjs';
 
 export async function hostMemory({ platform = process.platform, read = fs.readFile, total = os.totalmem(), free = os.freemem } = {}) {
   if (platform !== 'linux') return { available: free(), total };
@@ -34,13 +35,14 @@ export async function probeMonitor({ secret, fetcher = fetch, disk = () => fs.st
       issues.push(route === 'health' ? 'process_unavailable' : 'readiness_unavailable');
     }
   }
-  const space = await disk(),
-    available = Number(space.bavail) * Number(space.bsize);
-  if (!Number.isFinite(available) || available < 4 * 1024 ** 3) issues.push('disk_low');
+  const space = await buildDiskStatus('/srv/smena-manager', disk).catch(() => null);
+  if (!space) issues.push('disk_unknown');
+  else if (space.free < space.required) issues.push('disk_low');
+  else if (space.free < space.warning) issues.push('disk_build_headroom_low');
   const ram = await memory();
   if (!Number.isFinite(ram.available) || !Number.isFinite(ram.total) || ram.total <= 0) issues.push('memory_unknown');
   else if (ram.available < 256 * 1024 ** 2 || ram.available / ram.total < 0.03) issues.push('memory_low');
-  return { at: new Date().toISOString(), ok: !issues.length, issues: [...new Set(issues)], diskAvailableBytes: available };
+  return { at: new Date().toISOString(), ok: !issues.length, issues: [...new Set(issues)], diskAvailableBytes: space?.free ?? null };
 }
 export async function publishMonitorHeartbeat(result, endpoint, fetcher = fetch) {
   if (!endpoint) return;

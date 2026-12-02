@@ -12,7 +12,7 @@ test('monitor is loopback-only, independently keyed and does not conflate HTTP 2
   const calls = [];
   const options = {
     secret,
-    disk: async () => ({ bavail: 10 * 1024 ** 3, bsize: 1 }),
+    disk: async () => ({ bavail: 20 * 1024 ** 3, blocks: 120 * 1024 ** 3, bsize: 1 }),
     memory: () => ({ available: 2e9, total: 8e9 }),
     fetcher: async url => {
       calls.push(url);
@@ -25,7 +25,14 @@ test('monitor is loopback-only, independently keyed and does not conflate HTTP 2
     false,
   );
   assert.equal((await probeMonitor({ ...options, fetcher: async url => Response.json({ status: url.endsWith('/health') ? 'ok' : 'ready' }) })).ok, true);
-  assert.equal((await probeMonitor({ ...options, disk: async () => ({ bavail: 1, bsize: 1 }) })).issues.includes('disk_low'), true);
+  for (const [gib, code] of [
+    [15, 'disk_build_headroom_low'],
+    [11, 'disk_low'],
+  ]) {
+    const result = await probeMonitor({ ...options, disk: async () => ({ bavail: gib * 1024 ** 3, blocks: 120 * 1024 ** 3, bsize: 1 }) });
+    assert.ok(result.issues.includes(code));
+  }
+  assert.ok((await probeMonitor({ ...options, disk: async () => ({}) })).issues.includes('disk_unknown'));
 });
 
 test('Linux monitoring uses reclaimable MemAvailable instead of free pages; unreadable data remains unknown', async () => {

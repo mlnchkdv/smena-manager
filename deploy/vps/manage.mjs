@@ -20,7 +20,7 @@ import {
 } from './lib.mjs';
 import { activateRelease } from './transaction.mjs';
 import { verifyBackend, verifyVhost, waitForVhost } from './health.mjs';
-import { assertBuildDisk, buildInvocation } from './build-resources.mjs';
+import { assertBuildDisk, buildDiskStatus, buildInvocation } from './build-resources.mjs';
 import { applyReleaseCleanup, releaseCleanupPlan } from './cleanup-releases.mjs';
 import { provisionCaptureRuntime } from './capture-runtime.mjs';
 
@@ -303,23 +303,20 @@ export async function publishAssets(from, to) {
     } else throw new Error('Symlinks/special files are not allowed in published assets.');
   }
 }
-async function prepareReleaseDisk(config, commit) {
-  try {
-    await assertBuildDisk(ROOT);
-  } catch (error) {
-    if (error.code !== 'BUILD_DISK_LOW') throw error;
-    const message = git(config.source, 'show', '-s', '--format=%B', commit).text;
-    if (!message.trimEnd().endsWith('\nSmena-Release-Cleanup: once')) throw error;
+async function prepareReleaseDisk(current) {
+  const disk = await buildDiskStatus(ROOT);
+  if (disk.free >= disk.warning) return;
+  console.warn(`Build disk warning: ${(disk.free / 1024 ** 3).toFixed(1)} GiB free; target ${(disk.warning / 1024 ** 3).toFixed(1)} GiB.`);
+  // Deployment already holds the same lock as the manual cleanup command.
+  if (current) {
     const plan = await releaseCleanupPlan(ROOT);
     console.log(JSON.stringify({ releaseCleanup: { protected: plan.protected, candidates: plan.candidates.map(item => item.id) } }));
-    if (!plan.candidates.length) throw error;
-    const receipt = path.join(ROOT, `.release-cleanup-${commit}`);
-    await fs.writeFile(receipt, plan.reviewKey + '\n', { flag: 'wx', mode: 0o600 });
-    const { removed } = await applyReleaseCleanup(ROOT, plan.reviewKey);
-    console.log(`Removed ${removed} eligible release directories.`);
-    const disk = await assertBuildDisk(ROOT);
-    console.log(`Free build space after cleanup: ${(disk.free / 1024 ** 3).toFixed(1)} GiB.`);
+    if (plan.candidates.length) {
+      const { removed } = await applyReleaseCleanup(ROOT, plan.reviewKey);
+      console.log(`Removed ${removed} eligible release directories.`);
+    }
   }
+  await assertBuildDisk(ROOT);
 }
 async function buildRelease(config, ref, fetchSource) {
   if (fetchSource) {
@@ -336,7 +333,7 @@ async function buildRelease(config, ref, fetchSource) {
     return null;
   }
   const id = `${commit}-${randomUUID()}`;
-  await prepareReleaseDisk(config, commit);
+  await prepareReleaseDisk(current);
   const stage = path.join(ROOT, 'releases', `.stage-${id}`);
   const target = releasePath(id);
   await fs.mkdir(stage, { mode: 0o755 });
