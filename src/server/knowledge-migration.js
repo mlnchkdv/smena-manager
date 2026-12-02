@@ -73,6 +73,23 @@ export async function readKnowledgeMigration(profile, profiles = []) {
   });
   return plan(data, admin(data, profile, profiles));
 }
+export async function rebuildKnowledgeSearch(profile, profiles = []) {
+  const current = await getWorkspaceDatabase({ fields: ['members', 'createdAt', 'revision', 'knowledgeNotes'] });
+  admin(current, profile, profiles);
+  const forceIds = (current.knowledgeNotes || []).filter(note => validKnowledgeBodyRef(note.bodyRef)).map(note => note.id);
+  const rebuilt = { knowledgeNotes: current.knowledgeNotes };
+  await stageKnowledgeSearch(rebuilt, current, getStorageProvider(), { forceIds, reset: true });
+  await mutateWorkspaceMetadata(
+    data => {
+      admin(data, profile, profiles);
+      data._knowledgeSearch = rebuilt._knowledgeSearch;
+      return data;
+    },
+    current.revision,
+    { role: 'admin', scope: 'knowledge' },
+  );
+  return { indexed: forceIds.length };
+}
 export async function startKnowledgeMigration(reviewKey, profile, profiles = []) {
   if (process.env.KNOWLEDGE_CATALOG_ENABLED !== 'true') throw fail('KNOWLEDGE_MIGRATION_DISABLED');
   const current = await getWorkspaceDatabase({ catalog: 'metadata' }),

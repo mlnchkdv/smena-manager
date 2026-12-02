@@ -17,7 +17,7 @@ export const searchableNote = note =>
   ]
     .join(' ')
     .toLocaleLowerCase();
-export function createKnowledgeMatcher(query) {
+export function createKnowledgeMatcher(query, { metadataOnly = false } = {}) {
   const { terms, rules, error } = parseKnowledgeQuery(query);
   if (error) return () => false;
   // A blank search must not read/lowercase the full text of every stored note.
@@ -25,7 +25,7 @@ export function createKnowledgeMatcher(query) {
   if (!terms.length) return note => matchesKnowledgeRules(note, rules);
   return note => {
     if (!matchesKnowledgeRules(note, rules)) return false;
-    const text = searchableNote(note);
+    const text = metadataOnly ? [note.title, ...(note.tags || [])].join(' ').toLocaleLowerCase() : searchableNote(note);
     return terms.every(term => text.includes(term));
   };
 }

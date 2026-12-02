@@ -7,6 +7,7 @@ export function knowledgeView(
   notes,
   {
     query = '',
+    metadataOnly = false,
     folder = 'all',
     tag = '',
     activeId,
@@ -23,7 +24,7 @@ export function knowledgeView(
   const compareColumn = propertySort?.key ? createKnowledgeColumnComparator(propertySort, columnContext) : null;
   const folderIds = folderDescendants(folder, folders);
   const selectedTag = String(tag).trim().toLocaleLowerCase();
-  const matches = createKnowledgeMatcher(query);
+  const matches = createKnowledgeMatcher(query, { metadataOnly });
   const time = note => {
     const value = typeof note.updatedAt === 'number' ? note.updatedAt : Date.parse(note.updatedAt || '');
     return Number.isFinite(value) ? value : 0;

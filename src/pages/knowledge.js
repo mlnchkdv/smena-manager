@@ -176,7 +176,6 @@ export function pageKnowledge() {
     recent: S.ui.knowledgeRecent || [],
     folders,
   };
-  let view = knowledgeView(notes, viewOptions);
   const indexed = knowledgeServerPage({
     query: S.ui.knowledgeQuery || '',
     folder: folderFilter,
@@ -185,6 +184,8 @@ export function pageKnowledge() {
     offset: S.ui.knowledgeOffset || 0,
     recent: S.ui.knowledgeRecent || [],
   });
+  const metadataOnly = Boolean(indexed?.error && !indexed?.syntaxError);
+  let view = knowledgeView(notes, { ...viewOptions, metadataOnly });
   if (Array.isArray(indexed?.matches)) {
     const ids = new Set(indexed.matches);
     view = knowledgeView(
@@ -208,7 +209,7 @@ export function pageKnowledge() {
   }
   const { active: selected } = view;
   const byId = new Map(notes.map(note => [note.id, note]));
-  const effectiveIndexed = indexed?.localOnly || Array.isArray(indexed?.matches) ? null : indexed;
+  const effectiveIndexed = metadataOnly || indexed?.localOnly || Array.isArray(indexed?.matches) ? null : indexed;
   const { total, hasMore, start } = effectiveIndexed || view;
   const visible = effectiveIndexed ? effectiveIndexed.ids.map(id => byId.get(id)).filter(Boolean) : view.visible;
   const titleCounts = new Map();
@@ -222,7 +223,7 @@ export function pageKnowledge() {
     : indexed?.pending
       ? 'Searching knowledge…'
       : indexed?.error
-        ? 'Knowledge search is unavailable.'
+        ? 'Search covers titles and tags only.'
         : indexed?.localOnly
           ? 'Search covers downloaded notes only.'
           : '';
@@ -231,8 +232,8 @@ export function pageKnowledge() {
     ? isRussian()
       ? 'Проверьте запрос'
       : 'Check query'
-    : indexed?.pending || indexed?.error
-      ? t(searchStatus)
+    : indexed?.pending
+      ? '…'
       : scoped
         ? isRussian()
           ? `Найдено ${total} · В базе ${notes.length}`
@@ -338,7 +339,7 @@ export function pageKnowledge() {
         }
         ${
           indexed?.pending || indexed?.error
-            ? `<p class="${indexed?.syntaxError ? 'err' : 'hint'}" role="${indexed?.syntaxError ? 'alert' : 'status'}">${t(searchStatus)}${indexed?.error && !indexed?.syntaxError ? '<button class="btn btn-secondary btn-sm" data-a="retryKnowledgeSearch">Try again</button>' : ''}</p>`
+            ? `<div class="row wrap"><p class="${indexed?.syntaxError ? 'err' : 'hint'}" role="${indexed?.syntaxError ? 'alert' : 'status'}">${t(searchStatus)}${metadataOnly && !visible.length ? ` ${t('No matching note titles or tags.')}` : ''}</p>${metadataOnly ? '<button class="btn btn-secondary btn-sm" data-a="retryKnowledgeSearch">Retry full search</button>' : ''}</div>`
             : visible.length
               ? ''
               : S.ui.knowledgeQuery || S.ui.knowledgeTag

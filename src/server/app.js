@@ -24,7 +24,7 @@ import { replaceKnowledgeCatalog } from './knowledge-catalog-write.js';
 import { readKnowledgeCatalogPage } from './knowledge-catalog-pages.js';
 import { applyKnowledgeCatalogDelta } from './knowledge-catalog-delta.js';
 import { updateKnowledgeTrash } from './knowledge-trash.js';
-import { readKnowledgeMigration, startKnowledgeMigration, stepKnowledgeMigration } from './knowledge-migration.js';
+import { readKnowledgeMigration, rebuildKnowledgeSearch, startKnowledgeMigration, stepKnowledgeMigration } from './knowledge-migration.js';
 import { withCatalogRequest, inWorkspace } from './workspace-context.js';
 import { dispatchWorkspaceAutomation, runWorkspaceAutomationBatch } from './workspace-automation.js';
 import { authRouter } from './auth-routes.js';
@@ -900,6 +900,13 @@ app.post('/api/knowledge/migration/:id', requireRole('admin'), async (request, r
 app.patch('/api/knowledge/notes/:id', requireRole('admin', 'editor'), async (request, response, next) => {
   try {
     response.json(await patchKnowledgeNote(request.params.id, request.body?.patch, request.body?.noteHash, request.user, getAccessProfiles()));
+  } catch (error) {
+    next(error);
+  }
+});
+app.post('/api/knowledge/search/rebuild', requireRole('admin'), async (request, response, next) => {
+  try {
+    response.json(await rebuildKnowledgeSearch(request.user, getAccessProfiles()));
   } catch (error) {
     next(error);
   }
