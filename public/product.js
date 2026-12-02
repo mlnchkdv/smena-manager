@@ -139,6 +139,13 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
     dialog.showModal();
   };
   const researchSteps = [...example.querySelectorAll('[data-demo-action="research-stage"]')];
+  const viewNoteVersion = key => {
+    const body = example.querySelector('[data-demo-note-body]');
+    const historical = key === 'previous';
+    body.textContent = body.dataset[key];
+    example.querySelector('[data-demo-note-history]').hidden = !historical;
+    for (const control of example.querySelectorAll('[data-demo-action="note-edit"], [data-demo-type]')) control.disabled = historical;
+  };
   const showResearchStage = stage => {
     for (const step of researchSteps) {
       const selected = step.dataset.stage === stage;
@@ -269,8 +276,10 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       const section = document.createElement('div');
       section.append(label, apply);
       show(section, words('Edit note', 'Изменить заметку'), button);
+    } else if (action === 'note-current') {
+      viewNoteVersion('current');
+      example.querySelector('[data-demo-action="note-edit"]').focus();
     } else if (action === 'note-version') {
-      const body = example.querySelector('[data-demo-note-body]');
       const versions = document.createElement('div');
       versions.className = 'demo-version-list';
       for (const [key, label] of [
@@ -282,7 +291,7 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
         choice.className = 'btn btn-secondary';
         choice.textContent = label;
         choice.onclick = () => {
-          body.textContent = body.dataset[key];
+          viewNoteVersion(key);
           status(label);
           dialog.close();
         };

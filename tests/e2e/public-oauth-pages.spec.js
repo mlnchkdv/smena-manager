@@ -81,6 +81,16 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await dialog.frameLocator('iframe').locator('h1').click();
       await page.keyboard.press('Escape');
       await expect(archive).toBeFocused();
+      await chooseScenario(text('Knowledge', 'Знания'));
+      const knowledge = page.getByRole('tabpanel').filter({ visible: true });
+      await knowledge.locator('[data-demo-action="note-version"]').click();
+      await dialog.getByRole('button', { name: text('Previous version', 'Предыдущая версия') }).click();
+      const edit = knowledge.locator('[data-demo-action="note-edit"]');
+      await expect(edit).toBeDisabled();
+      await expect(knowledge.locator('[data-demo-note-history]')).toBeVisible();
+      await knowledge.locator('[data-demo-action="note-current"]').click();
+      await expect(edit).toBeFocused();
+      await expect(knowledge.locator('[data-demo-note-history]')).toBeHidden();
       await chooseScenario(text('Files', 'Файлы'));
       const files = page.getByRole('tabpanel').filter({ visible: true });
       const search = files.locator('[data-demo-file-query]');
