@@ -335,35 +335,51 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       // These frames load only the scriptless, bundled demo pages.
       frame.setAttribute('sandbox', 'allow-same-origin');
       frame.title = words('Saved page example', 'Пример сохранённой страницы');
-      frame.addEventListener('load', () => {
-        frame.contentDocument?.addEventListener('keydown', event => {
-          if (event.key !== 'Escape' || !dialog.open) return;
-          event.preventDefault();
-          dialog.close();
-        });
-      });
       const reader = document.createElement('div');
       reader.className = 'example-archive-text';
-      reader.hidden = true;
+      const progress = document.createElement('p');
+      progress.className = 'hint';
+      progress.setAttribute('role', 'status');
+      progress.textContent = words('Loading the saved page…', 'Загружаем сохранённую страницу…');
+      let htmlMode = true;
+      let frameReady = false;
+      const updateArchiveMode = () => {
+        frame.hidden = !htmlMode || !frameReady;
+        progress.hidden = !htmlMode || frameReady;
+        reader.hidden = htmlMode;
+        html.setAttribute('aria-pressed', String(htmlMode));
+        text.setAttribute('aria-pressed', String(!htmlMode));
+      };
+      frame.addEventListener('load', () => {
+        const document = frame.contentDocument;
+        if (document?.URL !== frame.src) return;
+        document.addEventListener(
+          'keydown',
+          event => {
+            if (event.key !== 'Escape' || !dialog.open) return;
+            event.preventDefault();
+            dialog.close();
+          },
+          { capture: true },
+        );
+        frameReady = true;
+        updateArchiveMode();
+      });
       const load = () => {
+        frameReady = false;
+        updateArchiveMode();
         frame.src = `/product-saved-page-${russian ? 'ru' : 'en'}${version.value === 'previous' ? '-previous' : ''}.html`;
         reader.replaceChildren(example.querySelector(`[data-demo-archive="${version.value}"]`).content.cloneNode(true));
         reader.querySelector('small').textContent = version.selectedOptions[0].textContent;
       };
       html.onclick = () => {
-        frame.hidden = false;
-        reader.hidden = true;
-        html.setAttribute('aria-pressed', 'true');
-        text.setAttribute('aria-pressed', 'false');
+        htmlMode = true;
+        updateArchiveMode();
       };
       text.onclick = () => {
-        frame.hidden = true;
-        reader.hidden = false;
-        html.setAttribute('aria-pressed', 'false');
-        text.setAttribute('aria-pressed', 'true');
+        htmlMode = false;
+        updateArchiveMode();
       };
-      html.setAttribute('aria-pressed', 'true');
-      text.setAttribute('aria-pressed', 'false');
       version.onchange = load;
       load();
       const report = document.createElement('p');
@@ -372,7 +388,7 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
         'Demo archive · HTML + styles · scripts disabled. The original website is not requested.',
         'Архив демо · HTML и стили · скрипты отключены. Оригинальный сайт не запрашивается.',
       );
-      article.append(toolbar, report, frame, reader);
+      article.append(toolbar, report, progress, frame, reader);
       show(article, words('Saved page', 'Сохранённая страница'), button);
     } else if (action === 'file') {
       const article = document.createElement('article');
