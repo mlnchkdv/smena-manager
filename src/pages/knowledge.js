@@ -315,6 +315,7 @@ export function pageKnowledge() {
           'Knowledge search and filters',
           'knowledge-content-toolbar',
         )}${filterCriteria(criteria, 'clearKnowledgeCriterion')}${knowledgeQueryContext(folderFilter, activeFolder?.name || t(folderLabel(folderFilter, folders)))}
+        ${metadataOnly ? `<div class="row wrap"><p class="hint" role="status">${t(searchStatus)}${visible.length ? '' : ` ${t('No matching note titles or tags.')}`}</p><button class="btn btn-secondary btn-sm" data-a="retryKnowledgeSearch">Retry full search</button></div>` : ''}
         ${inlineFolders && S.ui.knowledgeNoteLayout !== 'table' ? '' : folderCards}
         ${foldersAvailable && !inlineFolders ? `<div class="knowledge-notes-section-head"><h2>Notes</h2>${folderIndex.children.get(folderFilter)?.length ? '<span>Includes notes from subfolders</span>' : ''}</div>` : ''}
         <div class="knowledge-results-actions">${knowledgeSelectionStart(visible)}</div>
@@ -338,9 +339,9 @@ export function pageKnowledge() {
               : ''
         }
         ${
-          indexed?.pending || indexed?.error
-            ? `<div class="row wrap"><p class="${indexed?.syntaxError ? 'err' : 'hint'}" role="${indexed?.syntaxError ? 'alert' : 'status'}">${t(searchStatus)}${metadataOnly && !visible.length ? ` ${t('No matching note titles or tags.')}` : ''}</p>${metadataOnly ? '<button class="btn btn-secondary btn-sm" data-a="retryKnowledgeSearch">Retry full search</button>' : ''}</div>`
-            : visible.length
+          indexed?.pending || indexed?.syntaxError
+            ? `<p class="${indexed.syntaxError ? 'err' : 'hint'}" role="${indexed.syntaxError ? 'alert' : 'status'}">${t(searchStatus)}</p>`
+            : visible.length || metadataOnly
               ? ''
               : S.ui.knowledgeQuery || S.ui.knowledgeTag
                 ? empty('search-x', 'No results found', 'No notes match your filters.')
