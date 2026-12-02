@@ -81,8 +81,12 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await archiveHtml.click();
       const savedPage = dialog.frameLocator('iframe').locator('h1');
       await expect(savedPage).toHaveText(text('Work with context.', 'Работайте с контекстом.'));
-      await savedPage.click();
-      await expect(archiveHtml).toBeFocused();
+      const preview = dialog.locator('.example-archive-preview');
+      await preview.click();
+      await expect(preview).toBeFocused();
+      const beforeScroll = await preview.evaluate(el => el.scrollTop);
+      await page.keyboard.press('PageDown');
+      await expect.poll(() => preview.evaluate(el => el.scrollTop)).toBeGreaterThan(beforeScroll);
       await page.keyboard.press('Escape');
       await expect(archive).toBeFocused();
       await chooseScenario(text('Knowledge', 'Знания'));

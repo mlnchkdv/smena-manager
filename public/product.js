@@ -334,7 +334,15 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       frame.className = 'example-archive-frame';
       // These frames load only the scriptless, bundled demo pages.
       frame.setAttribute('sandbox', 'allow-same-origin');
+      frame.tabIndex = -1;
       frame.title = words('Saved page example', 'Пример сохранённой страницы');
+      const preview = document.createElement('div');
+      preview.className = 'example-archive-preview';
+      preview.tabIndex = 0;
+      preview.setAttribute('role', 'region');
+      preview.setAttribute('aria-label', frame.title);
+      preview.append(frame);
+      preview.addEventListener('click', () => preview.focus({ preventScroll: true }));
       const reader = document.createElement('div');
       reader.className = 'example-archive-text';
       const progress = document.createElement('p');
@@ -343,28 +351,30 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       progress.textContent = words('Loading the saved page…', 'Загружаем сохранённую страницу…');
       let htmlMode = true;
       let frameReady = false;
+      const sizeFrame = () => {
+        if (preview.hidden || !preview.clientWidth || !frame.contentDocument?.body) return;
+        frame.style.height = '1px';
+        frame.style.height = frame.contentDocument.body.scrollHeight + 'px';
+      };
+      let measuredWidth = 0;
+      const resize = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === measuredWidth) return;
+        measuredWidth = entry.contentRect.width;
+        sizeFrame();
+      });
+      resize.observe(preview);
+      dialog.addEventListener('close', () => resize.disconnect(), { once: true });
       const updateArchiveMode = () => {
-        frame.hidden = !htmlMode || !frameReady;
+        preview.hidden = !htmlMode || !frameReady;
         progress.hidden = !htmlMode || frameReady;
         reader.hidden = htmlMode;
         html.setAttribute('aria-pressed', String(htmlMode));
         text.setAttribute('aria-pressed', String(!htmlMode));
+        sizeFrame();
       };
       frame.addEventListener('load', () => {
         const document = frame.contentDocument;
         if (document?.URL !== frame.src) return;
-        // The archive sample contains no interactive elements. Keep pointer
-        // readers in the dialog's controls so Escape works across frame engines.
-        document.addEventListener('click', () => html.focus({ preventScroll: true }));
-        document.addEventListener(
-          'keydown',
-          event => {
-            if (event.key !== 'Escape' || !dialog.open) return;
-            event.preventDefault();
-            dialog.close();
-          },
-          { capture: true },
-        );
         frameReady = true;
         updateArchiveMode();
       });
@@ -391,7 +401,7 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
         'Demo archive · HTML + styles · scripts disabled. The original website is not requested.',
         'Архив демо · HTML и стили · скрипты отключены. Оригинальный сайт не запрашивается.',
       );
-      article.append(toolbar, report, progress, frame, reader);
+      article.append(toolbar, report, progress, preview, reader);
       show(article, words('Saved page', 'Сохранённая страница'), button);
     } else if (action === 'file') {
       const article = document.createElement('article');
