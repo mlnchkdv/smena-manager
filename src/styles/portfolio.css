@@ -453,3 +453,9 @@
     min-height: 44px;
   }
 }
+@media (max-width: 640px), (pointer: coarse) {
+  .portfolio-mobile-card :is(.portfolio-next, details > summary) {
+    min-height: 44px;
+    align-content: center;
+  }
+}

@@ -337,6 +337,9 @@
   flex-shrink: 0;
 }
 @media (max-width: 900px), (pointer: coarse) {
+  .bcol .addcard {
+    min-height: 44px;
+  }
   .kcard .meta {
     flex-wrap: wrap;
     gap: 2px 4px;
