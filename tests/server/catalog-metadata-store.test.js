@@ -14,7 +14,7 @@ import { readProjectAutomations, writeProjectAutomations, previewProjectAutomati
 import { metadataWriteBase, patchCatalogMetadata } from '../../src/server/storage/catalog-metadata-write.js';
 import { stageKnowledgeMetadata, materializeKnowledgeMetadata } from '../../src/server/storage/knowledge-metadata-shards.js';
 import { storeKnowledgeBody } from '../../src/server/knowledge-body-store.js';
-import { rebuildKnowledgeSearch } from '../../src/server/knowledge-migration.js';
+import { readKnowledgeSearchStatus, rebuildKnowledgeSearch } from '../../src/server/knowledge-migration.js';
 import { queryKnowledgeIndex } from '../../src/server/knowledge-search-query.js';
 
 async function fixture(t, extra = {}, { shardKnowledge = false } = {}) {
@@ -263,10 +263,19 @@ test('rebuilding sharded search metadata publishes only the index and preserves 
   const before = structuredClone(f.root());
   const baseline = await f.knowledge();
   await assert.rejects(queryKnowledgeIndex(baseline, owner, [], { query: 'photogrammetry' }), { code: 'KNOWLEDGE_SEARCH_UNAVAILABLE' });
+  assert.deepEqual(await readKnowledgeSearchStatus(owner), { status: 'unavailable', indexed: 0, total: 1, rebuiltAt: null });
+  await assert.rejects(readKnowledgeSearchStatus({ id: 'other', role: 'viewer' }), { statusCode: 403 });
   await assert.rejects(rebuildKnowledgeSearch({ id: 'other', role: 'viewer' }), { statusCode: 403 });
   assert.deepEqual(await rebuildKnowledgeSearch(owner), { indexed: 1 });
   const rebuilt = await f.knowledge();
   for (const query of ['калибровка', 'photogrammetry']) assert.deepEqual((await queryKnowledgeIndex(rebuilt, owner, [], { query })).matches, ['n']);
+  const status = await readKnowledgeSearchStatus(owner, [], { verify: true });
+  assert.equal(status.status, 'verified');
+  assert.equal(status.indexed, 1);
+  assert.ok(Number.isFinite(Date.parse(status.checkedAt)));
+  assert.ok(Number.isFinite(Date.parse(status.rebuiltAt)));
+  search.delete(rebuilt._knowledgeSearch.parts[0].sha256);
+  assert.equal((await readKnowledgeSearchStatus(owner, [], { verify: true })).status, 'unavailable', 'Read cold objects even after a successful search');
   const actual = structuredClone(f.root());
   delete actual._knowledgeCatalog.fields._knowledgeSearch;
   assert.deepEqual(actual, {

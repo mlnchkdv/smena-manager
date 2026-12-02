@@ -24,7 +24,13 @@ import { replaceKnowledgeCatalog } from './knowledge-catalog-write.js';
 import { readKnowledgeCatalogPage } from './knowledge-catalog-pages.js';
 import { applyKnowledgeCatalogDelta } from './knowledge-catalog-delta.js';
 import { updateKnowledgeTrash } from './knowledge-trash.js';
-import { readKnowledgeMigration, rebuildKnowledgeSearch, startKnowledgeMigration, stepKnowledgeMigration } from './knowledge-migration.js';
+import {
+  readKnowledgeMigration,
+  readKnowledgeSearchStatus,
+  rebuildKnowledgeSearch,
+  startKnowledgeMigration,
+  stepKnowledgeMigration,
+} from './knowledge-migration.js';
 import { withCatalogRequest, inWorkspace } from './workspace-context.js';
 import { dispatchWorkspaceAutomation, runWorkspaceAutomationBatch } from './workspace-automation.js';
 import { authRouter } from './auth-routes.js';
@@ -902,6 +908,14 @@ app.patch('/api/knowledge/notes/:id', requireRole('admin', 'editor'), async (req
     response.json(await patchKnowledgeNote(request.params.id, request.body?.patch, request.body?.noteHash, request.user, getAccessProfiles()));
   } catch (error) {
     next(error);
+  }
+});
+app.get('/api/knowledge/search/status', requireRole('admin'), async (request, response, next) => {
+  const signal = requestSignal(request, response);
+  try {
+    response.json(await readKnowledgeSearchStatus(request.user, getAccessProfiles(), { verify: request.query.verify === '1', signal }));
+  } catch (error) {
+    if (!signal.aborted) next(error);
   }
 });
 app.post('/api/knowledge/search/rebuild', requireRole('admin'), async (request, response, next) => {

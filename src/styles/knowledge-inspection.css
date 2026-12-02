@@ -49,6 +49,25 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.inspection-index {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+.inspection-index h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+.inspection-index p {
+  margin: 0 0 8px;
+}
+.inspection-index button {
+  min-height: 44px;
+}
+.inspection-index button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
 @media (max-width: 360px) {
   .inspection-metrics {
     gap: 8px;

@@ -35,7 +35,7 @@ export function directoryMayMatch(bits, terms, metadata) {
     }
   return true;
 }
-export async function readKnowledgeDirectory(storage, index, { signal } = {}) {
+export async function readKnowledgeDirectory(storage, index, { signal, fresh = false } = {}) {
   signal?.throwIfAborted();
   const ref = index?.directory;
   if (!ref) return null;
@@ -51,7 +51,7 @@ export async function readKnowledgeDirectory(storage, index, { signal } = {}) {
   )
     throw knowledgeSearchError();
   const key = 'directory:' + digest(JSON.stringify([ref, index.parts.map(p => [p.prefix, p.sha256])]));
-  const cached = cachedSearchValue(storage, key);
+  const cached = fresh ? null : cachedSearchValue(storage, key);
   if (cached) return cached;
   try {
     const text = await storage.readKnowledgeSearch(ref.sha256, { signal });

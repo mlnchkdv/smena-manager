@@ -25,6 +25,8 @@ export const knowledgeImportRequest = (suffix = '', payload) =>
 export const getKnowledgeMigration = () => request('/api/knowledge/migration', {}, true);
 export const knowledgeInspectionRequest = (operation = 'read', id) =>
   request('/api/storage/inspection', operation === 'read' ? {} : { method: 'POST', body: JSON.stringify({ operation, id }) }, true);
+export const getKnowledgeSearchStatus = (verify = false) => request('/api/knowledge/search/status' + (verify ? '?verify=1' : ''), {}, true);
+export const rebuildKnowledgeSearchIndex = () => request('/api/knowledge/search/rebuild', { method: 'POST', body: '{}' }, true);
 export const startKnowledgeMigration = reviewKey => request('/api/knowledge/migration', { method: 'POST', body: JSON.stringify({ reviewKey }) }, true);
 export const stepKnowledgeMigration = (id, pause = false) =>
   request(`/api/knowledge/migration/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ pause }) }, true);

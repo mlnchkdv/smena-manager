@@ -8,7 +8,8 @@ import { externalKnowledgeVersion } from '../shared/knowledge-history.js';
 import { knowledgeBodyToken, knowledgeCatalogDocument } from './knowledge-catalog.js';
 import { storeKnowledgeBody, loadKnowledgeBody } from './knowledge-body-store.js';
 import { persistKnowledgeVersion } from './knowledge-version-blobs.js';
-import { knowledgeSearchParts, knowledgeSearchCovered, stageKnowledgeSearch } from './knowledge-search-store.js';
+import { knowledgeSearchParts, knowledgeSearchCovered, loadSearchPart, stageKnowledgeSearch } from './knowledge-search-store.js';
+import { readKnowledgeDirectory } from './knowledge-search-directory.js';
 const fail = (code, statusCode = 409) => Object.assign(new Error('Review the current storage plan before continuing.'), { code, statusCode });
 const admin = (data, profile, profiles) => {
   const actor = knowledgeActor(data, profile, profiles, { write: true });
@@ -73,6 +74,32 @@ export async function readKnowledgeMigration(profile, profiles = []) {
   });
   return plan(data, admin(data, profile, profiles));
 }
+export async function readKnowledgeSearchStatus(profile, profiles = [], { verify = false, signal } = {}) {
+  const data = await getWorkspaceDatabase({
+    fields: ['members', 'knowledgeNotes', '_knowledgeSearch'],
+    knowledgeAuthorize: root => admin(root, profile, profiles),
+    knowledgeSignal: signal,
+  });
+  admin(data, profile, profiles);
+  const notes = (data.knowledgeNotes || []).filter(note => note.bodyRef);
+  const rebuiltAt = data._knowledgeSearch?.rebuiltAt;
+  const result = { total: notes.length, indexed: 0, rebuiltAt: Number.isFinite(Date.parse(rebuiltAt)) ? rebuiltAt : null };
+  if (!notes.length) return { ...result, status: 'empty' };
+  const storage = getStorageProvider();
+  try {
+    const parts = knowledgeSearchParts(data);
+    const indexed = new Map(parts.flatMap(part => part.members));
+    result.indexed = notes.filter(note => validKnowledgeBodyRef(note.bodyRef) && indexed.get(note.id) === note.bodyRef.sha256).length;
+    if (result.indexed !== result.total) return { ...result, status: 'unavailable' };
+    if (!verify) return { ...result, status: 'covered' };
+    await readKnowledgeDirectory(storage, data._knowledgeSearch, { signal, fresh: true });
+    for (const part of parts) await loadSearchPart(storage, part, { signal, fresh: true });
+    return { ...result, status: 'verified', checkedAt: new Date().toISOString() };
+  } catch {
+    signal?.throwIfAborted();
+    return { ...result, status: 'unavailable' };
+  }
+}
 export async function rebuildKnowledgeSearch(profile, profiles = []) {
   const current = await getWorkspaceDatabase({ fields: ['members', 'createdAt', 'revision', 'knowledgeNotes'] });
   admin(current, profile, profiles);
@@ -82,6 +109,7 @@ export async function rebuildKnowledgeSearch(profile, profiles = []) {
   const rebuilt = { knowledgeNotes: current.knowledgeNotes };
   // A damaged immutable object cannot safely be overwritten at the old hash.
   await stageKnowledgeSearch(rebuilt, current, getStorageProvider(), { forceIds, reset: true, generation: randomUUID() });
+  rebuilt._knowledgeSearch.rebuiltAt = new Date().toISOString();
   await mutateWorkspaceMetadata(
     data => {
       admin(data, profile, profiles);

@@ -43,10 +43,10 @@ export function knowledgeSearchParts(data) {
   return parts;
 }
 export const knowledgeSearchCovered = (note, parts) => parts.some(part => part.members.some(([id, hash]) => id === note.id && hash === note.bodyRef?.sha256));
-export async function loadSearchPart(storage, part, { signal } = {}) {
+export async function loadSearchPart(storage, part, { signal, fresh = false } = {}) {
   signal?.throwIfAborted();
   if (!validSearchPart(part)) throw knowledgeSearchError();
-  const cached = cachedSearchValue(storage, partCacheKey(part));
+  const cached = fresh ? null : cachedSearchValue(storage, partCacheKey(part));
   if (cached) return cached;
   const text = await storage.readKnowledgeSearch(part.sha256, { signal });
   signal?.throwIfAborted();
@@ -175,6 +175,7 @@ export async function stageKnowledgeSearch(next, previous, storage, { forceIds =
   parts.sort((a, b) => a.prefix.localeCompare(b.prefix));
   knowledgeSearchParts({ _knowledgeSearch: { version: 1, parts } });
   const directory = await writeKnowledgeDirectory(storage, parts, priorIndex, part => loadSearchPart(storage, part));
-  next._knowledgeSearch = { version: 1, parts, ...(directory ? { directory } : {}) };
+  const rebuiltAt = priorIndex?.rebuiltAt;
+  next._knowledgeSearch = { version: 1, parts, ...(directory ? { directory } : {}), ...(rebuiltAt ? { rebuiltAt } : {}) };
   return next;
 }
