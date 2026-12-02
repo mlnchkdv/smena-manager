@@ -353,6 +353,9 @@ for (const example of document.querySelectorAll('[data-product-example]')) {
       frame.addEventListener('load', () => {
         const document = frame.contentDocument;
         if (document?.URL !== frame.src) return;
+        // The archive sample contains no interactive elements. Keep pointer
+        // readers in the dialog's controls so Escape works across frame engines.
+        document.addEventListener('click', () => html.focus({ preventScroll: true }));
         document.addEventListener(
           'keydown',
           event => {

@@ -77,8 +77,12 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await expect(dialog.locator('.example-archive-text h3')).toHaveText(text('A shared team memory', 'Общая память команды'));
       await dialog.getByRole('combobox').selectOption('current');
       await expect(dialog.locator('.example-archive-text h3')).toHaveText(text('Work with context.', 'Работайте с контекстом.'));
-      await dialog.getByRole('button', { name: text('Saved HTML', 'Сохранённый HTML'), exact: true }).click();
-      await dialog.frameLocator('iframe').locator('h1').click();
+      const archiveHtml = dialog.getByRole('button', { name: text('Saved HTML', 'Сохранённый HTML'), exact: true });
+      await archiveHtml.click();
+      const savedPage = dialog.frameLocator('iframe').locator('h1');
+      await expect(savedPage).toHaveText(text('Work with context.', 'Работайте с контекстом.'));
+      await savedPage.click();
+      await expect(archiveHtml).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(archive).toBeFocused();
       await chooseScenario(text('Knowledge', 'Знания'));
