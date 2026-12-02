@@ -17,6 +17,7 @@ test('portfolio excludes non-readable projects before risk totals and workload',
       lead: 'm',
       milestones: [
         { id: 'finished', date: '2026-01-01', completed: true },
+        { id: 'later', date: '2026-11-09' },
         { id: 'next', name: 'Release', date: '2026-11-03' },
       ],
     },
@@ -35,6 +36,10 @@ test('portfolio excludes non-readable projects before risk totals and workload',
   assert.deepEqual([...work.workload], [['m', 1]]);
   assert.equal(work.rows[0].progress, 33);
   assert.equal(work.rows[0].next.id, 'next');
+  assert.deepEqual(
+    work.rows[0].milestones.map(item => item.id),
+    ['next', 'later'],
+  );
   assert.equal(findPortfolioRows(work.rows, 'проект Release', true).length, 1);
   assert.equal(findPortfolioRows(work.rows, 'Owner', false, () => 'Owner').length, 1);
   assert.equal(findPortfolioRows(work.rows, 'secret').length, 0);

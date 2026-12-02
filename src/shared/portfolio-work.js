@@ -46,9 +46,10 @@ export function portfolioWork(projects, tasks, today) {
   }
   for (const row of rows.values()) {
     row.progress = row.total ? Math.round((row.done / row.total) * 100) : 0;
-    row.next = (row.project.milestones || [])
+    row.milestones = (row.project.milestones || [])
       .filter(m => !m.completed && /^\d{4}-\d{2}-\d{2}$/.test(m.date || ''))
-      .reduce((earliest, m) => (!earliest || m.date < earliest.date ? m : earliest), null);
+      .sort((a, b) => a.date.localeCompare(b.date));
+    row.next = row.milestones[0] || null;
     row.attention =
       row.overdue > 0 ||
       row.unassigned > 0 ||

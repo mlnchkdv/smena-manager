@@ -24,7 +24,7 @@ registerRussianLabels({
   'No tasks yet': 'Пока нет задач',
   'Project scope': 'Область обзора',
   'Open tasks by member': 'Открытые задачи по участникам',
-  'Milestones to review': 'Этапы к проверке',
+  'Other milestones': 'Другие этапы',
   'Needs attention': 'Требует внимания',
   'Search projects, owners and milestones': 'Поиск проектов, ответственных и этапов',
   'Next milestone': 'Следующий этап',
@@ -104,9 +104,9 @@ export function pageOverview() {
     .sort((a, b) => b.n - a.n)
     .slice(0, 6);
   const max = Math.max(...load.map(l => l.n), 1);
-  const milestones = work.rows
-    .filter(r => r.next)
-    .sort((a, b) => a.next.date.localeCompare(b.next.date))
+  const milestones = filtered
+    .flatMap(row => row.milestones.slice(1).map(milestone => ({ project: row.project, milestone })))
+    .sort((a, b) => a.milestone.date.localeCompare(b.milestone.date))
     .slice(0, 5);
   return `<div class="page overview-page layout-dashboard">
     <div class="ph compact-page-head"><div><h1>Team overview</h1><p class="page-description">Projects, workload and upcoming milestones.</p></div><div class="acts"><label class="overview-scope"><span class="sr">Project scope</span><select class="select" data-in="portfolioScope" aria-label="Project scope">${[
@@ -151,7 +151,7 @@ export function pageOverview() {
     <div class="portfolio-support">
       <section class="panel"><div class="panel-h"><h2>Tasks by status</h2></div><div class="panel-b">${counts.map(c => `<button class="row portfolio-status-row" data-a="goTasks" ${projects.length ? '' : 'disabled'} data-projects="${projects.map(p => p.id).join(',')}" data-status="${c.s.id}" aria-label="${t(c.s.name)}: ${c.n}">${stIcon(c.s.id)}<span class="grow">${c.s.name}</span><span class="num muted">${c.n}</span></button>`).join('')}</div></section>
       <section class="panel"><div class="panel-h"><h2>Open tasks by member</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="members">All members</button></div></div><div class="panel-b">${load.map(l => `<button class="portfolio-workload" data-a="goTasks" ${projects.length ? '' : 'disabled'} data-projects="${projects.map(p => p.id).join(',')}" data-f="open" data-assignee="${esc(l.m.id)}" title="${esc(t('Open tasks') + ': ' + l.m.name)}">${av(l.m.id, 'sm', false)}<span class="trunc" translate="no">${esc(l.m.name)}</span><i style="--work:${(l.n / max) * 100}%"></i><b class="num">${l.n}</b></button>`).join('') || '<p class="faint">No open assignments</p>'}</div></section>
-      ${milestones.length ? `<section class="panel"><div class="panel-h"><h2>Milestones to review</h2></div><div class="panel-b">${milestones.map(row => `<button class="portfolio-milestone" data-a="go" data-r="project" data-id="${esc(row.project.id)}" data-tab="timeline"><span class="pdot" style="--c:${pColor(row.project)}"></span><span class="grow"><b translate="no">${esc(row.next.name || t('Unnamed milestone'))}</b><small translate="no">${esc(row.project.name)}</small></span><span class="portfolio-milestone-timing${row.next.date < today ? ' bad' : ''}" translate="no" title="${esc(fmtDate(row.next.date))}">${esc(portfolioMilestoneTiming(row.next, today, isRussian()).label)}<small>${fmtDate(row.next.date)}</small></span></button>`).join('')}</div></section>` : ''}
+      ${milestones.length ? `<section class="panel"><div class="panel-h"><h2>Other milestones</h2></div><div class="panel-b">${milestones.map(({ project, milestone }) => `<button class="portfolio-milestone" data-a="openCalendarPlan" data-kind="milestone" data-project="${esc(project.id)}"><span class="pdot" style="--c:${pColor(project)}"></span><span class="grow"><b translate="no">${esc(milestone.name || t('Unnamed milestone'))}</b><small translate="no">${esc(project.name)}</small></span><span class="portfolio-milestone-timing${milestone.date < today ? ' bad' : ''}" translate="no" title="${esc(fmtDate(milestone.date))}">${esc(portfolioMilestoneTiming(milestone, today, isRussian()).label)}<small>${fmtDate(milestone.date)}</small></span></button>`).join('')}</div></section>` : ''}
     </div>
   </div>`;
 }
