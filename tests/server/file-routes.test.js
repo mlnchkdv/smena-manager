@@ -91,7 +91,26 @@ test('authenticated editors can upload and range-download a workspace file', asy
   assert.match(contentResponse.headers.get('content-disposition'), /^attachment;/);
   assert.equal(contentResponse.headers.get('content-security-policy'), "sandbox; default-src 'none'");
   assert.equal(contentResponse.headers.get('cross-origin-resource-policy'), 'same-origin');
+  const etag = contentResponse.headers.get('etag');
+  assert.match(etag, /^"[a-f\d]{64}"$/);
   assert.equal(await contentResponse.text(), '2345');
+
+  const contentUrl = `${origin}/api/files/${uploaded.file.id}/content?download=1`;
+  const resume = await fetch(contentUrl, { headers: { Authorization: `Bearer ${token}`, Range: 'bytes=6-', 'If-Range': etag } });
+  assert.equal(resume.status, 206);
+  assert.equal(resume.headers.get('etag'), etag);
+  assert.equal(resume.headers.get('content-range'), 'bytes 6-9/10');
+  assert.equal(await resume.text(), '6789');
+  for (const [range, previous] of [
+    ['bytes=6-', 'W/' + etag],
+    ['bytes=20-', '"obsolete"'],
+  ]) {
+    const restarted = await fetch(contentUrl, { headers: { Authorization: `Bearer ${token}`, Range: range, 'If-Range': previous } });
+    assert.equal(restarted.status, 200);
+    assert.equal(restarted.headers.get('etag'), etag);
+    assert.equal(restarted.headers.get('content-range'), null);
+    assert.equal(await restarted.text(), '0123456789');
+  }
 
   const suffixResponse = await fetch(`${origin}/api/files/${uploaded.file.id}/content`, {
     headers: { Authorization: `Bearer ${token}`, Range: 'bytes=-3' },

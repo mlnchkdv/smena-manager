@@ -606,20 +606,22 @@ export async function streamFileContent(request, response, next) {
     if (request.query.media === '1' && (request.query.account !== request.user.id || !safeMedia(file)))
       throw Object.assign(new Error('Media preview is unavailable.'), { statusCode: 403, code: 'FILE_FORBIDDEN' });
     const range = parseRange(request.get('range'), Number(file.bytes || 0));
-    if (request.get('range') && !range) {
+    const ifRange = request.get('if-range');
+    const streamStarted = performance.now();
+    const result = range === null && !ifRange ? null : await getStorageProvider().openDownloadStream(file.storageName, file.storageFileId, range, { ifRange });
+    if (range === null && (!ifRange || result?.etag === ifRange)) {
+      result?.stream.destroy();
       response
         .status(416)
-        .setHeader('Content-Range', `bytes */${file.bytes || 0}`)
+        .setHeader('Content-Range', `bytes */${result?.size ?? (file.bytes || 0)}`)
         .end();
       return;
     }
-    const streamStarted = performance.now();
-    const result = await getStorageProvider().openDownloadStream(file.storageName, file.storageFileId, range);
     if (!result) {
       response.status(404).json({ error: 'Stored file is unavailable.', code: 'FILE_UNAVAILABLE' });
       return;
     }
-    const partial = Boolean(range);
+    const partial = result.partial ?? Boolean(range);
     const { fileReadStart } = response.locals;
     if (fileReadStart !== undefined)
       response.setHeader(
@@ -628,6 +630,7 @@ export async function streamFileContent(request, response, next) {
       );
     response.status(partial ? 206 : 200);
     response.setHeader('Accept-Ranges', 'bytes');
+    if (result.etag) response.setHeader('ETag', result.etag);
     const responsePolicy = getFileResponsePolicy(file.name, file.mimeType || result.mimeType, request.query.download === '1');
     if (request.query.media === '1' && request.query.download !== '1') {
       responsePolicy.attachment = false;

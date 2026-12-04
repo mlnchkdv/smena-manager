@@ -425,25 +425,31 @@ export class LocalStorageProvider {
     }
   }
 
-  async openDownloadStream(filename, _fileId, range) {
+  async openDownloadStream(filename, _fileId, range, { ifRange } = {}) {
     const targetPath = this.filePath(filename);
-    let stat;
+    let handle;
     try {
-      stat = await fs.promises.stat(targetPath);
+      handle = await fs.promises.open(targetPath, 'r');
     } catch (error) {
       if (error?.code === 'ENOENT') return null;
       throw error;
     }
-    const start = Math.max(0, Number(range?.start || 0));
-    const end = Math.min(stat.size - 1, Number(range?.end ?? stat.size - 1));
-    if (!stat.size || start > end || start >= stat.size) return null;
-    return {
-      stream: fs.createReadStream(targetPath, { start, end }),
-      mimeType: 'application/octet-stream',
-      size: stat.size,
-      start,
-      end,
-    };
+    try {
+      const stat = await handle.stat({ bigint: true });
+      const size = Number(stat.size);
+      const etag = '"' + crypto.createHash('sha256').update(`${stat.dev}:${stat.ino}:${stat.mtimeNs}:${stat.ctimeNs}:${stat.size}`).digest('hex') + '"';
+      if (ifRange && ifRange !== etag) range = undefined;
+      const start = Math.max(0, Number(range?.start || 0));
+      const end = Math.min(size - 1, Number(range?.end ?? size - 1));
+      if (!stat.isFile() || !size || start > end || start >= size) {
+        await handle.close();
+        return null;
+      }
+      return { stream: handle.createReadStream({ start, end }), mimeType: 'application/octet-stream', etag, partial: Boolean(range), size, start, end };
+    } catch (error) {
+      await handle.close();
+      throw error;
+    }
   }
 
   async getUploadMetadata(filename) {

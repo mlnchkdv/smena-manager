@@ -342,6 +342,7 @@ test('Google Drive status includes account storage quota when available', async 
 
 test('Google Drive storage keeps uploads separate and supports ranged streams', async () => {
   const calls = [];
+  let version = '1';
   const provider = new GoogleDriveStorageProvider();
   provider.initialized = true;
   provider.rootFolderId = 'root-folder';
@@ -354,8 +355,12 @@ test('Google Drive storage keeps uploads separate and supports ranged streams', 
       },
       get: async (options, requestOptions) => {
         calls.push({ type: 'get', options, requestOptions });
-        if (options.alt === 'media') return { data: Readable.from([Buffer.from('2345')]), headers: { 'content-length': '4' } };
-        return { data: { id: 'drive-file', name: 'asset.txt', size: '10', mimeType: 'text/plain', trashed: false, parents: ['uploads-folder'] } };
+        if (options.alt === 'media') {
+          return requestOptions.headers?.Range
+            ? { status: 206, data: Readable.from(['2345']), headers: { 'content-length': '4', 'content-range': 'bytes 2-5/10' } }
+            : { status: 200, data: Readable.from(['0123456789']), headers: { 'content-length': '10' } };
+        }
+        return { data: { id: 'drive-file', name: 'asset.txt', size: '10', mimeType: 'text/plain', trashed: false, parents: ['uploads-folder'], version } };
       },
       delete: async options => {
         calls.push({ type: 'delete', options });
@@ -369,9 +374,19 @@ test('Google Drive storage keeps uploads separate and supports ranged streams', 
 
   const ranged = await provider.openDownloadStream('asset.txt', 'drive-file', { start: 2, end: 5 });
   const chunks = [];
-  for await (const chunk of ranged.stream) chunks.push(chunk);
+  for await (const chunk of ranged.stream) chunks.push(Buffer.from(chunk));
   assert.equal(Buffer.concat(chunks).toString('utf8'), '2345');
   assert.equal(calls.at(-1).requestOptions.headers.Range, 'bytes=2-5');
+  assert.match(ranged.etag, /^"[a-f\d]{64}"$/);
+  const resumed = await provider.openDownloadStream('asset.txt', 'drive-file', { start: 2, end: 5 }, { ifRange: ranged.etag });
+  assert.equal(resumed.partial, true);
+  resumed.stream.destroy();
+  version = '2';
+  const changed = await provider.openDownloadStream('asset.txt', 'drive-file', { start: 2, end: 5 }, { ifRange: ranged.etag });
+  assert.equal(changed.partial, false);
+  assert.notEqual(changed.etag, ranged.etag);
+  assert.equal(calls.at(-1).requestOptions.headers, undefined);
+  changed.stream.destroy();
 
   assert.equal(await provider.deleteFile('asset.txt', 'drive-file'), true);
   assert.equal(calls.at(-1).options.fileId, 'drive-file');

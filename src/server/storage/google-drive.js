@@ -1410,7 +1410,7 @@ export class GoogleDriveStorageProvider {
     const folderId = await this.ensureUploadsFolder();
     const result = await this.client.files.list({
       q: `name = '${escapeDriveQuery(filename)}' and '${escapeDriveQuery(folderId)}' in parents and trashed = false`,
-      fields: 'files(id,name,size,mimeType,trashed)',
+      fields: 'files(id,name,size,mimeType,trashed,md5Checksum,version)',
       spaces: 'drive',
       pageSize: 1,
       includeItemsFromAllDrives: true,
@@ -1439,10 +1439,19 @@ export class GoogleDriveStorageProvider {
     return Boolean(await this.getUploadMetadata(filename, fileId));
   }
 
-  async openDownloadStream(filename, fileId, range) {
+  async openDownloadStream(filename, fileId, range, { ifRange } = {}) {
     const metadata = await this.getUploadMetadata(filename, fileId);
     if (!metadata?.id) return null;
     const size = Number(metadata.size) || 0;
+    const etag =
+      metadata.version || metadata.md5Checksum
+        ? '"' +
+          createHash('sha256')
+            .update(JSON.stringify([metadata.id, metadata.version, metadata.md5Checksum, size]))
+            .digest('hex') +
+          '"'
+        : undefined;
+    if (ifRange && ifRange !== etag) range = undefined;
     const start = Math.max(0, Number(range?.start || 0));
     const end = size ? Math.min(size - 1, Number(range?.end ?? size - 1)) : Number(range?.end ?? Number.MAX_SAFE_INTEGER);
     if (size && (start > end || start >= size)) return null;
@@ -1461,9 +1470,15 @@ export class GoogleDriveStorageProvider {
       clearTimeout(deadline);
     }
     const responseSize = Number(responseHeader(response, 'content-length')) || 0;
+    if (range && (response.status !== 206 || responseHeader(response, 'content-range') !== `bytes ${start}-${end}/${size}`)) {
+      response.data.destroy();
+      throw Object.assign(new Error('File storage returned the wrong byte range.'), { statusCode: 502, code: 'FILE_RANGE_MISMATCH' });
+    }
     return {
       stream: response.data,
       mimeType: metadata.mimeType || 'application/octet-stream',
+      etag,
+      partial: Boolean(range),
       size: size || responseSize,
       start,
       end: size ? end : start + Math.max(0, responseSize - 1),
