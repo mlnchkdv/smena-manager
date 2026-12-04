@@ -2,6 +2,8 @@ import { withCatalogRequest } from '../../src/server/workspace-context.js';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { drive } from '@googleapis/drive';
 import test from 'node:test';
 import { GoogleDriveStorageProvider, assertMetadataBootstrapAllowed, uniqueDriveMatch } from '../../src/server/storage/google-drive.js';
 import { storageVersion } from '../../src/server/storage/version-token.js';
@@ -373,6 +375,27 @@ test('Google Drive storage keeps uploads separate and supports ranged streams', 
 
   assert.equal(await provider.deleteFile('asset.txt', 'drive-file'), true);
   assert.equal(calls.at(-1).options.fileId, 'drive-file');
+});
+
+test('Google Drive downloads can finish after the normal API timeout', async t => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Length': 4, 'Content-Type': 'application/octet-stream' });
+    response.write('ab');
+    const tail = setTimeout(() => response.end('cd'), 300);
+    response.once('close', () => clearTimeout(tail));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
+  const provider = new GoogleDriveStorageProvider();
+  provider.getUploadMetadata = async () => ({ id: 'media', size: '4' });
+  provider.client = drive({ version: 'v3', rootUrl: `http://127.0.0.1:${server.address().port}/`, timeout: 150, retry: false });
+  const { stream } = await provider.openDownloadStream('test.bin', 'media');
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  assert.equal(Buffer.concat(chunks).toString(), 'abcd');
 });
 
 test('Google Drive creates and verifies a scoped resumable upload session', async () => {

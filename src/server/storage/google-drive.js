@@ -42,6 +42,7 @@ function conditionalWriteOptions(options, fallback) {
 const DATABASE_NAME = 'smena-manager-data.json';
 const ROOT_FOLDER_NAME = 'Smena-Manager-Storage';
 const UPLOADS_FOLDER_NAME = 'uploads';
+const DRIVE_REQUEST_TIMEOUT_MS = 30_000;
 const BACKUPS_FOLDER_NAME = 'backups';
 const PUSH_SUBSCRIPTIONS_NAME = 'smena-manager-push-subscriptions.json';
 const NOTIFICATION_DELIVERY_NAME = 'smena-manager-notification-delivery.json';
@@ -163,8 +164,8 @@ export class GoogleDriveStorageProvider {
   async init() {
     if (this.initialized) return;
     this.authClient = configureProviderTimeout(this.createAuthClient());
-    this.client = drive({ version: 'v3', auth: this.authClient, timeout: 30000, retry: false });
-    this.versionClient = drive({ version: 'v2', auth: this.authClient, timeout: 30000, retry: false });
+    this.client = drive({ version: 'v3', auth: this.authClient, timeout: DRIVE_REQUEST_TIMEOUT_MS, retry: false });
+    this.versionClient = drive({ version: 'v2', auth: this.authClient, timeout: DRIVE_REQUEST_TIMEOUT_MS, retry: false });
     if (!this.rootFolderId) {
       if (this.scope) {
         const parent = this.parentFolderId || (await this.getOrCreateRootFolder());
@@ -1445,10 +1446,20 @@ export class GoogleDriveStorageProvider {
     const start = Math.max(0, Number(range?.start || 0));
     const end = size ? Math.min(size - 1, Number(range?.end ?? size - 1)) : Number(range?.end ?? Number.MAX_SAFE_INTEGER);
     if (size && (start > end || start >= size)) return null;
-    const response = await this.client.files.get(
-      { fileId: metadata.id, alt: 'media', supportsAllDrives: true },
-      { responseType: 'stream', headers: range ? { Range: `bytes=${start}-${end}` } : undefined },
-    );
+    // Gaxios's request timeout also aborts the response body. Bound only the
+    // wait for headers here, so an active download can outlive that deadline.
+    const connection = new AbortController();
+    const deadline = setTimeout(() => connection.abort(), DRIVE_REQUEST_TIMEOUT_MS);
+    deadline.unref();
+    let response;
+    try {
+      response = await this.client.files.get(
+        { fileId: metadata.id, alt: 'media', supportsAllDrives: true },
+        { responseType: 'stream', timeout: 0, signal: connection.signal, headers: range ? { Range: `bytes=${start}-${end}` } : undefined },
+      );
+    } finally {
+      clearTimeout(deadline);
+    }
     const responseSize = Number(responseHeader(response, 'content-length')) || 0;
     return {
       stream: response.data,
