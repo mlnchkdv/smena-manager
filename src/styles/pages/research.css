@@ -83,6 +83,33 @@
   margin: 4px 0 0;
   white-space: pre-wrap;
 }
+.research-experiment-overview {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: clamp(12px, 2vw, 20px);
+}
+.research-experiment-overview > .research-properties {
+  margin-block-start: 0;
+}
+.research-experiment-overview > .research-actions {
+  margin-block-end: 0;
+}
+.research-run-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 12px;
+}
+.research-run-counts dt {
+  color: var(--text-2);
+}
+.research-run-counts dd {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
 .research-properties {
   display: grid;
   gap: 12px;

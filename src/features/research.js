@@ -768,6 +768,7 @@ async function loadResearchRecord(model, id) {
     if (current()) {
       model.selected = result.record;
       model.related = result.related || [];
+      model.runOverview = result.runOverview;
       if (model.catalog) model.catalog.canReview = result.canReview;
     }
   } catch (error) {
@@ -901,6 +902,7 @@ A.researchSave = async () => {
     if (S.ui.modals.at(-1) === m) S.ui.modals.pop();
     model.selected = verified.record;
     model.related = verified.related || [];
+    model.runOverview = verified.runOverview;
     model.catalog.canReview = verified.canReview;
     go('project', researchLocation(model, result.record.id));
     await loadResearch(model);
@@ -1225,10 +1227,6 @@ function researchRecordActions(record, canEdit) {
     const restore = canEdit ? recordActionButton(record, 'restore', 'btn-secondary') : '';
     return restore || compare ? `<div class="research-actions">${restore}${compare}</div>` : '';
   }
-  const plan =
-    canEdit && record.kind === 'experiment'
-      ? `<button class="btn btn-primary" data-a="researchNew" data-kind="run">${rw('Plan run', 'Запланировать запуск')}</button>`
-      : '';
   const run =
     canEdit && record.kind === 'run'
       ? transitions
@@ -1238,7 +1236,7 @@ function researchRecordActions(record, canEdit) {
           )
           .join('')
       : '';
-  return plan || run || compare ? `<div class="research-actions">${plan}${run}${compare}</div>` : '';
+  return run || compare ? `<div class="research-actions">${run}${compare}</div>` : '';
 }
 function researchReadingActions(record, canEdit) {
   const model = state();
@@ -1293,16 +1291,24 @@ function runConditions(record) {
     ? `<details class="research-technical" ${researchDisclosure(record, 'inputs')}><summary>${rw('Run conditions', 'Условия запуска')}</summary><dl class="research-properties">${inputs.join('')}</dl></details>`
     : '';
 }
+function experimentOverview(record, editing) {
+  const { data } = record;
+  const overview = state().runOverview;
+  const definition = ['hypothesis', 'baseline', 'criterion'];
+  return `<section class="research-experiment-overview" aria-label="${rw('Experiment overview', 'Обзор эксперимента')}"><dl class="research-properties">${definition.map(key => `<div><dt>${rw(...RESEARCH_QUESTION_LABELS[key])}</dt><dd>${esc(data[key] || rw('To be defined', 'Нужно указать'))}</dd></div>`).join('')}</dl>${overview ? `<dl class="research-run-counts">${['planned', 'running', 'completed', 'failed', 'cancelled'].map(value => `<div><dt>${esc(researchState(value))}</dt><dd>${overview.counts[value] || 0}</dd></div>`).join('')}</dl>` : ''}<div class="research-actions">${overview?.nextId ? `<button class="btn btn-primary" data-a="researchOpen" data-id="${esc(overview.nextId)}">${rw('Open next run', 'Открыть следующий запуск')}</button>` : ''}${editing ? `<button class="btn ${overview?.nextId ? 'btn-secondary' : 'btn-primary'}" data-a="researchNew" data-kind="run">${rw('Plan run', 'Запланировать запуск')}</button>` : ''}</div></section>`;
+}
 function details(record, canEdit) {
   const data = record.data;
   const editing = canEdit && !record.archived;
-  const hypothesis = data.hypothesis
-    ? `<dl class="research-hypothesis"><dt>${rw(...RESEARCH_QUESTION_LABELS.hypothesis)}</dt><dd>${esc(data.hypothesis)}</dd></dl>`
-    : '';
-  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${record.review?.status === 'reviewed' ? rw('Reviewed', 'Проверено') : rw('Not reviewed', 'Не проверено')}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${researchRecordActions(record, canEdit)}<dl class="research-properties">${Object.entries(
+  const experiment = record.kind === 'experiment';
+  const hypothesis =
+    !experiment && data.hypothesis
+      ? `<dl class="research-hypothesis"><dt>${rw(...RESEARCH_QUESTION_LABELS.hypothesis)}</dt><dd>${esc(data.hypothesis)}</dd></dl>`
+      : '';
+  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${record.review?.status === 'reviewed' ? rw('Reviewed', 'Проверено') : rw('Not reviewed', 'Не проверено')}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${experiment ? experimentOverview(record, editing) : ''}${researchRecordActions(record, canEdit)}<dl class="research-properties">${Object.entries(
     RESEARCH_QUESTION_LABELS,
   )
-    .filter(([key]) => key !== 'hypothesis' && data[key])
+    .filter(([key]) => key !== 'hypothesis' && (!experiment || !['baseline', 'criterion'].includes(key)) && data[key])
     .map(([key, label]) => `<div><dt>${rw(...label)}</dt><dd>${esc(data[key])}</dd></div>`)
     .join(
       '',
@@ -1334,7 +1340,7 @@ function researchListContent(m) {
   if (m.archived) return `<div class="research-empty"><h2>${rw('Archive is empty', 'Архив пуст')}</h2></div>`;
   if (m.view === 'materials')
     return `<div class="research-empty"><h2>${rw('No materials yet', 'Материалов пока нет')}</h2><p>${rw('Add a source, dataset or protocol for the team.', 'Добавьте источник, набор данных или протокол для команды.')}</p></div>`;
-  return `<div class="research-empty"><h2>${rw('Start with a question', 'Начните с вопроса')}</h2><p>${rw('Create an experiment or capture an observation. Runs and evidence will stay linked to it.', 'Создайте эксперимент или запишите наблюдение. Запуски и доказательства останутся связаны с ним.')}</p></div>`;
+  return `<div class="research-empty"><h2>${rw('Start with a question', 'Начните с вопроса')}</h2><p>${rw('Create an experiment or capture an observation. Runs and evidence will stay linked to it.', 'Создайте эксперимент или запишите наблюдение. Запуски и доказательства останутся связаны с ним.')}</p>${m.catalog?.canEdit ? `<div class="research-actions"><button class="btn btn-primary" data-a="researchNew" data-kind="observation">${rw('Record an observation', 'Записать наблюдение')}</button><button class="btn btn-secondary" data-a="researchNew" data-kind="experiment">${rw('Create an experiment', 'Создать эксперимент')}</button></div>` : ''}</div>`;
 }
 
 function researchCreateActions(view) {

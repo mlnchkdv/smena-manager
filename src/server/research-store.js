@@ -99,6 +99,12 @@ export function createResearchStore({
           (!query || row.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
       )
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const experimentRuns =
+      record?.kind === 'experiment'
+        ? book.records
+            .filter(row => row.kind === 'run' && !row.archived && row.experimentId === record.id)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        : null;
     return {
       projectId,
       enabled: book.enabled,
@@ -129,6 +135,18 @@ export function createResearchStore({
         return item;
       }),
       ...(record ? { record } : {}),
+      ...(experimentRuns
+        ? {
+            runOverview: {
+              counts: experimentRuns.reduce((counts, row) => {
+                const state = row.state || 'planned';
+                counts[state] = (counts[state] || 0) + 1;
+                return counts;
+              }, {}),
+              nextId: (experimentRuns.find(row => row.state === 'running') || experimentRuns.find(row => row.state === 'planned'))?.id,
+            },
+          }
+        : {}),
       ...(record
         ? {
             related: book.records
