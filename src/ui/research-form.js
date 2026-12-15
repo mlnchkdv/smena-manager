@@ -128,5 +128,6 @@ export function researchFormFields(m) {
     m.original && kind === 'run' && ['completed', 'failed', 'cancelled'].includes(data.state)
       ? field('amendment', rw('Reason for this correction', 'Причина этого исправления'), data.amendment)
       : '';
-  return `${field('title', rw('Title', 'Название'), record.title)}${template}${kind === 'observation' ? notes : ''}${fields}${referenceSearch}${kind !== 'observation' ? additionalNotes : ''}${amendment}${researchEvidenceForm(m)}<details ${researchDisclosure(m, 'reviewer')}><summary>${rw('Review', 'Проверка')}</summary><div class="research-form-section">${reviewer}</div></details>`;
+  const tags = `<label class="field">${rw('Tags, separated by commas', 'Теги через запятую')}<input class="input" data-in="researchTags" value="${esc(m.rawTags ?? (record.tags || []).join(', '))}" maxlength="2400"></label>`;
+  return `${field('title', rw('Title', 'Название'), record.title)}${template}${kind === 'observation' ? notes : ''}${fields}${referenceSearch}${kind !== 'observation' ? additionalNotes : ''}${tags}${amendment}${researchEvidenceForm(m)}<details ${researchDisclosure(m, 'reviewer')}><summary>${rw('Review', 'Проверка')}</summary><div class="research-form-section">${reviewer}</div></details>`;
 }

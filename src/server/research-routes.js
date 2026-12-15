@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { strToU8, zipSync } from 'fflate';
 import { researchStore } from './research-store.js';
 import { requireRole } from './auth.js';
-import { researchError } from '../shared/research.js';
+import { researchError, RESEARCH_STATES } from '../shared/research.js';
 import { researchFiles } from './research-evidence.js';
 
 export const researchRouter = Router();
@@ -60,12 +60,17 @@ researchRouter.get(
 researchRouter.get(
   '/projects/:project',
   route(async (request, response) => {
-    const { q = '', kind, experiment, archived, offset = '0', limit = '50' } = request.query;
+    const { q = '', kind, experiment, runState, updatedFrom, updatedTo, archived, offset = '0', limit = '50' } = request.query;
+    const invalidDate = value => value != null && (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value) || !Number.isFinite(Date.parse(value)));
     if (
       typeof q !== 'string' ||
       q.length > 200 ||
       (kind != null && typeof kind !== 'string') ||
       (experiment != null && (typeof experiment !== 'string' || experiment.length > 180)) ||
+      (runState != null && !RESEARCH_STATES.includes(runState)) ||
+      invalidDate(updatedFrom) ||
+      invalidDate(updatedTo) ||
+      (updatedFrom && updatedTo && updatedFrom > updatedTo) ||
       !/^\d{1,6}$/u.test(offset) ||
       !/^\d{1,3}$/u.test(limit) ||
       Number(limit) < 1 ||
@@ -77,6 +82,9 @@ researchRouter.get(
         query: q,
         kind,
         experimentId: experiment,
+        runState,
+        updatedFrom,
+        updatedTo,
         archived: archived === 'true',
         offset: Number(offset),
         limit: Number(limit),

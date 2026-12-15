@@ -10,7 +10,7 @@ import { go, render } from '../shell/render.js';
 import { renderKnowledgeMarkdown } from '../shared/knowledge-markdown.js';
 import { rw, researchKind, researchState, researchFailure, researchDate } from '../ui/research-copy.js';
 import { researchTemplate, researchMetricDefaults, protocolResearchMetrics, repeatResearchRun } from '../shared/research-templates.js';
-import { RESEARCH_LIMITS, researchProfileRequiresSeed, researchProfileRequiresWeights } from '../shared/research.js';
+import { RESEARCH_LIMITS, RESEARCH_STATES, researchProfileRequiresSeed, researchProfileRequiresWeights } from '../shared/research.js';
 import { researchFormFields } from '../ui/research-form.js';
 import { researchEvidenceHtml, researchDisclosure } from '../ui/research-evidence.js';
 import {
@@ -47,7 +47,8 @@ window.addEventListener('storage', event => {
 const researchLocation = (model, id) => ({ id: model.project, tab: 'research', ...(id ? { researchId: id } : {}) });
 async function loadResearch(model = state()) {
   const { appliedQuery: query = '', archived, view, offset } = model;
-  const key = JSON.stringify([query, archived, view, offset]);
+  const filters = view === 'runs' ? model.runFilters || {} : {};
+  const key = JSON.stringify([query, archived, view, offset, filters]);
   if (model.listRequest?.key === key) return;
   const request = { key };
   model.listRequest = request;
@@ -63,7 +64,13 @@ async function loadResearch(model = state()) {
           archived: archived ? 'true' : 'false',
           offset: String(offset),
           limit: '50',
-          ...(view === 'experiments' ? { kind: 'experiment' } : view === 'materials' ? { kind: 'source,dataset,protocol,article,review,handoff' } : {}),
+          ...(view === 'experiments'
+            ? { kind: 'experiment' }
+            : view === 'materials'
+              ? { kind: 'source,dataset,protocol,article,review,handoff' }
+              : view === 'runs'
+                ? { kind: 'run', ...filters }
+                : {}),
         }),
     );
     if (current()) {
@@ -405,6 +412,20 @@ IN.researchField = el => {
   }
   saveFormDraft(m);
 };
+IN.researchTags = el => {
+  const m = S.ui.modals.at(-1);
+  if (m?.type !== 'researchForm' || m.busy || m.command) return;
+  m.rawTags = el.value;
+  m.record.tags = [
+    ...new Set(
+      el.value
+        .split(',')
+        .map(tag => tag.trim().slice(0, 80))
+        .filter(Boolean),
+    ),
+  ].slice(0, 30);
+  saveFormDraft(m);
+};
 async function loadProtocolMetrics(m, explicit) {
   const protocolId = m.record.data.protocolId;
   const completing = m.nextState === 'completed';
@@ -705,8 +726,59 @@ A.researchView = el => {
   m.view = el.dataset.view;
   m.selected = null;
   m.offset = 0;
+  if (m.view === 'runs') void loadRunFilterExperiments(m);
   void loadResearch(m);
   render();
+};
+async function loadRunFilterExperiments(m) {
+  if (m.filterExperiments || m.filterExperimentsLoading) return;
+  m.filterExperimentsLoading = true;
+  try {
+    const result = await researchRequest(m.project, '?kind=experiment&limit=100');
+    m.filterExperiments = result.items;
+  } catch {
+    m.filterExperiments = null;
+  } finally {
+    m.filterExperimentsLoading = false;
+    if (active(m) && m.view === 'runs') render();
+  }
+}
+IN.researchRunFilter = el => {
+  const m = state();
+  (m.runFilterDraft ||= { ...m.runFilters })[el.dataset.filter] = el.value;
+};
+A.researchApplyRunFilters = () => {
+  const m = state();
+  const { updatedFrom, updatedTo } = m.runFilterDraft || {};
+  if (updatedFrom && updatedTo && updatedFrom > updatedTo) {
+    m.runFilterError = rw('Choose an end date on or after the start date.', 'Дата окончания должна быть не раньше начала.');
+    render();
+    return;
+  }
+  m.runFilterError = '';
+  m.runFilters = Object.fromEntries(Object.entries(m.runFilterDraft || {}).filter(([, value]) => value));
+  m.offset = 0;
+  void loadResearch(m);
+  render();
+};
+A.researchClearRunFilters = () => {
+  state().runFilterDraft = {};
+  A.researchApplyRunFilters();
+};
+A.researchExperimentRuns = () => {
+  const m = state();
+  const record = m.selected;
+  if (record?.kind !== 'experiment') return;
+  m.experimentFilterOption = { id: record.id, title: record.title };
+  m.view = 'runs';
+  m.runFilters = { experiment: record.id };
+  m.runFilterDraft = { ...m.runFilters };
+  m.query = m.appliedQuery = '';
+  m.offset = 0;
+  m.archived = !!record.archived;
+  m.rows = null;
+  go('project', researchLocation(m));
+  void loadRunFilterExperiments(m);
 };
 A.researchToggleArchive = () => {
   const m = state();
@@ -763,7 +835,7 @@ A.researchNew = el => {
     return;
   }
   const m = form(model, null, el.dataset.kind || 'experiment');
-  if (m.record.kind === 'run' && model.selected?.kind === 'experiment') m.record.data.experimentId = model.selected.id;
+  if (m.record.kind === 'run') m.record.data.experimentId = (model.selected?.kind === 'experiment' && model.selected.id) || model.runFilters?.experiment || '';
   render();
 };
 A.researchEdit = () => {
@@ -1317,7 +1389,7 @@ function experimentOverview(record, editing) {
   const { data } = record;
   const overview = state().runOverview;
   const definition = ['hypothesis', 'baseline', 'criterion'];
-  return `<section class="research-experiment-overview" aria-label="${rw('Experiment overview', 'Обзор эксперимента')}"><dl class="research-properties">${definition.map(key => `<div><dt>${rw(...RESEARCH_QUESTION_LABELS[key])}</dt><dd>${esc(data[key] || rw('To be defined', 'Нужно указать'))}</dd></div>`).join('')}</dl>${overview ? `<dl class="research-run-counts">${['planned', 'running', 'completed', 'failed', 'cancelled'].map(value => `<div><dt>${esc(researchState(value))}</dt><dd>${overview.counts[value] || 0}</dd></div>`).join('')}</dl>` : ''}<div class="research-actions">${overview?.nextId ? `<button class="btn btn-primary" data-a="researchOpen" data-id="${esc(overview.nextId)}">${rw('Open next run', 'Открыть следующий запуск')}</button>` : ''}${editing ? `<button class="btn ${overview?.nextId ? 'btn-secondary' : 'btn-primary'}" data-a="researchNew" data-kind="run">${rw('Plan run', 'Запланировать запуск')}</button>` : ''}</div></section>`;
+  return `<section class="research-experiment-overview" aria-label="${rw('Experiment overview', 'Обзор эксперимента')}"><dl class="research-properties">${definition.map(key => `<div><dt>${rw(...RESEARCH_QUESTION_LABELS[key])}</dt><dd>${esc(data[key] || rw('To be defined', 'Нужно указать'))}</dd></div>`).join('')}</dl>${overview ? `<dl class="research-run-counts">${['planned', 'running', 'completed', 'failed', 'cancelled'].map(value => `<div><dt>${esc(researchState(value))}</dt><dd>${overview.counts[value] || 0}</dd></div>`).join('')}</dl>` : ''}<div class="research-actions">${overview?.nextId ? `<button class="btn btn-primary" data-a="researchOpen" data-id="${esc(overview.nextId)}">${rw('Open next run', 'Открыть следующий запуск')}</button>` : ''}${editing ? `<button class="btn ${overview?.nextId ? 'btn-secondary' : 'btn-primary'}" data-a="researchNew" data-kind="run">${rw('Plan run', 'Запланировать запуск')}</button>` : ''}<button class="btn btn-ghost" data-a="researchExperimentRuns">${rw('All runs', 'Все запуски')}</button></div></section>`;
 }
 function details(record, canEdit) {
   const data = record.data;
@@ -1357,19 +1429,45 @@ function researchListContent(m) {
           `<button class="research-list-item" data-a="researchOpen" data-id="${esc(row.id)}"><span class="research-list-title">${esc(row.title)}</span><span class="hint">${esc(row.state ? researchState(row.state) : researchKind(row.kind))}</span><time class="hint" datetime="${esc(row.updatedAt)}">${esc(researchDate(row.updatedAt))}</time></button>`,
       )
       .join('');
-  if (m.appliedQuery)
+  if (m.appliedQuery || (m.view === 'runs' && Object.keys(m.runFilters || {}).length))
     return `<div class="research-empty"><h2>${rw('No matching records', 'Записи не найдены')}</h2><p>${rw('Try another search or clear it to see all records in this view.', 'Уточните запрос или очистите его, чтобы увидеть все записи в этом представлении.')}</p></div>`;
   if (m.archived) return `<div class="research-empty"><h2>${rw('Archive is empty', 'Архив пуст')}</h2></div>`;
   if (m.view === 'materials')
     return `<div class="research-empty"><h2>${rw('No materials yet', 'Материалов пока нет')}</h2><p>${rw('Add a source, dataset or protocol for the team.', 'Добавьте источник, набор данных или протокол для команды.')}</p></div>`;
+  if (m.view === 'runs')
+    return `<div class="research-empty"><h2>${rw('No runs yet', 'Запусков пока нет')}</h2><p>${rw('Plan a run and link it to an experiment.', 'Запланируйте запуск и свяжите его с экспериментом.')}</p></div>`;
   return `<div class="research-empty"><h2>${rw('Start with a question', 'Начните с вопроса')}</h2><p>${rw('Create an experiment or capture an observation. Runs and evidence will stay linked to it.', 'Создайте эксперимент или запишите наблюдение. Запуски и доказательства останутся связаны с ним.')}</p>${m.catalog?.canEdit ? `<div class="research-actions"><button class="btn btn-primary" data-a="researchNew" data-kind="observation">${rw('Record an observation', 'Записать наблюдение')}</button><button class="btn btn-secondary" data-a="researchNew" data-kind="experiment">${rw('Create an experiment', 'Создать эксперимент')}</button></div>` : ''}</div>`;
 }
 
 function researchCreateActions(view) {
+  if (view === 'runs')
+    return `<button class="btn btn-primary research-add" data-a="researchNew" data-kind="run">${ic('plus', 16)}${rw('Plan run', 'Запланировать запуск')}</button>`;
   if (view === 'materials')
     return `<details class="ui-menu" ${disclosureAttributes('research:material-types')}><summary class="btn btn-primary">${ic('plus', 16)}${rw('Add material', 'Добавить материал')}</summary><div class="ui-menu-content">${materialKinds.map(kind => `<button class="btn btn-ghost" data-a="researchNew" data-kind="${kind}">${esc(researchKind(kind))}</button>`).join('')}</div></details>`;
   const experiment = view === 'experiments';
   return `<button class="btn btn-primary research-add" data-a="researchNew" data-kind="${experiment ? 'experiment' : 'observation'}">${ic('plus', 16)}${experiment ? rw('Experiment', 'Эксперимент') : rw('Entry', 'Запись')}</button>`;
+}
+function researchRunFilters(m) {
+  if (m.view !== 'runs') return '';
+  const filters = m.runFilterDraft || m.runFilters || {};
+  const count = Object.keys(m.runFilters || {}).length;
+  const recent = m.filterExperiments || [];
+  const experiments = m.experimentFilterOption && !recent.some(row => row.id === m.experimentFilterOption.id) ? [m.experimentFilterOption, ...recent] : recent;
+  const options = (key, label, all, rows) =>
+    `<label class="field">${label}<select class="select" data-in="researchRunFilter" data-filter="${key}" ${key === 'experiment' ? 'data-searchable data-wrap-options' : ''}><option value="">${all}</option>${rows.map(([id, title]) => `<option value="${esc(id)}" ${id === filters[key] ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select></label>`;
+  const date = (key, label) =>
+    `<label class="field">${label}<input class="input" type="date" data-in="researchRunFilter" data-filter="${key}" value="${esc(filters[key] || '')}"></label>`;
+  return `<details class="research-filter-panel" ${disclosureAttributes('research:run-filters')}><summary>${rw('Run filters', 'Фильтры запусков')}${count ? ' · ' + count : ''}</summary><form data-submit="researchApplyRunFilters" class="research-run-filters">${options(
+    'experiment',
+    rw('Experiment', 'Эксперимент'),
+    rw('All experiments', 'Все эксперименты'),
+    experiments.map(row => [row.id, row.title]),
+  )}${options(
+    'runState',
+    rw('Status', 'Статус'),
+    rw('All statuses', 'Все статусы'),
+    RESEARCH_STATES.map(value => [value, researchState(value)]),
+  )}${date('updatedFrom', rw('Updated from', 'Обновлён с'))}${date('updatedTo', rw('Updated to', 'Обновлён по'))}${m.runFilterError ? `<p class="research-validation-summary" role="alert">${esc(m.runFilterError)}</p>` : ''}<div class="research-filter-actions"><button type="submit" class="btn btn-secondary">${rw('Apply filters', 'Применить фильтры')}</button><button type="button" class="btn btn-ghost" data-a="researchClearRunFilters">${rw('Reset', 'Сбросить')}</button></div></form></details>`;
 }
 
 function researchDrafts(model) {
@@ -1412,6 +1510,7 @@ export function researchHtml() {
   }
   return `<section class="research-page" translate="no">${recovery}${researchDrafts(m)}<div class="research-catalog-tools"><header class="research-toolbar"><div class="seg" role="group" aria-label="${rw('Research views', 'Представления исследований')}">${[
     ['experiments', rw('Experiments', 'Эксперименты')],
+    ['runs', rw('Runs', 'Запуски')],
     ['journal', rw('Journal', 'Журнал')],
     ['materials', rw('Materials', 'Материалы')],
   ]
@@ -1420,5 +1519,5 @@ export function researchHtml() {
     )
     .join(
       '',
-    )}</div>${m.catalog.canEdit && !m.archived ? researchCreateActions(m.view) : ''}</header><form class="research-search" data-submit="researchSearch" role="search"><label class="sr" for="research-query">${rw('Search research', 'Поиск исследований')}</label><input id="research-query" class="input" type="search" data-in="researchQuery" value="${esc(m.query)}" placeholder="${rw('Search', 'Поиск')}" maxlength="200"><button type="submit" class="ibtn research-submit" aria-label="${rw('Search', 'Найти')}">${ic('search', 16)}</button><details class="ui-menu research-list-menu"><summary class="ibtn" aria-label="${rw('List options', 'Параметры списка')}">${ic('ellipsis', 16)}</summary><div><button class="btn btn-ghost" data-a="researchToggleArchive" aria-pressed="${!!m.archived}">${ic('archive', 16)}${rw('Archive', 'Архив')}</button></div></details></form></div><div class="research-scope">${m.archived ? `<p class="hint">${rw('Showing archived records', 'Показаны записи из архива')}</p>` : ''}${m.appliedQuery ? `<button class="btn btn-ghost" data-a="researchClearSearch">${ic('x', 14)}${rw('Clear search', 'Очистить поиск')}</button>` : ''}</div>${error}${m.loading ? `<p role="status">${rw('Updating…', 'Обновляем…')}</p>` : ''}<div class="research-list" id="research-results" tabindex="-1" role="region" aria-label="${rw('Research records', 'Записи исследований')}" aria-busy="${m.loading}">${researchListContent(m)}</div>${!m.loading && !m.error && m.catalog.total ? `<footer class="research-pagination"><span class="hint" role="status">${rw('Records', 'Записей')} ${m.offset + 1}–${m.offset + m.rows.length} / ${m.catalog.total}</span>${m.catalog.total > 50 ? `<button class="btn btn-ghost" data-a="researchPage" data-step="-1" ${m.offset ? '' : 'disabled'}>${rw('Previous', 'Назад')}</button><button class="btn btn-ghost" data-a="researchPage" data-step="1" ${m.offset + 50 < m.catalog.total ? '' : 'disabled'}>${rw('Next', 'Далее')}</button>` : ''}</footer>` : ''}</section>`;
+    )}</div>${m.catalog.canEdit && !m.archived ? researchCreateActions(m.view) : ''}</header><form class="research-search" data-submit="researchSearch" role="search"><label class="sr" for="research-query">${rw('Search research', 'Поиск исследований')}</label><input id="research-query" class="input" type="search" data-in="researchQuery" value="${esc(m.query)}" placeholder="${rw('Title, tags or description', 'Название, теги или описание')}" maxlength="200"><button type="submit" class="ibtn research-submit" aria-label="${rw('Search', 'Найти')}">${ic('search', 16)}</button><details class="ui-menu research-list-menu"><summary class="ibtn" aria-label="${rw('List options', 'Параметры списка')}">${ic('ellipsis', 16)}</summary><div><button class="btn btn-ghost" data-a="researchToggleArchive" aria-pressed="${!!m.archived}">${ic('archive', 16)}${rw('Archive', 'Архив')}</button></div></details></form></div>${researchRunFilters(m)}<div class="research-scope">${m.archived ? `<p class="hint">${rw('Showing archived records', 'Показаны записи из архива')}</p>` : ''}${m.appliedQuery ? `<button class="btn btn-ghost" data-a="researchClearSearch">${ic('x', 14)}${rw('Clear search', 'Очистить поиск')}</button>` : ''}${m.catalog.partialSearch ? `<p class="hint">${rw('Earlier entries may match by title only.', 'Старые записи могут находиться только по названию.')}</p>` : ''}</div>${error}${m.loading ? `<p role="status">${rw('Updating…', 'Обновляем…')}</p>` : ''}<div class="research-list" id="research-results" tabindex="-1" role="region" aria-label="${rw('Research records', 'Записи исследований')}" aria-busy="${m.loading}">${researchListContent(m)}</div>${!m.loading && !m.error && m.catalog.total ? `<footer class="research-pagination"><span class="hint" role="status">${rw('Records', 'Записей')} ${m.offset + 1}–${m.offset + m.rows.length} / ${m.catalog.total}</span>${m.catalog.total > 50 ? `<button class="btn btn-ghost" data-a="researchPage" data-step="-1" ${m.offset ? '' : 'disabled'}>${rw('Previous', 'Назад')}</button><button class="btn btn-ghost" data-a="researchPage" data-step="1" ${m.offset + 50 < m.catalog.total ? '' : 'disabled'}>${rw('Next', 'Далее')}</button>` : ''}</footer>` : ''}</section>`;
 }

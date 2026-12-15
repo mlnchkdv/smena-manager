@@ -385,6 +385,30 @@
 .research-scope:empty {
   display: none;
 }
+.research-filter-panel {
+  margin-block: 12px;
+}
+.research-filter-panel > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.research-run-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+.research-run-filters .field,
+.research-run-filters .input {
+  min-width: 0;
+  width: 100%;
+}
+.research-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
 .research-page:has(.research-catalog-tools) {
   width: 100%;
   max-width: 1180px;
@@ -401,6 +425,7 @@
   }
   .research-catalog-tools .research-toolbar > .seg {
     grid-column: 1/-1;
+    flex-wrap: wrap;
   }
   .research-catalog-tools .research-toolbar > :is(.ui-menu, .research-add) {
     grid-row: 2;

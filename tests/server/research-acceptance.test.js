@@ -3,6 +3,31 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { researchFixture } from '../fixtures/research.js';
 
+test('research list combines search terms, run status, experiment and update dates', async () => {
+  const f = researchFixture();
+  await f.enable();
+  const { record: experiment } = await f.create('experiment');
+  const id = randomUUID();
+  await f.command({
+    action: 'create',
+    id,
+    record: { kind: 'run', title: 'Geometry', body: 'Проверили объём сцены', tags: ['comparison'], data: { experimentId: experiment.id } },
+  });
+  const result = await f.store.read('3dgs', f.editor, [], {
+    kind: 'run',
+    experimentId: experiment.id,
+    runState: 'planned',
+    query: 'объем Comparison',
+    updatedFrom: '2000-01-01',
+    updatedTo: '2100-01-01',
+  });
+  assert.deepEqual(
+    result.items.map(item => item.id),
+    [id],
+  );
+  assert.equal((await f.store.read('3dgs', f.editor, [], { kind: 'run', runState: 'completed', query: 'comparison' })).total, 0);
+});
+
 test('started runs retain their input revisions when the original records are archived', async () => {
   const f = researchFixture();
   await f.enable();

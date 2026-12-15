@@ -20,6 +20,17 @@ import {
 
 const hash = text => createHash('sha256').update(text).digest('hex');
 const fields = ['revision', 'members', 'projects', '_researchProjects'];
+const normalizeResearchSearch = value => value.normalize('NFKC').toLowerCase().replaceAll('ё', 'е');
+function researchSearchPreview(value, budget) {
+  let result = '';
+  for (const char of normalizeResearchSearch(value.replace(/\s+/gu, ' ').trim())) {
+    budget -= Buffer.byteLength(char);
+    if (budget < 0) break;
+    result += char;
+  }
+  return result;
+}
+const researchSearchText = record => researchSearchPreview((record.tags || []).join(' '), 96) + ' ' + researchSearchPreview(record.body || '', 192);
 export function researchContext(data, projectId, profile, profiles = [], write = false) {
   const actor = knowledgeActor(data, profile, profiles, { write }),
     project = data.projects.find(item => item.id === projectId);
@@ -75,10 +86,16 @@ export function createResearchStore({
       reviewStatus: record.review?.status || 'draft',
       revision: record.revision,
       updatedAt: record.updatedAt,
+      searchText: researchSearchText(record),
       ref,
     };
   }
-  async function read(projectId, profile, profiles = [], { id, query = '', kind, experimentId, archived = false, offset = 0, limit = 50 } = {}) {
+  async function read(
+    projectId,
+    profile,
+    profiles = [],
+    { id, query = '', kind, experimentId, runState, updatedFrom, updatedTo, archived = false, offset = 0, limit = 50 } = {},
+  ) {
     const db = await load(),
       context = researchContext(db, projectId, profile, profiles),
       book = await index(db, projectId);
@@ -90,15 +107,30 @@ export function createResearchStore({
       if (record.id !== row.id || record.kind !== row.kind) throw researchError('RESEARCH_INTEGRITY', 503);
     }
     researchContext(await load(), projectId, profile, profiles);
-    const filtered = book.records
+    const candidates = book.records
       .filter(
         row =>
           !!row.archived === !!archived &&
           (!experimentId || row.experimentId === experimentId) &&
-          (!kind || kind.split(',').includes(row.kind)) &&
-          (!query || row.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
+          (!runState || row.state === runState) &&
+          (!updatedFrom || row.updatedAt.slice(0, 10) >= updatedFrom) &&
+          (!updatedTo || row.updatedAt.slice(0, 10) <= updatedTo) &&
+          (!kind || kind.split(',').includes(row.kind)),
       )
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+    const terms = normalizeResearchSearch(query.trim()).split(/\s+/u).filter(Boolean);
+    const legacy = terms.length ? candidates.filter(row => row.searchText == null).slice(0, 24) : [];
+    const previews = new Map();
+    for (let i = 0; i < legacy.length; i += 6) {
+      await Promise.all(legacy.slice(i, i + 6).map(async row => previews.set(row.id, researchSearchText(await readObject(row.ref, projectId)))));
+    }
+    if (legacy.length) researchContext(await load(), projectId, profile, profiles);
+    const filtered = terms.length
+      ? candidates.filter(row => {
+          const text = normalizeResearchSearch(row.title) + ' ' + (row.searchText ?? previews.get(row.id) ?? '');
+          return terms.every(term => text.includes(term));
+        })
+      : candidates;
     const experimentRuns =
       record?.kind === 'experiment'
         ? book.records
@@ -129,9 +161,11 @@ export function createResearchStore({
         record.createdBy !== context.actor.id &&
         record.updatedBy !== context.actor.id,
       total: filtered.length,
+      partialSearch: terms.length > 0 && candidates.some(row => row.searchText == null && !previews.has(row.id)),
       items: filtered.slice(offset, offset + Math.min(100, limit)).map(row => {
         const item = { ...row };
         delete item.ref;
+        delete item.searchText;
         return item;
       }),
       ...(record ? { record } : {}),
