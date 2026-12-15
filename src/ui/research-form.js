@@ -16,6 +16,8 @@ export function researchFormFields(m) {
   const { record } = m,
     data = record.data,
     kind = record.kind;
+  if (m.nextState === 'completed')
+    return `<p class="research-completion-title" translate="no">${esc(record.title)}</p>${researchMetricsForm(m)}${researchEvidenceForm(m)}<div class="research-form-section">${field('conclusion', rw('Conclusion and limitations', 'Вывод и ограничения'), data.conclusion)}${field('decision', rw('Decision and next step', 'Решение и следующий шаг'), data.decision)}</div>`;
   const references = (k, key, label) =>
     select(key, label, data[key], [
       ...(data[key] && !(m.references || []).some(row => row.id === data[key])

@@ -93,6 +93,13 @@ researchRouter.get(
   }),
 );
 researchRouter.get(
+  '/projects/:project/records/:id/launch-inputs/:kind',
+  route(async (request, response) => {
+    const [project, user, profiles] = args(request);
+    response.json(await researchStore.launchInput(project, request.params.id, request.params.kind, user, profiles));
+  }),
+);
+researchRouter.get(
   '/projects/:project/records/:id/history',
   route(async (request, response) => {
     if (request.query.cursor != null && !/^[a-f0-9]{64}$/u.test(request.query.cursor)) throw researchError();

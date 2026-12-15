@@ -307,6 +307,16 @@ export function createResearchStore({
     }
     return { items };
   }
+  async function launchInput(projectId, id, kind, profile, profiles = []) {
+    if (!['experiment', 'dataset', 'protocol'].includes(kind)) throw researchError();
+    const { record: run } = await read(projectId, profile, profiles, { id });
+    const version = run.kind === 'run' && run.plan?.[kind];
+    if (!version) throw researchError('RESEARCH_NOT_FOUND', 404);
+    const record = await readObject(version.ref, projectId);
+    if (record.id !== version.id || record.kind !== kind || record.revision !== version.revision) throw researchError('RESEARCH_INTEGRITY', 503);
+    researchContext(await load(), projectId, profile, profiles);
+    return { record };
+  }
   async function search(profile, profiles, { query, offset, limit }) {
     const db = await load();
     const actor = knowledgeActor(db, profile, profiles);
@@ -394,6 +404,6 @@ export function createResearchStore({
     }
     return { operationId, completed, pending: [] };
   }
-  return { read, command, history, operation, projects, search, exportRecord, importBatch };
+  return { read, command, history, operation, projects, search, exportRecord, importBatch, launchInput };
 }
 export const researchStore = createResearchStore();

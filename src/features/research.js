@@ -26,6 +26,7 @@ import { researchComparisonHtml } from '../ui/research-comparison.js';
 import { researchMetricsHtml } from '../ui/research-metrics.js';
 import { RESEARCH_QUESTION_LABELS, researchReportMarkdown } from '../shared/research-report.js';
 import { disclosureAttributes } from '../ui/disclosure.js';
+import { enqueueFiles } from '../core/file-upload-queue.js';
 
 const state = () => {
   const key = [getActiveWorkspace(), getSessionGeneration(), S.ui.params.id].join(':');
@@ -280,19 +281,20 @@ A.researchApplyMerge = () => {
   render();
 };
 
-function form(model, record, kind = 'experiment', draft = null) {
+function form(model, record, kind = 'experiment', draft = null, nextState = null) {
   const generation = getSessionGeneration();
   const m = {
     type: 'researchForm',
     project: model.project,
     generation,
     record: structuredClone(record || seedTemplate(kind, model)),
+    nextState,
     original: !!record,
     draftId: draft?.id || crypto.randomUUID(),
     draftScope: [getActiveWorkspace(), model.catalog?.actorId, model.project],
     reviewers: model.catalog?.reviewers || [],
     render: (m, H) =>
-      `${H(m.original ? rw('Edit research record', 'Изменить запись исследования') : rw('New research record', 'Новая запись исследования'))}<div class="modal-b research-form" translate="no">${formDraftStatus(m)}${formClosePrompt(m)}<fieldset ${m.busy || m.stale || m.command || m.closing ? 'disabled' : ''}>${researchFormFields(m)}</fieldset>${m.templatePending ? `<div class="research-error" role="alert"><p>${rw('Replace the draft body and properties with this template? The title is kept.', 'Заменить описание и свойства черновика выбранным шаблоном? Название сохранится.')}</p><button class="btn btn-secondary" data-a="researchApplyTemplate">${rw('Replace draft', 'Заменить черновик')}</button><button class="btn btn-ghost" data-a="researchCancelTemplate">${rw('Keep draft', 'Оставить черновик')}</button></div>` : ''}${conflictPanel(m)}${draftCleanupPanel(m)}</div><div class="modal-f research-form-footer" translate="no">${m.error && !m.saveRecovery ? `<p class="research-validation-summary" role="alert" tabindex="-1">${esc(m.error)}</p>` : ''}${m.saveRecovery ? `<div class="research-save-recovery"><p role="alert">${esc(m.error)}</p><div class="research-actions"><button class="btn btn-secondary" data-a="researchCopyDraft">${rw('Copy draft', 'Скопировать черновик')}</button><button class="btn btn-secondary" data-a="researchReviewLocalDrafts">${rw('Manage drafts on this device', 'Управлять черновиками на устройстве')}</button></div></div>` : ''}<button class="btn btn-secondary" data-a="closeModal" ${m.busy ? 'disabled' : ''}>${rw('Cancel', 'Отмена')}</button><button class="btn btn-primary" data-a="researchSave" ${m.busy || m.stale ? 'disabled' : ''}>${m.busy ? rw('Saving…', 'Сохраняем…') : m.saveRecovery ? rw('Retry saving', 'Повторить сохранение') : rw('Save record', 'Сохранить запись')}</button></div>`,
+      `${H(m.nextState === 'completed' ? rw('Complete run', 'Завершить запуск') : m.original ? rw('Edit research record', 'Изменить запись исследования') : rw('New research record', 'Новая запись исследования'))}<div class="modal-b research-form" translate="no">${formDraftStatus(m)}${formClosePrompt(m)}<fieldset ${m.busy || m.stale || m.command || m.closing ? 'disabled' : ''}>${researchFormFields(m)}</fieldset>${m.templatePending ? `<div class="research-error" role="alert"><p>${rw('Replace the draft body and properties with this template? The title is kept.', 'Заменить описание и свойства черновика выбранным шаблоном? Название сохранится.')}</p><button class="btn btn-secondary" data-a="researchApplyTemplate">${rw('Replace draft', 'Заменить черновик')}</button><button class="btn btn-ghost" data-a="researchCancelTemplate">${rw('Keep draft', 'Оставить черновик')}</button></div>` : ''}${conflictPanel(m)}${draftCleanupPanel(m)}</div><div class="modal-f research-form-footer" translate="no">${m.error && !m.saveRecovery ? `<p class="research-validation-summary" role="alert" tabindex="-1">${esc(m.error)}</p>` : ''}${m.saveRecovery ? `<div class="research-save-recovery"><p role="alert">${esc(m.error)}</p><div class="research-actions"><button class="btn btn-secondary" data-a="researchCopyDraft">${rw('Copy draft', 'Скопировать черновик')}</button><button class="btn btn-secondary" data-a="researchReviewLocalDrafts">${rw('Manage drafts on this device', 'Управлять черновиками на устройстве')}</button></div></div>` : ''}<button class="btn btn-secondary" data-a="closeModal" ${m.busy ? 'disabled' : ''}>${rw('Cancel', 'Отмена')}</button><button class="btn btn-primary" data-a="researchSave" ${m.busy || m.stale || m.evidenceUploading ? 'disabled' : ''}>${m.busy ? rw('Saving…', 'Сохраняем…') : m.saveRecovery ? rw('Retry saving', 'Повторить сохранение') : m.nextState === 'completed' ? rw('Complete run', 'Завершить запуск') : rw('Save record', 'Сохранить запись')}</button></div>`,
   };
   resetRaw(m);
   m.metricSeed = m.original ? '' : JSON.stringify(m.record.data.metrics || []);
@@ -311,7 +313,9 @@ function form(model, record, kind = 'experiment', draft = null) {
   };
   m.onClose = () => m.referenceController?.abort();
   openModal(m);
-  if (['run', 'article', 'handoff'].includes(m.record.kind)) void loadReferences(m);
+  if (m.nextState === 'completed') {
+    if (!m.record.data.metrics?.length) void loadProtocolMetrics(m, true);
+  } else if (['run', 'article', 'handoff'].includes(m.record.kind)) void loadReferences(m);
   return m;
 }
 A.researchCloseDraft = el => {
@@ -403,19 +407,26 @@ IN.researchField = el => {
 };
 async function loadProtocolMetrics(m, explicit) {
   const protocolId = m.record.data.protocolId;
-  if (!protocolId || m.record.data.protocolVersion || m.busy || m.command) return;
+  const completing = m.nextState === 'completed';
+  const frozen = completing && m.record.plan?.protocol;
+  if (!protocolId || (!completing && m.record.data.protocolVersion) || m.busy || m.command) return;
   const request = { protocolId };
   m.protocolMetricRequest = request;
   const open = () => S.ui.modals.includes(m) && m.generation === getSessionGeneration() && m.protocolMetricRequest === request;
   const current = () => open() && !m.busy && !m.command && m.record.kind === 'run' && m.record.data.protocolId === protocolId;
   render();
   try {
-    const { record } = await researchRequest(m.project, '/records/' + encodeURIComponent(protocolId));
-    if (!current() || record.kind !== 'protocol') return;
     const reason = rw('Not measured yet', 'Ещё не измерено');
-    const fromProtocol = protocolResearchMetrics(record.data.config, reason);
+    let fromProtocol = [];
+    if (frozen || !completing) {
+      const path = frozen ? '/records/' + encodeURIComponent(m.record.id) + '/launch-inputs/protocol' : '/records/' + encodeURIComponent(protocolId);
+      const { record } = await researchRequest(m.project, path);
+      if (!current() || record.kind !== 'protocol') return;
+      fromProtocol = protocolResearchMetrics(record.data.config, reason);
+    }
+    if (!current()) return;
     const currentMetrics = m.record.data.metrics || [];
-    if (m.metricSeed === JSON.stringify(currentMetrics)) {
+    if (!currentMetrics.length || (!completing && m.metricSeed === JSON.stringify(currentMetrics))) {
       m.record.data.metrics = fromProtocol.length ? fromProtocol : researchMetricDefaults(m.record.data.profile, reason);
       m.metricSeed = JSON.stringify(m.record.data.metrics);
     } else if (explicit && fromProtocol.length) {
@@ -441,7 +452,8 @@ async function loadProtocolMetrics(m, explicit) {
 }
 A.researchProtocolMetrics = () => {
   const m = S.ui.modals.at(-1);
-  if (m?.type === 'researchForm' && m.record.kind === 'run' && m.record.data.state === 'planned') void loadProtocolMetrics(m, true);
+  if (m?.type === 'researchForm' && m.record.kind === 'run' && (m.nextState === 'completed' || m.record.data.state === 'planned'))
+    void loadProtocolMetrics(m, true);
 };
 IN.researchRaw = el => {
   const m = S.ui.modals.at(-1);
@@ -592,6 +604,28 @@ A.researchAttachFile = el => {
   else m.record.data.artifacts.push({ fileId: el.dataset.id, role: 'evidence' });
   saveFormDraft(m);
   render();
+};
+IN.researchUploadEvidence = async el => {
+  const m = S.ui.modals.at(-1);
+  const files = Array.from(el.files || []);
+  el.value = '';
+  if (m?.type !== 'researchForm' || m.busy || m.command || m.evidenceUploading || !files.length) return;
+  m.evidenceUploading = true;
+  try {
+    const uploaded = await enqueueFiles(files, { project: m.project, onReviewAccepted: render }, el);
+    if (!S.ui.modals.includes(m) || m.generation !== getSessionGeneration()) return;
+    const evidence = (m.record.data.artifacts ||= []);
+    for (const file of uploaded) {
+      if (evidence.length === RESEARCH_LIMITS.artifacts) break;
+      if (!evidence.some(row => row.fileId === file.id)) evidence.push({ fileId: file.id, name: file.name, role: 'evidence' });
+    }
+    if (uploaded.length) saveFormDraft(m);
+  } catch (error) {
+    if (S.ui.modals.includes(m) && m.generation === getSessionGeneration()) m.error = researchFailure(error);
+  } finally {
+    m.evidenceUploading = false;
+    if (S.ui.modals.includes(m) && m.generation === getSessionGeneration()) render();
+  }
 };
 IN.researchTemplate = el => {
   const m = S.ui.modals.at(-1);
@@ -796,7 +830,7 @@ function researchStartErrors(data) {
 }
 A.researchSave = async () => {
   const m = S.ui.modals.at(-1);
-  if (m?.type !== 'researchForm' || m.busy || m.stale || m.closing || m.generation !== getSessionGeneration()) return;
+  if (m?.type !== 'researchForm' || m.busy || m.stale || m.closing || m.evidenceUploading || m.generation !== getSessionGeneration()) return;
   const model = state(),
     workspace = getActiveWorkspace(),
     actorId = model.catalog?.actorId;
@@ -1148,8 +1182,7 @@ A.researchRestoreVersion = el => {
 A.researchTransition = el => {
   const model = state();
   if (!model.selected) return;
-  const m = form(model, model.selected);
-  m.nextState = el.dataset.state;
+  const m = form(model, model.selected, 'run', null, el.dataset.state);
   saveFormDraft(m);
   render();
 };

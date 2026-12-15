@@ -10,14 +10,16 @@ export function researchMetricsHtml(record) {
 
 export function researchMetricsForm(m) {
   const metrics = m.record.data.metrics || [];
+  const completing = m.nextState === 'completed';
   const field = (i, key, label, value, type = 'text') =>
     `<label class="field">${label}<input class="input" data-in="researchMetric" data-index="${i}" data-field="${key}" type="${type}" value="${esc(value ?? '')}" ${type === 'number' ? 'step="any"' : ''} maxlength="180"></label>`;
   const select = (i, key, label, value, options) =>
     `<label class="field">${label}<select class="select" data-in="researchMetric" data-index="${i}" data-field="${key}">${options.map(([id, text]) => `<option value="${esc(id)}" ${value === id ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
-  return `<details ${researchDisclosure(m, 'metrics')}><summary>${rw('Measurements', 'Измерения')} · ${metrics.length}</summary><p class="hint">${rw('Keep absent values missing and explain why. Team measurements require a protocol and attached evidence.', 'Сохраняйте отсутствующие значения как «не измерено» и указывайте причину. Измерениям команды нужны протокол и прикреплённое доказательство.')}</p><div class="research-form-section">${metrics
+  const heading = `${rw('Measurements', 'Измерения')} · ${metrics.length}`;
+  return `${completing ? `<section class="research-completion-metrics"><h3>${heading}</h3>` : `<details ${researchDisclosure(m, 'metrics')}><summary>${heading}</summary>`}<p class="hint">${rw('Enter the result or explain why it is missing. Attach the source file for team measurements.', 'Введите результат или объясните, почему его нет. Для измерений команды прикрепите файл-основание.')}</p>${completing ? `<button class="btn btn-ghost" data-a="researchProtocolMetrics" ${m.protocolMetricRequest ? 'disabled' : ''}>${m.protocolMetricRequest ? rw('Loading metrics…', 'Загружаем метрики…') : rw('Add metrics from launch protocol', 'Добавить метрики из протокола запуска')}</button>${m.protocolMetricMessage ? `<p class="hint" role="status">${esc(m.protocolMetricMessage)}</p>` : ''}` : ''}<div class="research-form-section">${metrics
     .map(
       (metric, i) =>
-        `<details ${researchDisclosure(m, 'metric:' + i)}><summary>${esc(metric.key)} · ${metric.status === 'measured' ? esc(String(metric.value) + ' ' + metric.unit) : rw('Not measured', 'Не измерено')}</summary><div class="research-form-section">${field(i, 'key', rw('Metric', 'Метрика'), metric.key)}${field(i, 'unit', rw('Unit', 'Единица'), metric.unit)}${select(
+        `<details ${researchDisclosure(m, 'metric:' + i)} ${completing && i === 0 ? 'open' : ''}><summary>${esc(metric.key)} · ${metric.status === 'measured' && metric.value != null ? esc(String(metric.value) + ' ' + metric.unit) : metric.status === 'not_applicable' ? rw('Not applicable', 'Не применимо') : rw('Not measured', 'Не измерено')}</summary><div class="research-form-section">${field(i, 'key', rw('Metric', 'Метрика'), metric.key)}${field(i, 'unit', rw('Unit', 'Единица'), metric.unit)}${select(
           i,
           'status',
           rw('Measurement status', 'Статус измерения'),
@@ -47,5 +49,7 @@ export function researchMetricsForm(m) {
             : field(i, 'reason', rw('Why is the value missing?', 'Почему значения нет?'), metric.reason)
         }<button class="btn btn-ghost" data-a="researchRemoveMetric" data-index="${i}">${rw('Remove metric', 'Убрать метрику')}</button></div></details>`,
     )
-    .join('')}<button class="btn btn-secondary" data-a="researchAddMetric">${rw('Add metric', 'Добавить метрику')}</button></div></details>`;
+    .join(
+      '',
+    )}<button class="btn btn-secondary" data-a="researchAddMetric">${rw('Add metric', 'Добавить метрику')}</button></div>${completing ? '</section>' : '</details>'}`;
 }

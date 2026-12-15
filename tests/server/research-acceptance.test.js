@@ -31,6 +31,11 @@ test('started runs retain their input revisions when the original records are ar
   const cancelled = await f.update(cancelling.record, { state: 'cancelled', reason: 'Synthetic cancellation' });
   assert.deepEqual(failed.record.plan, running.record.plan);
   assert.deepEqual(cancelled.record.plan, cancelling.record.plan);
+  const frozen = await f.store.launchInput('3dgs', running.record.id, 'protocol', f.editor);
+  assert.equal(frozen.record.id, protocol.id);
+  assert.equal(frozen.record.revision, protocol.revision);
+  await assert.rejects(f.store.launchInput('3dgs', planned.id, 'protocol', f.editor), { code: 'RESEARCH_NOT_FOUND' });
+  await assert.rejects(f.store.launchInput('3dgs', running.record.id, 'protocol', { id: 'outsider' }));
   await assert.rejects(f.update(planned, { state: 'running' }), { code: 'RESEARCH_REFERENCE_UNAVAILABLE' });
   await assert.rejects(f.create('run', { ...plan, datasetVersion: running.record.plan.dataset }), { code: 'RESEARCH_REFERENCE_UNAVAILABLE' });
 });

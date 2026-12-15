@@ -164,6 +164,20 @@
 .research-form [aria-invalid='true'] {
   border-color: var(--red);
 }
+.research-completion-title {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.research-completion-metrics h3,
+.research-completion-evidence h3 {
+  margin: 0 0 8px;
+}
+.research-completion-metrics > .btn,
+.research-completion-evidence input[type='file'] {
+  max-width: 100%;
+  white-space: normal;
+}
 .research-form-section {
   display: grid;
   gap: 12px;
