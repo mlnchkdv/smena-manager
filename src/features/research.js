@@ -511,9 +511,11 @@ A.researchCompare = () => {
     type: 'researchCompare',
     project: model.project,
     experiment: source.kind === 'experiment' ? source.id : source.data.experimentId,
-    baseline: source.kind === 'run' ? source.id : '',
+    baseline: source.kind === 'run' && source.data.state === 'completed' ? source : null,
     ids: [],
     rows: null,
+    loaded: 0,
+    total: 0,
     records: new Map(),
     requests: new Set(),
     generation: getSessionGeneration(),
@@ -523,6 +525,7 @@ A.researchCompare = () => {
   void loadComparisonRuns(m);
 };
 async function loadComparisonRuns(m) {
+  if (m.loadingRows) return;
   m.loadingRows = true;
   m.error = '';
   render();
@@ -531,9 +534,17 @@ async function loadComparisonRuns(m) {
       m.rows = [];
       return;
     }
-    const result = await researchRequest(m.project, '?kind=run&limit=100&experiment=' + encodeURIComponent(m.experiment));
-    m.rows = result.items;
-    if (m.baseline && m.rows.some(row => row.id === m.baseline)) m.ids = [m.baseline];
+    const result = await researchRequest(m.project, '?' + new URLSearchParams({ kind: 'run', limit: '100', experiment: m.experiment, offset: m.loaded }));
+    const rows = new Map((m.rows || []).map(row => [row.id, row]));
+    if (!m.rows && m.baseline) {
+      const { id, title, data } = m.baseline;
+      rows.set(id, { id, title, state: data.state });
+      m.ids = [id];
+    }
+    for (const row of result.items) rows.set(row.id, row);
+    m.rows = [...rows.values()];
+    m.loaded += result.items.length;
+    m.total = result.total;
   } catch (error) {
     m.error = researchFailure(error);
   } finally {
@@ -559,7 +570,7 @@ function loadComparisonRecords(m) {
 }
 A.researchPickCompare = el => {
   const m = S.ui.modals.at(-1);
-  if (m?.type !== 'researchCompare' || !m.rows?.some(row => row.id === el.dataset.id)) return;
+  if (m?.type !== 'researchCompare' || !m.rows?.some(row => row.id === el.dataset.id && row.state === 'completed')) return;
   if (m.ids.includes(el.dataset.id)) m.ids = m.ids.filter(id => id !== el.dataset.id);
   else if (m.ids.length < 4) m.ids.push(el.dataset.id);
   else return;
@@ -567,10 +578,21 @@ A.researchPickCompare = el => {
   loadComparisonRecords(m);
   render();
 };
+A.researchSetCompareBaseline = el => {
+  const m = S.ui.modals.at(-1);
+  if (m?.type !== 'researchCompare' || !m.ids.includes(el.dataset.id)) return;
+  m.ids = [el.dataset.id, ...m.ids.filter(id => id !== el.dataset.id)];
+  loadComparisonRecords(m);
+  render();
+};
+A.researchMoreCompare = () => {
+  const m = S.ui.modals.at(-1);
+  if (m?.type === 'researchCompare' && m.loaded < m.total) void loadComparisonRuns(m);
+};
 A.researchRetryCompare = () => {
   const m = S.ui.modals.at(-1);
   if (m?.type !== 'researchCompare') return;
-  if (!m.rows && !m.loadingRows) return loadComparisonRuns(m);
+  if ((!m.rows || m.loaded < m.total) && !m.loadingRows) return loadComparisonRuns(m);
   m.error = '';
   loadComparisonRecords(m);
   render();

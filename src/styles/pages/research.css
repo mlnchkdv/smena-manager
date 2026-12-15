@@ -226,13 +226,29 @@
   display: grid;
   gap: 8px;
 }
-.research-compare-option {
+.research-compare-row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.btn.research-compare-option {
+  height: auto;
   min-height: 44px;
+  padding-block: 8px;
   justify-content: flex-start;
   flex-wrap: wrap;
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.research-compare-title,
+.research-comparison-result {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.research-compare-baseline {
+  justify-self: start;
+  min-height: 44px;
 }
 .research-compare-option[aria-pressed='true'] {
   border-color: var(--accent);
