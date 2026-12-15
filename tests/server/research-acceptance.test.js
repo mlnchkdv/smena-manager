@@ -3,6 +3,38 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { researchFixture } from '../fixtures/research.js';
 
+test('started runs retain their input revisions when the original records are archived', async () => {
+  const f = researchFixture();
+  await f.enable();
+  const experiment = (await f.create('experiment', { hypothesis: 'Synthetic', baseline: 'A', criterion: 'No claims' })).record;
+  const dataset = (await f.create('dataset')).record;
+  const protocol = (await f.create('protocol')).record;
+  const plan = {
+    profile: 'scene_optimization',
+    experimentId: experiment.id,
+    datasetId: dataset.id,
+    protocolId: protocol.id,
+    codeRevision: 'synthetic',
+    hardware: 'synthetic',
+    config: {},
+    seed: 0,
+  };
+  const first = (await f.create('run', plan, 'Fail')).record;
+  const second = (await f.create('run', plan, 'Cancel')).record;
+  const planned = (await f.create('run', plan, 'Keep planned')).record;
+  const running = await f.update(first, { state: 'running' });
+  const cancelling = await f.update(second, { state: 'running' });
+  for (const { id, revision } of [experiment, dataset, protocol]) {
+    await f.command({ action: 'archive', id, expectedRevision: revision });
+  }
+  const failed = await f.update(running.record, { state: 'failed', reason: 'Synthetic failure' });
+  const cancelled = await f.update(cancelling.record, { state: 'cancelled', reason: 'Synthetic cancellation' });
+  assert.deepEqual(failed.record.plan, running.record.plan);
+  assert.deepEqual(cancelled.record.plan, cancelling.record.plan);
+  await assert.rejects(f.update(planned, { state: 'running' }), { code: 'RESEARCH_REFERENCE_UNAVAILABLE' });
+  await assert.rejects(f.create('run', { ...plan, datasetVersion: running.record.plan.dataset }), { code: 'RESEARCH_REFERENCE_UNAVAILABLE' });
+});
+
 test('research acceptance rejects secret configuration, validates profile readiness, preserves timestamps and recovers archives', async () => {
   const f = researchFixture();
   await f.enable();

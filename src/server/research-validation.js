@@ -44,8 +44,8 @@ export async function validateResearchRecord({ record, before, book, database, c
     const member = database.members.find(member => member.id === data[key]);
     if (!isActiveMember(member) || !canReadProject(context.project, member.id, workspaceMemberRole(member))) throw researchError('RESEARCH_MEMBER_UNAVAILABLE');
   }
-  async function reference(id, kind, frozen) {
-    const row = book.records.find(row => row.id === id && row.kind === kind && !row.archived);
+  async function reference(id, kind, frozen, fromLaunch = false) {
+    const row = book.records.find(row => row.id === id && row.kind === kind && (fromLaunch || !row.archived));
     if (!row) throw researchError('RESEARCH_REFERENCE_UNAVAILABLE');
     const ref = frozen?.ref || row.ref;
     if (!researchRef(ref)) throw researchError('RESEARCH_REFERENCE_UNAVAILABLE');
@@ -53,9 +53,15 @@ export async function validateResearchRecord({ record, before, book, database, c
     if (linked.id !== id || linked.kind !== kind || (frozen && linked.revision !== frozen.revision)) throw researchError('RESEARCH_REFERENCE_UNAVAILABLE');
     return { record: linked, version: { id, revision: linked.revision, ref } };
   }
-  if (data.experimentId) await reference(data.experimentId, 'experiment');
-  if (data.datasetId) await reference(data.datasetId, 'dataset', data.datasetVersion);
-  if (data.protocolId) await reference(data.protocolId, 'protocol', data.protocolVersion);
+  async function checkInput(id, kind, selectedVersion) {
+    if (!id) return;
+    const launchVersion = before?.plan?.[kind];
+    if (launchVersion?.id === id && researchRef(launchVersion.ref)) await reference(id, kind, launchVersion, true);
+    else await reference(id, kind, selectedVersion);
+  }
+  await checkInput(data.experimentId, 'experiment');
+  await checkInput(data.datasetId, 'dataset', data.datasetVersion);
+  await checkInput(data.protocolId, 'protocol', data.protocolVersion);
   if (record.kind !== 'run') return;
   for (const key of ['startedAt', 'finishedAt']) {
     if (before?.data[key]) data[key] = before.data[key];
