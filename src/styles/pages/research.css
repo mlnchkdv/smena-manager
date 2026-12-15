@@ -152,6 +152,18 @@
   margin: 0;
   min-width: 0;
 }
+.research-validation-summary {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: start;
+}
+.research-validation-summary,
+.research-field-error {
+  color: var(--red);
+}
+.research-form [aria-invalid='true'] {
+  border-color: var(--red);
+}
 .research-form-section {
   display: grid;
   gap: 12px;

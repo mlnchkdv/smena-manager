@@ -4,13 +4,15 @@ import { RESEARCH_KINDS, RESEARCH_PROFILES } from '../shared/research.js';
 import { researchEvidenceForm, researchDisclosure } from './research-evidence.js';
 import { researchMetricsForm } from './research-metrics.js';
 
-const field = (key, label, value = '', type = 'text') =>
-  `<label class="field">${esc(label)}<input class="input" type="${type}" data-in="researchField" data-field="${key}" value="${esc(value ?? '')}" maxlength="${key === 'title' ? 240 : 8000}"></label>`;
-const select = (key, label, value, options, blank = true) =>
-  `<label class="field">${esc(label)}<select class="select" data-in="researchField" data-field="${key}">${blank ? `<option value="">${rw('Choose…', 'Выберите…')}</option>` : ''}${options.map(([id, title]) => `<option value="${esc(id)}" ${value === id ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select></label>`;
-const json = (key, label, value) =>
-  `<label class="field">${esc(label)}<textarea class="textarea research-json" rows="4" data-in="researchRaw" data-field="${key}" spellcheck="false">${esc(value || '{}')}</textarea></label>`;
 export function researchFormFields(m) {
+  const invalid = key => (m.fieldErrors?.[key] ? ` aria-invalid="true" aria-describedby="research-error-${key}"` : '');
+  const message = key => (m.fieldErrors?.[key] ? `<small class="research-field-error" id="research-error-${key}">${esc(m.fieldErrors[key])}</small>` : '');
+  const field = (key, label, value = '', type = 'text') =>
+    `<label class="field">${esc(label)}<input class="input" type="${type}" data-in="researchField" data-field="${key}" value="${esc(value ?? '')}" maxlength="${key === 'title' ? 240 : 8000}"${invalid(key)}>${message(key)}</label>`;
+  const select = (key, label, value, options, blank = true) =>
+    `<label class="field">${esc(label)}<select class="select" data-in="researchField" data-field="${key}"${invalid(key)}>${blank ? `<option value="">${rw('Choose…', 'Выберите…')}</option>` : ''}${options.map(([id, title]) => `<option value="${esc(id)}" ${value === id ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select>${message(key)}</label>`;
+  const json = (key, label, value) =>
+    `<label class="field">${esc(label)}<textarea class="textarea research-json" rows="4" data-in="researchRaw" data-field="${key}" spellcheck="false"${invalid(key)}>${esc(value || '{}')}</textarea>${message(key)}</label>`;
   const { record } = m,
     data = record.data,
     kind = record.kind;
@@ -61,7 +63,6 @@ export function researchFormFields(m) {
         rw('Run profile', 'Профиль запуска'),
         data.profile,
         RESEARCH_PROFILES.map(id => [id, researchProfile(id)]),
-        false,
       ) +
       `<details ${m.original && data.state !== 'planned' ? '' : 'open'}><summary>${rw('Inputs and reproducibility', 'Входы и воспроизводимость')}</summary><div class="research-form-section">${references('dataset', 'datasetId', rw('Dataset version', 'Версия датасета'))}${references('protocol', 'protocolId', rw('Evaluation protocol', 'Протокол оценки'))}${field('codeRevision', rw('Code commit / release', 'Commit / версия кода'), data.codeRevision)}${field('weightsRevision', rw('Weights revision / SHA-256, if applicable', 'Версия / SHA-256 весов, если применимо'), data.weightsRevision)}${field('seed', rw('Seed, if applicable', 'Seed, если применимо'), data.seed, 'number')}${field('hardware', rw('Hardware and environment', 'Оборудование и среда'), typeof data.hardware === 'string' ? data.hardware : '')}${json('config', rw('Effective configuration (JSON)', 'Эффективная конфигурация (JSON)'), m.rawConfig)}</div></details>${m.references?.length >= 100 ? `<p class="hint">${rw('The first 100 related records are listed. Use the project search to find older material.', 'Показаны первые 100 связанных записей. Найдите старые материалы поиском проекта.')}</p>` : ''}`;
   if (kind === 'run' && m.original && data.state !== 'planned') fields = `<fieldset disabled>${fields}</fieldset>`;

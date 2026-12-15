@@ -292,7 +292,7 @@ function form(model, record, kind = 'experiment', draft = null) {
     draftScope: [getActiveWorkspace(), model.catalog?.actorId, model.project],
     reviewers: model.catalog?.reviewers || [],
     render: (m, H) =>
-      `${H(m.original ? rw('Edit research record', 'Изменить запись исследования') : rw('New research record', 'Новая запись исследования'))}<div class="modal-b research-form" translate="no">${formDraftStatus(m)}${formClosePrompt(m)}<fieldset ${m.busy || m.stale || m.command || m.closing ? 'disabled' : ''}>${researchFormFields(m)}</fieldset>${m.templatePending ? `<div class="research-error" role="alert"><p>${rw('Replace the draft body and properties with this template? The title is kept.', 'Заменить описание и свойства черновика выбранным шаблоном? Название сохранится.')}</p><button class="btn btn-secondary" data-a="researchApplyTemplate">${rw('Replace draft', 'Заменить черновик')}</button><button class="btn btn-ghost" data-a="researchCancelTemplate">${rw('Keep draft', 'Оставить черновик')}</button></div>` : ''}${conflictPanel(m)}${draftCleanupPanel(m)}${m.error && !m.saveRecovery ? `<p role="alert">${esc(m.error)}</p>` : ''}</div><div class="modal-f research-form-footer" translate="no">${m.saveRecovery ? `<div class="research-save-recovery"><p role="alert">${esc(m.error)}</p><div class="research-actions"><button class="btn btn-secondary" data-a="researchCopyDraft">${rw('Copy draft', 'Скопировать черновик')}</button><button class="btn btn-secondary" data-a="researchReviewLocalDrafts">${rw('Manage drafts on this device', 'Управлять черновиками на устройстве')}</button></div></div>` : ''}<button class="btn btn-secondary" data-a="closeModal" ${m.busy ? 'disabled' : ''}>${rw('Cancel', 'Отмена')}</button><button class="btn btn-primary" data-a="researchSave" ${m.busy || m.stale ? 'disabled' : ''}>${m.busy ? rw('Saving…', 'Сохраняем…') : m.saveRecovery ? rw('Retry saving', 'Повторить сохранение') : rw('Save record', 'Сохранить запись')}</button></div>`,
+      `${H(m.original ? rw('Edit research record', 'Изменить запись исследования') : rw('New research record', 'Новая запись исследования'))}<div class="modal-b research-form" translate="no">${formDraftStatus(m)}${formClosePrompt(m)}<fieldset ${m.busy || m.stale || m.command || m.closing ? 'disabled' : ''}>${researchFormFields(m)}</fieldset>${m.templatePending ? `<div class="research-error" role="alert"><p>${rw('Replace the draft body and properties with this template? The title is kept.', 'Заменить описание и свойства черновика выбранным шаблоном? Название сохранится.')}</p><button class="btn btn-secondary" data-a="researchApplyTemplate">${rw('Replace draft', 'Заменить черновик')}</button><button class="btn btn-ghost" data-a="researchCancelTemplate">${rw('Keep draft', 'Оставить черновик')}</button></div>` : ''}${conflictPanel(m)}${draftCleanupPanel(m)}</div><div class="modal-f research-form-footer" translate="no">${m.error && !m.saveRecovery ? `<p class="research-validation-summary" role="alert" tabindex="-1">${esc(m.error)}</p>` : ''}${m.saveRecovery ? `<div class="research-save-recovery"><p role="alert">${esc(m.error)}</p><div class="research-actions"><button class="btn btn-secondary" data-a="researchCopyDraft">${rw('Copy draft', 'Скопировать черновик')}</button><button class="btn btn-secondary" data-a="researchReviewLocalDrafts">${rw('Manage drafts on this device', 'Управлять черновиками на устройстве')}</button></div></div>` : ''}<button class="btn btn-secondary" data-a="closeModal" ${m.busy ? 'disabled' : ''}>${rw('Cancel', 'Отмена')}</button><button class="btn btn-primary" data-a="researchSave" ${m.busy || m.stale ? 'disabled' : ''}>${m.busy ? rw('Saving…', 'Сохраняем…') : m.saveRecovery ? rw('Retry saving', 'Повторить сохранение') : rw('Save record', 'Сохранить запись')}</button></div>`,
   };
   resetRaw(m);
   m.metricSeed = m.original ? '' : JSON.stringify(m.record.data.metrics || []);
@@ -350,9 +350,26 @@ A.researchResumeDraft = el => {
   const draft = listResearchDrafts([getActiveWorkspace(), model.catalog.actorId, model.project]).find(item => item.id === el.dataset.id);
   if (draft) form(model, draft.record, draft.record.kind, draft);
 };
+function clearResearchFieldError(m, el) {
+  const key = el.dataset.field;
+  if (!m.fieldErrors?.[key]) return;
+  delete m.fieldErrors[key];
+  el.parentElement.querySelector('.research-field-error')?.remove();
+  el.removeAttribute('aria-invalid');
+  el.removeAttribute('aria-describedby');
+  if (el.nextElementSibling?.matches('.select-btn')) {
+    el.nextElementSibling.removeAttribute('aria-invalid');
+    el.nextElementSibling.removeAttribute('aria-describedby');
+  }
+  if (!Object.keys(m.fieldErrors).length) {
+    m.error = '';
+    document.querySelector('.research-validation-summary')?.remove();
+  }
+}
 IN.researchField = el => {
   const m = S.ui.modals.at(-1);
   if (m?.type !== 'researchForm' || m.busy) return;
+  clearResearchFieldError(m, el);
   if (['title', 'body'].includes(el.dataset.field)) m.record[el.dataset.field] = el.value;
   else if (el.dataset.field === 'seed') {
     if (el.value === '') delete m.record.data.seed;
@@ -429,6 +446,7 @@ A.researchProtocolMetrics = () => {
 IN.researchRaw = el => {
   const m = S.ui.modals.at(-1);
   if (m?.type !== 'researchForm' || m.busy) return;
+  clearResearchFieldError(m, el);
   m[{ config: 'rawConfig', manifest: 'rawManifest', metrics: 'rawMetrics' }[el.dataset.field]] = el.value;
   saveFormDraft(m);
 };
@@ -743,6 +761,39 @@ A.researchEnable = async () => {
     }
   }
 };
+function researchFormError(m, fields, message = rw('Check the highlighted fields.', 'Проверьте выделенные поля.')) {
+  m.fieldErrors = fields;
+  m.error = message;
+  render();
+  requestAnimationFrame(() => {
+    if (S.ui.modals.at(-1) !== m) return;
+    const root = document.querySelector('.research-form-dialog');
+    const field = root?.querySelector('[aria-invalid="true"]');
+    for (let parent = field?.parentElement; parent && parent !== root; parent = parent.parentElement) {
+      if (parent.tagName === 'DETAILS') parent.open = true;
+    }
+    const target = field?.matches('select.select-native') ? field.nextElementSibling : field || root?.querySelector('.research-validation-summary');
+    target?.focus({ preventScroll: true });
+    (field?.closest('.field') || target)?.scrollIntoView({ block: 'nearest' });
+  });
+}
+function researchStartErrors(data) {
+  const errors = {};
+  if (!data.experimentId) errors.experimentId = rw('Choose an experiment.', 'Выберите эксперимент.');
+  if (!data.profile) errors.profile = rw('Choose a run profile.', 'Выберите профиль запуска.');
+  if (!data.datasetId) errors.datasetId = rw('Choose a dataset.', 'Выберите датасет.');
+  if (!data.protocolId) errors.protocolId = rw('Choose an evaluation protocol.', 'Выберите протокол оценки.');
+  if (!data.codeRevision?.trim()) errors.codeRevision = rw('Enter the commit or release used for the run.', 'Укажите коммит или версию кода.');
+  if (!data.hardware || (typeof data.hardware === 'string' && !data.hardware.trim()))
+    errors.hardware = rw('Describe the hardware and environment.', 'Укажите оборудование и среду.');
+  if (!data.config || Array.isArray(data.config) || typeof data.config !== 'object')
+    errors.config = rw('Enter a JSON object, for example {}.', 'Укажите объект JSON, например {}.');
+  if (['scene_optimization', 'finetuning', 'foundation_training'].includes(data.profile) && !Number.isSafeInteger(data.seed))
+    errors.seed = rw('Enter a whole number for this profile.', 'Для этого профиля нужно целое число.');
+  if (['pretrained_inference', 'finetuning'].includes(data.profile) && !data.weightsRevision?.trim())
+    errors.weightsRevision = rw('Enter the version or checksum of the weights.', 'Укажите версию или контрольную сумму весов.');
+  return errors;
+}
 A.researchSave = async () => {
   const m = S.ui.modals.at(-1);
   if (m?.type !== 'researchForm' || m.busy || m.stale || m.closing || m.generation !== getSessionGeneration()) return;
@@ -755,29 +806,30 @@ A.researchSave = async () => {
     render();
     return;
   }
-  if (!m.record.title.trim()) {
-    m.error = rw('Enter a title.', 'Введите название.');
-    render();
-    return;
-  }
+  const fieldErrors = {};
+  if (!m.record.title.trim()) fieldErrors.title = rw('Enter a title.', 'Введите название.');
   try {
     if (['run', 'protocol'].includes(m.record.kind)) m.record.data.config = JSON.parse(m.rawConfig || '{}');
     if (m.record.kind === 'dataset') m.record.data.manifest = JSON.parse(m.rawManifest || '{}');
   } catch {
-    m.error = rw(
+    fieldErrors[m.record.kind === 'dataset' ? 'manifest' : 'config'] = rw(
       'Check the JSON fields: use double quotes and remove trailing commas.',
       'Проверьте JSON: используйте двойные кавычки и уберите лишние запятые.',
     );
-    render();
-    return;
   }
-  if (m.nextState) m.record.data.state = m.nextState;
+  if (m.nextState === 'running') {
+    const checks = researchStartErrors(m.record.data);
+    Object.assign(fieldErrors, { ...checks, ...fieldErrors });
+  }
+  if (Object.keys(fieldErrors).length) return researchFormError(m, fieldErrors);
+  m.fieldErrors = null;
   m.busy = true;
   model.savingForm = true;
   m.error = '';
   m.saveRecovery = false;
   render();
-  const draft = { kind: m.record.kind, title: m.record.title, body: m.record.body, data: m.record.data, tags: m.record.tags || [] };
+  const data = m.nextState ? { ...m.record.data, state: m.nextState } : m.record.data;
+  const draft = { kind: m.record.kind, title: m.record.title, body: m.record.body, data, tags: m.record.tags || [] };
   m.command ||= {
     operationId: crypto.randomUUID(),
     action: m.original ? 'update' : 'create',
@@ -840,7 +892,10 @@ A.researchSave = async () => {
   } finally {
     m.busy = false;
     model.savingForm = false;
-    if (m.generation === getSessionGeneration() && active(model)) render();
+    if (m.generation === getSessionGeneration() && active(model)) {
+      if (m.nextState && m.error && !m.saveRecovery) researchFormError(m, {}, m.error);
+      else render();
+    }
   }
 };
 A.researchRecover = async el => {
