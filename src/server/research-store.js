@@ -203,7 +203,7 @@ export function createResearchStore({
         key => !['operationId', 'action', 'id', 'expectedRevision', 'record', 'enabled', ...(importRegistration ? ['commands'] : [])].includes(key),
       ) ||
       !researchUuid(input.operationId) ||
-      !['enable', 'create', 'update', 'archive', 'restore', 'review', ...(importRegistration ? ['registerImport'] : [])].includes(input.action)
+      !['enable', 'create', 'update', 'archive', 'restore', 'requestReview', 'review', ...(importRegistration ? ['registerImport'] : [])].includes(input.action)
     )
       throw researchError();
     const payloadHash = hash(researchJson(input)),
@@ -261,7 +261,19 @@ export function createResearchStore({
                 if (draft.kind !== before.kind) throw researchError();
                 validateResearchTransition(before, draft);
                 Object.assign(record, draft, { review: { status: 'draft' } });
+              } else if (input.action === 'requestReview') {
+                if (before.archived || ['requested', 'reviewed'].includes(before.review?.status)) throw researchError('RESEARCH_REVIEW_FORBIDDEN', 403);
+                const reviewer = data.members.find(member => member.id === before.data.reviewerId);
+                if (!reviewer) throw researchError('RESEARCH_REVIEWER_REQUIRED');
+                if ([context.actor.id, before.createdBy, before.updatedBy].includes(reviewer.id)) throw researchError('RESEARCH_SELF_REVIEW', 409);
+                try {
+                  researchContext(data, projectId, { ...reviewer, role: workspaceMemberRole(reviewer) }, [], true);
+                } catch {
+                  throw researchError('RESEARCH_MEMBER_UNAVAILABLE');
+                }
+                record.review = { status: 'requested', by: context.actor.id, at: now, revision: before.revision, sourceHash: current.ref.sha256 };
               } else if (input.action === 'review') {
+                if (before.archived) throw researchError('RESEARCH_REVIEW_FORBIDDEN', 403);
                 if (context.access < 4 && before.data.reviewerId !== context.actor.id) throw researchError('RESEARCH_REVIEW_FORBIDDEN', 403);
                 if (before.createdBy === context.actor.id || before.updatedBy === context.actor.id) throw researchError('RESEARCH_SELF_REVIEW', 409);
                 if (!before.body.trim()) throw researchError('RESEARCH_REVIEW_INCOMPLETE');
@@ -270,7 +282,14 @@ export function createResearchStore({
                   (!before.data.periodFrom || !before.data.periodTo || before.data.periodFrom >= before.data.periodTo || !before.data.timeZone)
                 )
                   throw researchError('RESEARCH_PERIOD_INVALID');
-                record.review = { status: 'reviewed', by: context.actor.id, at: now, sourceHash: current.ref.sha256 };
+                const request = before.review?.status === 'requested' ? before.review : null;
+                record.review = {
+                  status: 'reviewed',
+                  by: context.actor.id,
+                  at: now,
+                  revision: request?.revision || before.revision,
+                  sourceHash: request?.sourceHash || current.ref.sha256,
+                };
               } else record.archived = input.action === 'archive';
             }
             if (['create', 'update'].includes(input.action)) {

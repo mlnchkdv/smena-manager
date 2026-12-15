@@ -1116,6 +1116,21 @@ async function recordCommand(action) {
 }
 A.researchArchive = () => recordCommand(state().selected?.archived ? 'restore' : 'archive');
 A.researchReview = () => recordCommand('review');
+A.researchRequestReview = () => recordCommand('requestReview');
+A.researchAssignReviewer = () => {
+  const m = state();
+  if (!m.selected || m.selected.archived || !m.catalog?.canEdit) return;
+  const draft = form(m, m.selected);
+  draft.reviewers = draft.reviewers.filter(person => ![m.catalog.actorId, m.selected.createdBy, m.selected.updatedBy].includes(person.id));
+  render();
+  requestAnimationFrame(() => {
+    if (S.ui.modals.at(-1) !== draft) return;
+    const reviewer = document.querySelector('.research-form-dialog select[data-field="reviewerId"]');
+    const group = reviewer?.closest('details');
+    if (group) group.open = true;
+    reviewer?.nextElementSibling?.focus();
+  });
+};
 A.researchDraftArticle = async () => {
   const model = state(),
     source = model.selected;
@@ -1304,12 +1319,29 @@ const recordActionLabels = {
   archive: ['Archive record', 'В архив', 'Archiving record…', 'Переносим запись в архив…'],
   restore: ['Restore from archive', 'Восстановить из архива', 'Restoring record…', 'Восстанавливаем запись…'],
   review: ['Mark as reviewed', 'Отметить проверенным', 'Saving review…', 'Сохраняем проверку…'],
+  requestReview: ['Request review', 'На проверку', 'Requesting review…', 'Передаём на проверку…'],
 };
 function recordActionButton(record, action, style) {
   const model = state();
   const busy = model.recordAction?.id === record.id && model.recordAction.action === action;
   const [en, ru, busyEn, busyRu] = recordActionLabels[action];
-  return `<button class="btn ${style}" data-a="${action === 'review' ? 'researchReview' : 'researchArchive'}" ${model.pending ? 'disabled' : ''} ${busy ? 'aria-busy="true"' : ''}>${busy ? rw(busyEn, busyRu) : rw(en, ru)}</button>${busy ? `<span class="sr" role="status">${rw(busyEn, busyRu)}</span>` : ''}`;
+  const handler = { review: 'researchReview', requestReview: 'researchRequestReview' }[action] || 'researchArchive';
+  return `<button class="btn ${style}" data-a="${handler}" ${model.pending ? 'disabled' : ''} ${busy ? 'aria-busy="true"' : ''}>${busy ? rw(busyEn, busyRu) : rw(en, ru)}</button>${busy ? `<span class="sr" role="status">${rw(busyEn, busyRu)}</span>` : ''}`;
+}
+function reviewLabel(status) {
+  if (status === 'reviewed') return rw('Reviewed', 'Проверено');
+  if (status === 'requested') return rw('In review', 'На проверке');
+  return rw('Not reviewed', 'Не проверено');
+}
+function researchReviewPanel(record, canEdit) {
+  const m = state();
+  const review = record.review;
+  const status = review?.status;
+  const reviewerId = status === 'reviewed' ? review.by : record.data.reviewerId;
+  const reviewer = m.catalog.reviewers?.find(person => person.id === reviewerId)?.name;
+  const canSubmit = canEdit && !['requested', 'reviewed'].includes(status);
+  const eligible = reviewerId && ![m.catalog.actorId, record.createdBy, record.updatedBy].includes(reviewerId) && reviewer;
+  return `<section class="research-review-panel" aria-label="${rw('Review', 'Проверка')}"><p><strong>${reviewLabel(status)}</strong>${reviewer ? ` · ${esc(reviewer)}` : ''}${review?.revision ? ` · ${rw('Revision', 'Редакция')} ${review.revision}` : ''}${status === 'reviewed' && review.at ? ` · ${esc(researchDate(review.at, true))}` : ''}</p><div class="research-actions">${canSubmit ? (eligible ? recordActionButton(record, 'requestReview', 'btn-secondary') : `<button class="btn btn-ghost" data-a="researchAssignReviewer">${rw('Assign a different reviewer', 'Назначить рецензента')}</button>`) : ''}${m.catalog.canReview && canEdit && status !== 'reviewed' ? recordActionButton(record, 'review', 'btn-secondary') : ''}</div></section>`;
 }
 function researchRecordActions(record, canEdit) {
   const state = record.data.state || 'planned';
@@ -1363,7 +1395,7 @@ function researchReadingActions(record, canEdit) {
         : `<a class="btn btn-secondary btn-sm" href="${esc(job.href)}" download="${esc(job.filename)}">${rw('Save ZIP', 'Сохранить ZIP')}</a>`
       : '';
   const announcement = `${error ? `<p role="alert">${esc(error)}</p>` : ''}${message ? `<p role="status" class="hint">${esc(message)}</p>` : ''}${save}`;
-  return `<details class="research-technical" ${researchDisclosure(record, 'reading-tools')}><summary>${rw('History, review and export', 'История, проверка и экспорт')}</summary><div class="research-actions"><button class="btn btn-secondary" data-a="researchHistory">${rw('History', 'История')}</button><button class="btn btn-secondary" data-a="${stale ? 'researchReloadExport' : 'researchExport'}" ${busy ? 'disabled aria-busy="true"' : ''}>${download}</button>${article}${model.catalog.canReview && record.review?.status !== 'reviewed' && !record.archived ? recordActionButton(record, 'review', 'btn-secondary') : ''}</div>${announcement}<p class="hint">${rw('ZIP contains Markdown, HTML, JSON, revision objects and checksums. Media bytes stay in Files; file access is unchanged.', 'ZIP содержит Markdown, HTML, JSON, объекты редакций и контрольные суммы. Медиа остаются в «Файлах» с текущими правами доступа.')}</p></details>`;
+  return `${researchReviewPanel(record, canEdit)}<div class="research-actions"><button class="btn btn-ghost" data-a="researchHistory">${rw('Version history', 'История редакций')}</button>${article}</div><details class="research-technical" ${researchDisclosure(record, 'reading-tools')}><summary>${rw('Download research report', 'Скачать отчёт исследования')}</summary><p class="hint">${rw('The ZIP contains reports, record revisions and file metadata. Download the media from Files.', 'В ZIP входят отчёты, редакции записей и сведения о файлах. Медиа можно скачать в разделе «Файлы».')}</p><div class="research-actions"><button class="btn btn-secondary" data-a="${stale ? 'researchReloadExport' : 'researchExport'}" ${busy ? 'disabled aria-busy="true"' : ''}>${download}</button></div>${announcement}</details>`;
 }
 const researchInputKinds = ['experiment', 'dataset', 'protocol'];
 A.researchOpenLaunchInput = el => {
@@ -1458,7 +1490,7 @@ function details(record, canEdit) {
     !experiment && data.hypothesis
       ? `<dl class="research-hypothesis"><dt>${rw(...RESEARCH_QUESTION_LABELS.hypothesis)}</dt><dd>${esc(data.hypothesis)}</dd></dl>`
       : '';
-  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${record.review?.status === 'reviewed' ? rw('Reviewed', 'Проверено') : rw('Not reviewed', 'Не проверено')}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${experiment ? experimentOverview(record, editing) : ''}${researchRecordActions(record, canEdit)}${run ? measurements : ''}<dl class="research-properties">${reason}${Object.entries(
+  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${reviewLabel(record.review?.status)}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${experiment ? experimentOverview(record, editing) : ''}${researchRecordActions(record, canEdit)}${run ? measurements : ''}<dl class="research-properties">${reason}${Object.entries(
     RESEARCH_QUESTION_LABELS,
   )
     .filter(([key]) => key !== 'hypothesis' && (!experiment || !['baseline', 'criterion'].includes(key)) && data[key])

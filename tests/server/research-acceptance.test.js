@@ -3,6 +3,26 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { researchFixture } from '../fixtures/research.js';
 
+test('research review request links its reviewer and preserves the exact approved content revision', async () => {
+  const f = researchFixture();
+  await f.enable();
+  const id = randomUUID();
+  const { record } = await f.command({
+    action: 'create',
+    id,
+    record: { kind: 'observation', title: 'Review', body: 'Synthetic observation', data: { reviewerId: f.owner.id } },
+  });
+  const { record: requested } = await f.command({ action: 'requestReview', id, expectedRevision: record.revision });
+  assert.equal(requested.review.status, 'requested');
+  await assert.rejects(f.command({ action: 'review', id, expectedRevision: requested.revision }), { code: 'RESEARCH_REVIEW_FORBIDDEN' });
+  const { record: reviewed } = await f.command({ action: 'review', id, expectedRevision: requested.revision }, f.owner);
+  assert.equal(reviewed.review.by, f.owner.id);
+  assert.equal(reviewed.review.revision, record.revision);
+  assert.equal(reviewed.review.sourceHash, requested.review.sourceHash);
+  const { record: amended } = await f.update(reviewed, { conclusion: 'Updated' });
+  assert.equal(amended.review.status, 'draft');
+});
+
 test('research list combines search terms, run status, experiment and update dates', async () => {
   const f = researchFixture();
   await f.enable();

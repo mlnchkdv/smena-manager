@@ -19,7 +19,14 @@ export const RESEARCH_QUESTION_LABELS = {
 export function researchReportMarkdown(record, runs = [], russian = false, { includeTitle = true } = {}) {
   const w = (en, ru) => (russian ? ru : en);
   const rows = runs.length ? runs : record.kind === 'run' ? [record] : [];
-  return `${includeTitle ? `# ${record.title}\n\n` : ''}${w('Research record', 'Запись исследования')}: ${record.id} · v${record.revision}\n\n${w('Review', 'Проверка')}: ${record.review?.status === 'reviewed' ? w('Reviewed', 'Проверено') : w('Draft — not reviewed', 'Черновик — не проверено')}\n\n${record.body || ''}\n\n## ${w('Question and decision', 'Вопрос и решение')}\n\n${Object.entries(
+  const review = record.review;
+  const reviewStatus =
+    review?.status === 'reviewed'
+      ? w('Reviewed', 'Проверено')
+      : review?.status === 'requested'
+        ? w('In review', 'На проверке')
+        : w('Draft — not reviewed', 'Черновик — не проверено');
+  return `${includeTitle ? `# ${record.title}\n\n` : ''}${w('Research record', 'Запись исследования')}: ${record.id} · v${record.revision}\n\n${w('Review', 'Проверка')}: ${reviewStatus}\n\n${record.body || ''}\n\n## ${w('Question and decision', 'Вопрос и решение')}\n\n${Object.entries(
     RESEARCH_QUESTION_LABELS,
   )
     .filter(([key]) => typeof record.data[key] === 'string' && record.data[key].trim())

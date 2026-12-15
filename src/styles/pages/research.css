@@ -156,6 +156,18 @@
   cursor: pointer;
   font-weight: 600;
 }
+.research-review-panel {
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 20px;
+  padding-block-start: 12px;
+  overflow-wrap: anywhere;
+}
+.research-review-panel .research-actions {
+  margin-block: 8px 0;
+}
+.research-review-panel .research-actions:empty {
+  display: none;
+}
 .research-empty {
   display: grid;
   justify-items: start;

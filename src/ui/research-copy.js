@@ -109,6 +109,7 @@ export function researchFailure(error) {
     RESEARCH_AMENDMENT_REQUIRED: ['Explain the correction to the completed run.', 'Укажите причину исправления завершённого запуска.'],
     RESEARCH_REASON_REQUIRED: ['Explain why the run failed or was cancelled.', 'Укажите причину ошибки или отмены запуска.'],
     RESEARCH_SELF_REVIEW: ['A different project reviewer must check this record.', 'Эту запись должен проверить другой рецензент проекта.'],
+    RESEARCH_REVIEWER_REQUIRED: ['Assign a project reviewer first.', 'Сначала назначьте рецензента проекта.'],
     RESEARCH_LIMIT: [
       'The research storage limit was reached. Export your records and contact the workspace owner.',
       'Достигнут лимит журнала. Экспортируйте записи и обратитесь к владельцу пространства.',
