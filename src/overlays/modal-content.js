@@ -32,6 +32,7 @@ export function modalHtml(m) {
     case 'researchForm':
     case 'researchCompare':
     case 'researchHistory':
+    case 'researchLaunchInput':
       return wrap('md research-form-dialog', m.render(m, H));
     case 'publicLink':
       return wrap('md public-link-dialog', m.render(m, H));

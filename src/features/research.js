@@ -1365,18 +1365,72 @@ function researchReadingActions(record, canEdit) {
   const announcement = `${error ? `<p role="alert">${esc(error)}</p>` : ''}${message ? `<p role="status" class="hint">${esc(message)}</p>` : ''}${save}`;
   return `<details class="research-technical" ${researchDisclosure(record, 'reading-tools')}><summary>${rw('History, review and export', 'История, проверка и экспорт')}</summary><div class="research-actions"><button class="btn btn-secondary" data-a="researchHistory">${rw('History', 'История')}</button><button class="btn btn-secondary" data-a="${stale ? 'researchReloadExport' : 'researchExport'}" ${busy ? 'disabled aria-busy="true"' : ''}>${download}</button>${article}${model.catalog.canReview && record.review?.status !== 'reviewed' && !record.archived ? recordActionButton(record, 'review', 'btn-secondary') : ''}</div>${announcement}<p class="hint">${rw('ZIP contains Markdown, HTML, JSON, revision objects and checksums. Media bytes stay in Files; file access is unchanged.', 'ZIP содержит Markdown, HTML, JSON, объекты редакций и контрольные суммы. Медиа остаются в «Файлах» с текущими правами доступа.')}</p></details>`;
 }
+const researchInputKinds = ['experiment', 'dataset', 'protocol'];
+A.researchOpenLaunchInput = el => {
+  const model = state();
+  const run = model.selected;
+  const kind = el.dataset.kind;
+  if (run?.kind !== 'run' || !researchInputKinds.includes(kind) || !run.plan?.[kind]) return;
+  const m = {
+    type: 'researchLaunchInput',
+    project: model.project,
+    runId: run.id,
+    kind,
+    generation: getSessionGeneration(),
+    render: (m, H) =>
+      `${H(rw('Revision at launch', 'Редакция на момент запуска'))}<div class="modal-b research-form" translate="no">${m.busy ? `<p role="status">${rw('Loading revision…', 'Загружаем редакцию…')}</p>` : ''}${m.error ? `<p role="alert">${esc(m.error)}</p><button class="btn btn-secondary" data-a="researchRetryLaunchInput">${rw('Retry', 'Повторить')}</button>` : ''}${m.record ? launchInputContent(m.record) : ''}</div><div class="modal-f"><button class="btn btn-secondary" data-a="closeModal">${rw('Close', 'Закрыть')}</button></div>`,
+  };
+  openModal(m, el);
+  void loadLaunchInput(m);
+};
+async function loadLaunchInput(m) {
+  if (m.busy) return;
+  m.busy = true;
+  m.error = '';
+  render();
+  const current = () => S.ui.modals.includes(m) && m.generation === getSessionGeneration();
+  try {
+    const result = await researchRequest(m.project, '/records/' + encodeURIComponent(m.runId) + '/launch-inputs/' + m.kind);
+    if (current()) m.record = result.record;
+  } catch (error) {
+    if (current()) m.error = researchFailure(error);
+  } finally {
+    m.busy = false;
+    if (current()) render();
+  }
+}
+A.researchRetryLaunchInput = () => {
+  const m = S.ui.modals.at(-1);
+  if (m?.type === 'researchLaunchInput') void loadLaunchInput(m);
+};
+function launchInputContent(record) {
+  const data = record.data;
+  const labels = {
+    ...RESEARCH_QUESTION_LABELS,
+    sourceVersion: ['Source version', 'Версия источника'],
+    split: ['Evaluation split', 'Разбиение оценки'],
+    license: ['License', 'Лицензия'],
+    evaluationResolution: ['Evaluation resolution', 'Разрешение оценки'],
+  };
+  const properties = Object.entries(labels)
+    .filter(([key]) => data[key])
+    .map(([key, label]) => `<div><dt>${rw(...label)}</dt><dd>${esc(data[key])}</dd></div>`)
+    .join('');
+  const technical = data.config || data.manifest;
+  return `<section class="research-launch-input"><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h3>${esc(record.title)}</h3><dl class="research-properties">${properties}</dl><article class="knowledge-body research-body">${renderKnowledgeMarkdown(record.body || '')}</article>${technical ? `<details class="research-technical"><summary>${rw('Technical data', 'Технические данные')}</summary><pre class="research-code">${esc(JSON.stringify(technical, null, 2))}</pre></details>` : ''}</section>`;
+}
 function runConditions(record) {
   if (record.kind !== 'run') return '';
   const plan = record.plan || {};
   const inputs = [
-    ['experiment', rw('Hypothesis', 'Гипотеза')],
+    ['experiment', rw('Experiment', 'Эксперимент')],
     ['dataset', rw('Dataset', 'Набор данных')],
     ['protocol', rw('Protocol', 'Протокол')],
   ].map(([key, label]) => {
     const version = plan[key],
       id = version?.id || record.data[key + 'Id'];
     if (!id) return '';
-    return `<div><dt>${label}</dt><dd>${version ? `${rw('Revision at launch', 'Редакция при запуске')} ${esc(version.revision)} · ` : ''}<button class="btn btn-ghost btn-sm" data-a="researchOpen" data-id="${esc(id)}">${rw('Open current record', 'Открыть текущую запись')}</button></dd></div>`;
+    return `<div><dt>${label}</dt><dd class="research-input-links">${version ? `<button class="btn btn-secondary" data-a="researchOpenLaunchInput" data-kind="${key}">${rw('At launch', 'На момент запуска')} · v${esc(version.revision)}</button>` : ''}<button class="btn btn-ghost" data-a="researchOpen" data-id="${esc(id)}">${rw('Current record', 'Текущая запись')}</button></dd></div>`;
   });
   const revision = plan.codeRevision || record.data.codeRevision;
   if (revision) inputs.push(`<div><dt>${rw('Code revision', 'Версия кода')}</dt><dd translate="no">${esc(revision)}</dd></div>`);
@@ -1395,27 +1449,32 @@ function details(record, canEdit) {
   const data = record.data;
   const editing = canEdit && !record.archived;
   const experiment = record.kind === 'experiment';
+  const run = record.kind === 'run';
+  const evidence = researchEvidenceHtml(record);
+  const notes = record.body ? `<article class="knowledge-body research-body" translate="no">${renderKnowledgeMarkdown(record.body)}</article>` : '';
+  const measurements = researchMetricsHtml(record);
+  const reason = run && data.reason ? `<div><dt>${rw('Reason stopped', 'Причина остановки')}</dt><dd>${esc(data.reason)}</dd></div>` : '';
   const hypothesis =
     !experiment && data.hypothesis
       ? `<dl class="research-hypothesis"><dt>${rw(...RESEARCH_QUESTION_LABELS.hypothesis)}</dt><dd>${esc(data.hypothesis)}</dd></dl>`
       : '';
-  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${record.review?.status === 'reviewed' ? rw('Reviewed', 'Проверено') : rw('Not reviewed', 'Не проверено')}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${experiment ? experimentOverview(record, editing) : ''}${researchRecordActions(record, canEdit)}<dl class="research-properties">${Object.entries(
+  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${record.review?.status === 'reviewed' ? rw('Reviewed', 'Проверено') : rw('Not reviewed', 'Не проверено')}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${experiment ? experimentOverview(record, editing) : ''}${researchRecordActions(record, canEdit)}${run ? measurements : ''}<dl class="research-properties">${reason}${Object.entries(
     RESEARCH_QUESTION_LABELS,
   )
     .filter(([key]) => key !== 'hypothesis' && (!experiment || !['baseline', 'criterion'].includes(key)) && data[key])
     .map(([key, label]) => `<div><dt>${rw(...label)}</dt><dd>${esc(data[key])}</dd></div>`)
     .join(
       '',
-    )}</dl><article class="knowledge-body research-body" translate="no">${renderKnowledgeMarkdown(record.body || '')}</article>${researchReadingActions(record, editing)}${
+    )}</dl>${run ? evidence : ''}${run && notes ? `<details class="research-technical" ${researchDisclosure(record, 'run-notes')}><summary>${rw('Run notes', 'Заметки о запуске')}</summary>${notes}</details>` : notes}${runConditions(record)}${researchReadingActions(record, editing)}${
     (state().related || []).length
-      ? `<details class="research-technical" open><summary>${rw('Related records', 'Связанные записи')}</summary><div class="research-list">${state()
+      ? `<details class="research-technical" ${run ? researchDisclosure(record, 'related') : 'open'}><summary>${rw('Related records', 'Связанные записи')}</summary><div class="research-list">${state()
           .related.map(
             row =>
               `<button class="research-list-item" data-a="researchOpen" data-id="${esc(row.id)}"><span>${esc(row.title)}</span><span class="hint">${esc(researchKind(row.kind))}${row.state ? ' · ' + esc(researchState(row.state)) : ''}</span></button>`,
           )
           .join('')}</div></details>`
       : ''
-  }${runConditions(record)}${researchMetricsHtml(record)}${researchEvidenceHtml(record)}<details class="research-technical" ${researchDisclosure(record, 'passport')}><summary>${rw('Record details', 'Паспорт записи')}</summary><dl class="research-properties"><div><dt>ID</dt><dd>${esc(record.id)}</dd></div><div><dt>${rw('Last updated', 'Изменено')}</dt><dd>${esc(researchDate(record.updatedAt, true))}</dd></div></dl><pre class="research-code">${esc(JSON.stringify({ data: record.data, plan: record.plan || null }, null, 2))}</pre></details>${editing ? `<div class="research-actions">${record.kind === 'run' ? `<button class="btn btn-secondary" data-a="researchRepeat">${rw('Repeat as new run', 'Повторить новым запуском')}</button>` : ''}${recordActionButton(record, 'archive', 'btn-ghost')}</div>` : ''}`;
+  }${run ? '' : measurements + evidence}<details class="research-technical" ${researchDisclosure(record, 'passport')}><summary>${rw('Record details', 'Паспорт записи')}</summary><dl class="research-properties"><div><dt>ID</dt><dd>${esc(record.id)}</dd></div><div><dt>${rw('Last updated', 'Изменено')}</dt><dd>${esc(researchDate(record.updatedAt, true))}</dd></div></dl><pre class="research-code">${esc(JSON.stringify({ data: record.data, plan: record.plan || null }, null, 2))}</pre></details>${editing ? `<div class="research-actions">${record.kind === 'run' ? `<button class="btn btn-secondary" data-a="researchRepeat">${rw('Repeat as new run', 'Повторить новым запуском')}</button>` : ''}${recordActionButton(record, 'archive', 'btn-ghost')}</div>` : ''}`;
 }
 const materialKinds = ['source', 'dataset', 'protocol', 'article', 'review', 'handoff'];
 

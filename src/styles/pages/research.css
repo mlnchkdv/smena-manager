@@ -135,6 +135,17 @@
   max-width: 820px;
   overflow-wrap: anywhere;
 }
+.research-properties .research-input-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.research-input-links > .btn {
+  min-height: 44px;
+}
+.research-launch-input h3 {
+  overflow-wrap: anywhere;
+}
 .research-technical {
   margin-block: 24px;
   padding: 12px;
