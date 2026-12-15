@@ -106,7 +106,7 @@ test('deployment acceptance opens a saved research ZIP and bookmark archive on d
         await expect(row).toBeFocused();
         await row.press('Enter');
       } else await page.goto(`${journal}/${record}`);
-      const summary = page.getByText(lang === 'ru' ? 'История, проверка и экспорт' : 'History, review and export', { exact: true });
+      const summary = page.getByText(lang === 'ru' ? 'Скачать отчёт исследования' : 'Download research report', { exact: true });
       await summary.waitFor({ state: 'visible', timeout: 20000 });
       await summary.click();
       await page.getByRole('button', { name: lang === 'ru' ? 'Подготовить ZIP исследования' : 'Prepare research ZIP' }).click();
@@ -274,7 +274,7 @@ test('deployment acceptance persists sessions and materials in RU/EN at desktop 
   await page.locator('[data-a="researchEdit"]').click();
   await page.route('**' + researchRoot + '/records/' + researchId, route => route.fulfill({ status: 403, json: { code: 'RESEARCH_FORBIDDEN' } }), { times: 1 });
   await page.locator('[data-a="researchSave"]').click();
-  await expect(page.locator('.research-form [role="alert"]')).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
   await page.reload();
   await page.locator('[data-a="researchRecover"]').click();
   await expect(page.locator('.research-record-head')).toContainText('Редакция 2');
@@ -366,7 +366,7 @@ test('deployment acceptance persists sessions and materials in RU/EN at desktop 
         await page.locator('[data-a="openResearchSearchResult"]').click();
         await page
           .locator('.research-technical summary')
-          .filter({ hasText: /History, review and export|История, проверка и экспорт/u })
+          .filter({ hasText: /Download research report|Скачать отчёт исследования/u })
           .click();
         const filename = `research-${researchId}.zip`;
         await page.locator('[data-a="researchExport"]').click();
