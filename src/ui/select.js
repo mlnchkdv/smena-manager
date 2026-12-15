@@ -125,6 +125,7 @@ export const selectMenu = {
     this.close();
     const menu = document.createElement('div');
     menu.className = 'pop select-menu enter';
+    if (sel.hasAttribute('data-wrap-options')) menu.classList.add('select-menu-wrap');
     menu.setAttribute('role', 'listbox');
     menu.setAttribute('data-pop-root', '');
     const searchable = sel.hasAttribute('data-searchable') || (!!sel.closest('.knowledge-shell,.knowledge-drawer') && sel.options.length > 15);

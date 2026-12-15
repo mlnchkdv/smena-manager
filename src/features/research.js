@@ -10,7 +10,7 @@ import { go, render } from '../shell/render.js';
 import { renderKnowledgeMarkdown } from '../shared/knowledge-markdown.js';
 import { rw, researchKind, researchState, researchFailure, researchDate } from '../ui/research-copy.js';
 import { researchTemplate, researchMetricDefaults, protocolResearchMetrics, repeatResearchRun } from '../shared/research-templates.js';
-import { RESEARCH_LIMITS } from '../shared/research.js';
+import { RESEARCH_LIMITS, researchProfileRequiresSeed, researchProfileRequiresWeights } from '../shared/research.js';
 import { researchFormFields } from '../ui/research-form.js';
 import { researchEvidenceHtml, researchDisclosure } from '../ui/research-evidence.js';
 import {
@@ -823,9 +823,9 @@ function researchStartErrors(data) {
     errors.hardware = rw('Describe the hardware and environment.', 'Укажите оборудование и среду.');
   if (!data.config || Array.isArray(data.config) || typeof data.config !== 'object')
     errors.config = rw('Enter a JSON object, for example {}.', 'Укажите объект JSON, например {}.');
-  if (['scene_optimization', 'finetuning', 'foundation_training'].includes(data.profile) && !Number.isSafeInteger(data.seed))
+  if (researchProfileRequiresSeed(data.profile) && !Number.isSafeInteger(data.seed))
     errors.seed = rw('Enter a whole number for this profile.', 'Для этого профиля нужно целое число.');
-  if (['pretrained_inference', 'finetuning'].includes(data.profile) && !data.weightsRevision?.trim())
+  if (researchProfileRequiresWeights(data.profile) && !data.weightsRevision?.trim())
     errors.weightsRevision = rw('Enter the version or checksum of the weights.', 'Укажите версию или контрольную сумму весов.');
   return errors;
 }

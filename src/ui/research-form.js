@@ -1,6 +1,6 @@
 import { esc } from '../core/utils.js';
 import { rw, researchKind, researchProfile, researchState } from './research-copy.js';
-import { RESEARCH_KINDS, RESEARCH_PROFILES } from '../shared/research.js';
+import { RESEARCH_KINDS, RESEARCH_PROFILES, researchProfileRequiresSeed, researchProfileRequiresWeights } from '../shared/research.js';
 import { researchEvidenceForm, researchDisclosure } from './research-evidence.js';
 import { researchMetricsForm } from './research-metrics.js';
 
@@ -9,8 +9,8 @@ export function researchFormFields(m) {
   const message = key => (m.fieldErrors?.[key] ? `<small class="research-field-error" id="research-error-${key}">${esc(m.fieldErrors[key])}</small>` : '');
   const field = (key, label, value = '', type = 'text') =>
     `<label class="field">${esc(label)}<input class="input" type="${type}" data-in="researchField" data-field="${key}" value="${esc(value ?? '')}" maxlength="${key === 'title' ? 240 : 8000}"${invalid(key)}>${message(key)}</label>`;
-  const select = (key, label, value, options, blank = true) =>
-    `<label class="field">${esc(label)}<select class="select" data-in="researchField" data-field="${key}"${invalid(key)}>${blank ? `<option value="">${rw('Choose…', 'Выберите…')}</option>` : ''}${options.map(([id, title]) => `<option value="${esc(id)}" ${value === id ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select>${message(key)}</label>`;
+  const select = (key, label, value, options, searchable = false) =>
+    `<label class="field">${esc(label)}<select class="select" data-in="researchField" data-field="${key}"${searchable ? ' data-searchable data-wrap-options' : ''}${invalid(key)}><option value="">${rw('Choose…', 'Выберите…')}</option>${options.map(([id, title, version]) => `<option value="${esc(id)}" ${value === id ? 'selected' : ''} ${version ? `data-context="${esc(version)}"` : ''}>${esc(title)}</option>`).join('')}</select>${message(key)}</label>`;
   const json = (key, label, value) =>
     `<label class="field">${esc(label)}<textarea class="textarea research-json" rows="4" data-in="researchRaw" data-field="${key}" spellcheck="false"${invalid(key)}>${esc(value || '{}')}</textarea>${message(key)}</label>`;
   const { record } = m,
@@ -18,13 +18,16 @@ export function researchFormFields(m) {
     kind = record.kind;
   if (m.nextState === 'completed')
     return `<p class="research-completion-title" translate="no">${esc(record.title)}</p>${researchMetricsForm(m)}${researchEvidenceForm(m)}<div class="research-form-section">${field('conclusion', rw('Conclusion and limitations', 'Вывод и ограничения'), data.conclusion)}${field('decision', rw('Decision and next step', 'Решение и следующий шаг'), data.decision)}</div>`;
-  const references = (k, key, label) =>
-    select(key, label, data[key], [
-      ...(data[key] && !(m.references || []).some(row => row.id === data[key])
-        ? [[data[key], m.selectedReferences?.find(row => row.id === data[key])?.title || rw('Current selection', 'Текущий выбор')]]
-        : []),
-      ...(m.references || []).filter(row => row.kind === k).map(row => [row.id, row.title]),
-    ]);
+  const references = (k, key, label) => {
+    const active = (m.references || []).filter(row => row.kind === k);
+    const retained = m.selectedReferences?.find(row => row.id === data[key]);
+    if (data[key] && !active.some(row => row.id === data[key])) active.unshift(retained || { id: data[key], title: rw('Current selection', 'Текущий выбор') });
+    const choices = active.map(row => {
+      const revision = (row.id === data[key] && data[k + 'Version']?.revision) || row.revision;
+      return [row.id, row.title, revision ? `${rw('Revision', 'Редакция')} ${revision}` : ''];
+    });
+    return select(key, label, data[key], choices, true);
+  };
   const template = !m.original
     ? `<label class="field">${rw('Template', 'Шаблон')}<select class="select" data-in="researchTemplate">${RESEARCH_KINDS.map(id => `<option value="${id}" ${kind === id ? 'selected' : ''}>${esc(researchKind(id))}</option>`).join('')}</select></label>`
     : '';
@@ -57,16 +60,17 @@ export function researchFormFields(m) {
       field('evaluationResolution', rw('Evaluation resolution', 'Разрешение оценки'), data.evaluationResolution) +
       json('config', rw('Metric definitions and evaluation settings (JSON)', 'Определения метрик и настройки оценки (JSON)'), m.rawConfig) +
       `<p class="hint">${rw('List the metrics a run should capture in the JSON field.', 'Перечислите в JSON метрики, которые нужно собрать при запуске.')} <code>{"metrics":["ssim",{"key":"frame_time_p50","unit":"ms"}]}</code></p>`;
-  if (kind === 'run')
-    fields =
-      references('experiment', 'experimentId', rw('Experiment', 'Эксперимент')) +
-      select(
-        'profile',
-        rw('Run profile', 'Профиль запуска'),
-        data.profile,
-        RESEARCH_PROFILES.map(id => [id, researchProfile(id)]),
-      ) +
-      `<details ${m.original && data.state !== 'planned' ? '' : 'open'}><summary>${rw('Inputs and reproducibility', 'Входы и воспроизводимость')}</summary><div class="research-form-section">${references('dataset', 'datasetId', rw('Dataset version', 'Версия датасета'))}${references('protocol', 'protocolId', rw('Evaluation protocol', 'Протокол оценки'))}${field('codeRevision', rw('Code commit / release', 'Commit / версия кода'), data.codeRevision)}${field('weightsRevision', rw('Weights revision / SHA-256, if applicable', 'Версия / SHA-256 весов, если применимо'), data.weightsRevision)}${field('seed', rw('Seed, if applicable', 'Seed, если применимо'), data.seed, 'number')}${field('hardware', rw('Hardware and environment', 'Оборудование и среда'), typeof data.hardware === 'string' ? data.hardware : '')}${json('config', rw('Effective configuration (JSON)', 'Эффективная конфигурация (JSON)'), m.rawConfig)}</div></details>${m.references?.length >= 100 ? `<p class="hint">${rw('The first 100 related records are listed. Use the project search to find older material.', 'Показаны первые 100 связанных записей. Найдите старые материалы поиском проекта.')}</p>` : ''}`;
+  if (kind === 'run') {
+    const profile = select(
+      'profile',
+      rw('Run profile', 'Профиль запуска'),
+      data.profile,
+      RESEARCH_PROFILES.map(id => [id, researchProfile(id)]),
+    );
+    const weights = researchProfileRequiresWeights(data.profile) || data.weightsRevision;
+    const seed = researchProfileRequiresSeed(data.profile) || data.seed != null;
+    fields = `<section class="research-plan-section"><h3>${rw('Plan', 'План')}</h3>${references('experiment', 'experimentId', rw('Experiment', 'Эксперимент'))}${profile}</section><section class="research-plan-section"><h3>${rw('Inputs', 'Входы')}</h3>${references('dataset', 'datasetId', rw('Dataset version', 'Версия датасета'))}${references('protocol', 'protocolId', rw('Evaluation protocol', 'Протокол оценки'))}${field('codeRevision', rw('Code commit or release', 'Коммит или версия кода'), data.codeRevision)}${field('hardware', rw('Hardware and environment', 'Оборудование и среда'), typeof data.hardware === 'string' ? data.hardware : '')}${weights ? field('weightsRevision', rw('Weights revision or SHA-256', 'Версия или SHA-256 весов'), data.weightsRevision) : ''}${seed ? field('seed', rw('Random seed', 'Начальное число генератора (seed)'), data.seed, 'number') : ''}</section><details ${researchDisclosure(m, 'configuration')}><summary>${rw('Advanced configuration', 'Дополнительная конфигурация')}</summary><div class="research-form-section">${json('config', rw('Configuration (JSON)', 'Конфигурация (JSON)'), m.rawConfig)}</div></details>`;
+  }
   if (kind === 'run' && m.original && data.state !== 'planned') fields = `<fieldset disabled>${fields}</fieldset>`;
   if (['failed', 'cancelled'].includes(m.nextState || data.state))
     fields += field('reason', rw('Why did this run stop?', 'Почему остановлен запуск?'), data.reason);
@@ -105,9 +109,10 @@ export function researchFormFields(m) {
     ),
     ready: m.referenceQuery?.trim() ? `${rw('Records available in the fields above', 'Записей доступно в полях выше')} · ${m.references?.length || 0}` : '',
   }[m.referenceStatus];
-  const referenceSearch = ['run', 'article', 'handoff'].includes(kind)
-    ? `${referenceStatus ? `<p class="hint" role="status">${esc(referenceStatus)}</p>` : ''}<details ${researchDisclosure(m, 'references')}><summary>${rw('Find linked records', 'Найти связанные записи')}</summary><div class="research-form-section"><label class="field">${rw('Record title', 'Название записи')}<input class="input" type="search" data-in="researchReferenceQuery" value="${esc(m.referenceQuery || '')}" maxlength="200"></label><button class="btn btn-secondary" data-a="researchFindReferences">${rw('Find related records', 'Найти связанные записи')}</button></div></details>`
-    : '';
+  const referenceSearch =
+    ['run', 'article', 'handoff'].includes(kind) && (m.referenceStatus !== 'ready' || m.referenceQuery || m.references?.length >= 100)
+      ? `${referenceStatus ? `<p class="hint" role="status">${esc(referenceStatus)}</p>` : ''}<details ${researchDisclosure(m, 'references')}><summary>${rw('Find linked records', 'Найти связанные записи')}</summary><div class="research-form-section"><label class="field">${rw('Record title', 'Название записи')}<input class="input" type="search" data-in="researchReferenceQuery" value="${esc(m.referenceQuery || '')}" maxlength="200"></label><button class="btn btn-secondary" data-a="researchFindReferences">${rw('Find related records', 'Найти связанные записи')}</button></div></details>`
+      : '';
   const reviewer = select(
     'reviewerId',
     rw('Reviewer, optional', 'Рецензент, необязательно'),

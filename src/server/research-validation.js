@@ -1,4 +1,4 @@
-import { researchError, researchRef } from '../shared/research.js';
+import { researchError, researchRef, researchProfileRequiresSeed, researchProfileRequiresWeights } from '../shared/research.js';
 import { isActiveMember } from '../shared/workspace-membership.js';
 import { workspaceMemberRole } from '../shared/workspace-access.js';
 import { canReadProject } from '../shared/project-access.js';
@@ -85,9 +85,8 @@ export async function validateResearchRecord({ record, before, book, database, c
     const experiment = await reference(data.experimentId, 'experiment');
     if (!experiment.record.data.hypothesis?.trim() || !experiment.record.data.baseline?.trim() || !experiment.record.data.criterion?.trim())
       throw researchError('RESEARCH_CRITERION_REQUIRED');
-    if (['scene_optimization', 'finetuning', 'foundation_training'].includes(data.profile) && !Number.isSafeInteger(data.seed))
-      throw researchError('RESEARCH_SEED_REQUIRED');
-    if (['pretrained_inference', 'finetuning'].includes(data.profile) && !data.weightsRevision?.trim()) throw researchError('RESEARCH_WEIGHTS_REQUIRED');
+    if (researchProfileRequiresSeed(data.profile) && !Number.isSafeInteger(data.seed)) throw researchError('RESEARCH_SEED_REQUIRED');
+    if (researchProfileRequiresWeights(data.profile) && !data.weightsRevision?.trim()) throw researchError('RESEARCH_WEIGHTS_REQUIRED');
     const dataset = await reference(data.datasetId, 'dataset', data.datasetVersion),
       protocol = await reference(data.protocolId, 'protocol', data.protocolVersion);
     data.datasetVersion = dataset.version;

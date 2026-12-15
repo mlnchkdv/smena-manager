@@ -10,6 +10,8 @@ export const RESEARCH_PROFILES = Object.freeze([
   'foundation_training',
 ]);
 export const RESEARCH_STATES = Object.freeze(['planned', 'running', 'completed', 'failed', 'cancelled']);
+export const researchProfileRequiresSeed = profile => ['scene_optimization', 'finetuning', 'foundation_training'].includes(profile);
+export const researchProfileRequiresWeights = profile => ['pretrained_inference', 'finetuning'].includes(profile);
 export const RESEARCH_LIMITS = Object.freeze({
   objectBytes: 1024 * 1024,
   indexBytes: 4 * 1024 * 1024,

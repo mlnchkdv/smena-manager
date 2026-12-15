@@ -210,6 +210,18 @@
   gap: 12px;
   margin-block: 12px;
 }
+.research-plan-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.research-plan-section > h3 {
+  margin: 0;
+}
+.select-menu-wrap .select-option-copy > .trunc {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .research-compare-options {
   display: grid;
   gap: 8px;
