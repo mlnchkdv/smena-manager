@@ -8,7 +8,7 @@ import { folderNavigation } from '../ui/folder-navigation.js';
 import { folderTrail } from '../shared/knowledge-tools.js';
 import { readLayoutPreference, writeLayoutPreference } from '../core/view-layout-preferences.js';
 import { A } from '../actions/actions.js';
-import { openModal } from '../overlays/modals.js';
+import { openModal, workspaceModalRenderers } from '../overlays/modals.js';
 import { render } from '../shell/render.js';
 import { materialFavorite } from '../ui/material-favorite.js';
 import { receiveWebCapture } from '../ui/web-capture.js';
@@ -49,14 +49,15 @@ function safeUrl(value) {
   }
 }
 
-function bookmarkForm(folders) {
+workspaceModalRenderers.bookmarkForm = (_, H) => {
+  const folders = D().linkFolders || [];
   const draft = S.ui.bookmarkDraft;
   const editing = !!S.ui.bookmarkEditing;
-  return `<section class="bookmark-form" aria-label="${editing ? 'Edit bookmark' : 'New bookmark'}">
-    <div class="bookmark-form-head"><div><h2>${editing ? 'Edit bookmark' : 'New bookmark'}</h2><p>Keep an important team resource in the shared workspace.</p></div><button class="ibtn" data-a="closeBookmarkForm" aria-label="Close">${ic('x', 16)}</button></div>
-    <div class="bookmark-form-grid">
-      <div class="field bookmark-url-field"><label class="label" for="bookmark-url">URL</label><input class="input" id="bookmark-url" type="url" inputmode="url" value="${esc(draft.url)}" data-in="bookmarkDraft" data-field="url" placeholder="https://example.com" autocomplete="url"><div class="bookmark-metadata-row" translate="no"><span class="hint" role="status" data-bookmark-metadata-status>${kc('Title and description are filled in automatically when available.', 'Заголовок и описание заполнятся автоматически, если доступны.')}</span><button class="btn btn-ghost btn-sm" data-a="bookmarkMetadata">${kc('Get details', 'Заполнить по ссылке')}</button></div></div>
+  return `${H(editing ? 'Edit bookmark' : 'New bookmark')}<div class="modal-b" data-keep="bookmark-editor"><div class="bookmark-form-grid">
+      <div class="field bookmark-url-field"><label class="label" for="bookmark-url">URL</label><input class="input" id="bookmark-url" autofocus aria-describedby="bookmark-url-error" type="url" inputmode="url" value="${esc(draft.url)}" data-in="bookmarkDraft" data-field="url" placeholder="https://example.com" autocomplete="url"><span id="bookmark-url-error" class="err" role="alert"></span><div class="bookmark-metadata-row" translate="no"><span class="hint" role="status" data-bookmark-metadata-status>${kc('Title and description are filled in automatically when available.', 'Заголовок и описание заполнятся автоматически, если доступны.')}</span><button class="btn btn-ghost btn-sm" data-a="bookmarkMetadata">${kc('Get details', 'Заполнить по ссылке')}</button></div></div>
       <div class="field"><label class="label" for="bookmark-title">Bookmark title</label><input class="input" id="bookmark-title" value="${esc(draft.title)}" data-in="bookmarkDraft" data-field="title" placeholder="Resource title"></div>
+      <div class="field"><label class="label" for="bookmark-folder">Folder</label><select class="select" id="bookmark-folder" data-in="bookmarkDraft" data-field="folder"><option value="">No folder</option>${folders.map(folder => `<option value="${folder.id}" ${draft.folder === folder.id ? 'selected' : ''} translate="no">${esc(folder.name)}</option>`).join('')}</select></div>
+</div><details class="bookmark-extra" ${editing || draft.excerpt ? 'open' : ''}><summary translate="no">${kc('Description, tags and more', 'Описание, теги и другое')}</summary><div class="bookmark-form-grid">
       <label class="field bookmark-description-field" translate="no">${kc('Saved excerpt', 'Сохранённый фрагмент')}<textarea class="textarea" data-in="bookmarkDraft" data-field="excerpt" maxlength="8000">${esc(draft.excerpt || '')}</textarea></label><label class="field" translate="no">${kc('Shared processing status', 'Общий статус обработки')}<select class="select" data-in="bookmarkDraft" data-field="readingStatus">${[
         ['unread', kc('To read', 'Прочитать')],
         ['reading', kc('In progress', 'В работе')],
@@ -66,17 +67,17 @@ function bookmarkForm(folders) {
         .join(
           '',
         )}</select></label><div class="field bookmark-description-field"><label class="label" for="bookmark-description">Description</label><textarea class="textarea" id="bookmark-description" data-in="bookmarkDraft" data-field="description" placeholder="Why this resource is useful">${esc(draft.description)}</textarea></div>
-      <div class="field"><label class="label" for="bookmark-folder">Folder</label><select class="select" id="bookmark-folder" data-in="bookmarkDraft" data-field="folder"><option value="">No folder</option>${folders.map(folder => `<option value="${folder.id}" ${draft.folder === folder.id ? 'selected' : ''} translate="no">${esc(folder.name)}</option>`).join('')}</select></div>
+
       <div class="field"><label class="label" for="bookmark-importance">Importance</label><select class="select" id="bookmark-importance" data-in="bookmarkDraft" data-field="importance">${Object.entries(
         IMPORTANCE,
       )
         .map(([value, meta]) => `<option value="${value}" ${draft.importance === value ? 'selected' : ''}>${meta.label}</option>`)
         .join('')}</select></div>
       <div class="field bookmark-tags-field"><label class="label" for="bookmark-tags">Tags</label><input class="input" id="bookmark-tags" value="${esc(draft.tags)}" data-in="bookmarkDraft" data-field="tags" placeholder="design, research, tools"><span class="hint">Separate tags with commas.</span></div>
-    </div>
-    <div class="bookmark-form-actions"><button class="btn btn-secondary" data-a="closeBookmarkForm">Close</button><button class="btn btn-primary" data-a="saveBookmark">${ic('check', 14)}${editing ? 'Save changes' : 'Add bookmark'}</button></div>
-  </section>`;
-}
+    </div></details></div>
+    <div class="modal-f bookmark-form-actions"><button class="btn btn-secondary" data-a="closeBookmarkForm">Close</button><button class="btn btn-primary" data-a="saveBookmark">${ic('check', 14)}${editing ? 'Save changes' : 'Add bookmark'}</button></div>
+  `;
+};
 
 function bookmarkCard(link, folders, readOnly) {
   const parsed = safeUrl(link.url);
@@ -204,17 +205,15 @@ export function pageBookmarks() {
 ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared links, references, and useful resources for the team.</p></div><div class="row acts">${pageIntroduction('Shared links, references, and useful resources for the team.')}${readOnly ? '' : `<details class="ui-menu bookmark-head-more" ${disclosureAttributes('bookmark-head:more')}><summary class="ibtn" aria-label="${kc('More actions', 'Другие действия')}">${ic('ellipsis', 16)}</summary><div><button data-a="webCaptureHelp">${kc('Web capture', 'Сбор из браузера')}</button></div></details><button class="btn btn-secondary bookmark-capture-wide" data-a="webCaptureHelp" aria-label="${kc('Web capture', 'Сбор из браузера')}" translate="no">${ic('globe', 14)}<span class="hide-m">${kc('Web capture', 'Сбор из браузера')}</span></button><button class="btn btn-primary" data-a="newBookmark" aria-label="Add bookmark" title="Add bookmark">${ic('plus', 14)}<span class="hide-m">Add bookmark</span></button>`}</div>`, 'bookmarks-head compact-page-head')}
     <section class="bookmark-summary" aria-label="Bookmark summary"><span>${links.filter(link => !link.is_archived).length} active</span><span>${unread} unread</span><span translate="no">${uiCount(folders.length, 'folder')}</span></section>
     ${
-      S.ui.bookmarkForm && !readOnly
-        ? bookmarkForm(folders)
-        : readOnly
-          ? ''
-          : bookmarkDrafts()
-              .filter(({ id }) => !id || links.some(link => link.id === id))
-              .map(
-                ({ id, draft }) =>
-                  `<div class="bookmark-draft-row" translate="no"><span>${kc('Draft', 'Черновик')} · ${esc(draft.title || draft.url || kc('New bookmark', 'Новая закладка'))}</span><button class="btn btn-secondary" data-a="resumeBookmarkDraft" data-id="${esc(id)}">${kc('Continue', 'Продолжить')}</button><button class="btn btn-ghost" data-a="discardBookmarkDraft" data-id="${esc(id)}">${kc('Delete draft', 'Удалить черновик')}</button></div>`,
-              )
-              .join('')
+      readOnly
+        ? ''
+        : bookmarkDrafts()
+            .filter(({ id }) => !id || links.some(link => link.id === id))
+            .map(
+              ({ id, draft }) =>
+                `<div class="bookmark-draft-row" translate="no"><span>${kc('Draft', 'Черновик')} · ${esc(draft.title || draft.url || kc('New bookmark', 'Новая закладка'))}</span><button class="btn btn-secondary" data-a="resumeBookmarkDraft" data-id="${esc(id)}">${kc('Continue', 'Продолжить')}</button><button class="btn btn-ghost" data-a="discardBookmarkDraft" data-id="${esc(id)}">${kc('Delete draft', 'Удалить черновик')}</button></div>`,
+            )
+            .join('')
     }
 
     <div class="seg bookmark-search-scope" role="group" aria-label="${kc('Search in', 'Область поиска')}" translate="no">

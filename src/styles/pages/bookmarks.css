@@ -586,3 +586,34 @@
     padding-block: 12px;
   }
 }
+
+.bookmark-editor .bookmark-form-actions {
+  margin-top: 0;
+}
+.bookmark-extra summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+}
+.bookmark-extra summary::before {
+  content: '＋';
+  margin-right: 8px;
+}
+.bookmark-extra[open] summary::before {
+  content: '−';
+}
+#bookmark-url-error:empty {
+  display: none;
+}
+.bookmark-editor .bookmark-form-grid {
+  gap: 12px;
+}
+.bookmark-editor .bookmark-form-grid > .field {
+  min-width: 0;
+}
+
+.bookmark-editor .bookmark-form-actions .btn-secondary {
+  flex: 0 0 auto;
+}

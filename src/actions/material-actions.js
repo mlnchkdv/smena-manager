@@ -54,10 +54,11 @@ function emptyBookmarkDraft(folder = '') {
 }
 
 function normalizedBookmarkUrl(value) {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value.trim()) && !/^https?:\/\//i.test(value.trim())) return null;
   const candidate = /^https?:\/\//i.test(value.trim()) ? value.trim() : `https://${value.trim()}`;
   try {
     const parsed = new URL(candidate);
-    return ['http:', 'https:'].includes(parsed.protocol) ? parsed : null;
+    return ['http:', 'https:'].includes(parsed.protocol) && !parsed.hostname.includes('%') && !parsed.username && !parsed.password ? parsed : null;
   } catch {
     return null;
   }
@@ -710,8 +711,7 @@ A.resumeBookmarkDraft = el => {
   if (S.ui.currentUser?.role === 'viewer' || !draft || (id && !bookmarkCollections().links.some(link => link.id === id))) return;
   S.ui.bookmarkEditing = id || null;
   S.ui.bookmarkDraft = { ...draft };
-  S.ui.bookmarkForm = true;
-  render();
+  showBookmarkForm();
   document.getElementById('bookmark-url')?.focus();
 };
 A.discardBookmarkDraft = el => {
@@ -723,16 +723,22 @@ A.newBookmark = () => {
 
   S.ui.bookmarkEditing = null;
   S.ui.bookmarkDraft = emptyBookmarkDraft(S.ui.bookmarkFolder !== 'all' && S.ui.bookmarkFolder !== 'root' ? S.ui.bookmarkFolder : '');
-  S.ui.bookmarkForm = true;
-  render();
+  showBookmarkForm();
   requestAnimationFrame(() => document.getElementById('bookmark-url')?.focus());
 };
-A.closeBookmarkForm = () => {
-  S.ui.bookmarkForm = false;
-  S.ui.bookmarkEditing = null;
-  S.ui.bookmarkDraft = emptyBookmarkDraft();
-  render();
-};
+function showBookmarkForm() {
+  S.ui.bookmarkForm = true;
+  openModal({
+    type: 'bookmarkForm',
+    beforeClose() {
+      S.ui.bookmarkForm = false;
+      S.ui.bookmarkEditing = null;
+      S.ui.bookmarkDraft = emptyBookmarkDraft();
+      return true;
+    },
+  });
+}
+A.closeBookmarkForm = () => closeModal();
 A.editBookmark = el => {
   if (deviceDraft('bookmark', el.dataset.id)) return A.resumeBookmarkDraft(el);
   const link = bookmarkCollections().links.find(item => item.id === el.dataset.id);
@@ -748,11 +754,11 @@ A.editBookmark = el => {
     excerpt: link.excerpt || '',
     readingStatus: link.readingStatus || (link.is_read ? 'done' : 'unread'),
   };
-  S.ui.bookmarkForm = true;
-  render();
+  showBookmarkForm();
   requestAnimationFrame(() => document.getElementById('bookmark-title')?.focus());
 };
 A.saveBookmark = () => {
+  if (!S.ui.bookmarkForm || S.ui.modals.at(-1)?.type !== 'bookmarkForm') return;
   if (S.ui.currentUser?.role === 'viewer') return;
   if (S.ui.bookmarkEditing && !bookmarkCollections().links.some(link => link.id === S.ui.bookmarkEditing)) {
     toast('This bookmark no longer exists. Refresh the list and try again.', { kind: 'error' });
@@ -761,7 +767,9 @@ A.saveBookmark = () => {
   const draft = S.ui.bookmarkDraft;
   const parsed = normalizedBookmarkUrl(draft.url);
   if (!parsed) {
-    toast('Enter a valid HTTP or HTTPS URL.', { kind: 'error' });
+    const error = document.getElementById('bookmark-url-error');
+    if (error) error.textContent = isRussian() ? 'Введите ссылку с http:// или https://' : 'Enter an HTTP or HTTPS URL.';
+    document.getElementById('bookmark-url')?.setAttribute('aria-invalid', 'true');
     document.getElementById('bookmark-url')?.focus();
     return;
   }
@@ -811,6 +819,7 @@ A.saveBookmark = () => {
         created_at: now,
       });
     writeDeviceDraft('bookmark', S.ui.bookmarkEditing || '', null);
+    S.ui.modals.pop();
     S.ui.bookmarkForm = false;
     S.ui.bookmarkEditing = null;
     S.ui.bookmarkDraft = emptyBookmarkDraft();
@@ -927,7 +936,11 @@ IN.bookmarkFolder = el => {
 };
 IN.bookmarkDraft = el => {
   S.ui.bookmarkDraft[el.dataset.field] = el.value;
-  if (el.dataset.field === 'url') scheduleBookmarkMetadata();
-  else if (S.ui.bookmarkDraft.pageAutofill) delete S.ui.bookmarkDraft.pageAutofill[el.dataset.field];
+  if (el.dataset.field === 'url') {
+    el.removeAttribute('aria-invalid');
+    const error = document.getElementById('bookmark-url-error');
+    if (error) error.textContent = '';
+    scheduleBookmarkMetadata();
+  } else if (S.ui.bookmarkDraft.pageAutofill) delete S.ui.bookmarkDraft.pageAutofill[el.dataset.field];
   rememberBookmarkDraft();
 };

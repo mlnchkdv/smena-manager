@@ -1092,6 +1092,7 @@ test('shared content, files, settings, and backups persist through core workflow
   await page.locator('[data-a="newBookmark"]').first().click();
   await page.locator('#bookmark-url').fill(`https://example.com/team-guide-${browserName}`);
   await page.locator('#bookmark-title').fill(bookmarkTitle);
+  await page.locator('.bookmark-extra summary').click();
   await page.locator('#bookmark-description').fill('Проверка общей коллекции ссылок');
   await expectRussianUi(page, 'bookmark editor');
   await page.locator('[data-a="saveBookmark"]').click();
