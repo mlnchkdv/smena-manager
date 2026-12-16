@@ -804,7 +804,22 @@ function focusWhiteboardCard(id) {
   paintView();
   return true;
 }
-A.whiteboardFocusCard = el => focusWhiteboardCard(el.dataset.id);
+A.whiteboardFocusCard = el => {
+  const s = whiteboardState(),
+    { x, y, zoom, fit, autoFit } = s;
+  if (focusWhiteboardCard(el.dataset.id) && zoom < 0.65) {
+    s.overviewCamera = { x, y, zoom, fit, autoFit };
+    render();
+  }
+};
+A.whiteboardReturnOverview = () => {
+  const s = whiteboardState();
+  if (!s.overviewCamera) return;
+  Object.assign(s, s.overviewCamera);
+  delete s.overviewCamera;
+  render();
+  paintView();
+};
 A.whiteboardFocusSelection = () => {
   const state = whiteboardState();
   const fit = () => {

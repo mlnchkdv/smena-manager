@@ -1630,3 +1630,29 @@
     min-height: 44px;
   }
 }
+
+.whiteboard-stage {
+  position: relative;
+}
+.whiteboard-stage .board-overview-action {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  max-width: calc(100% - 16px);
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  z-index: 4;
+  font-size: 12px;
+}
+.board-overview-action span {
+  overflow-wrap: anywhere;
+  max-height: 5em;
+  overflow: auto;
+  text-align: start;
+}
+.whiteboard-stage:not(:has(.whiteboard-viewport[data-overview='true'])) .board-card-focus {
+  display: none;
+}
+.whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='group'] .whiteboard-drag strong {
+  transform: translateY(-100%);
+}
