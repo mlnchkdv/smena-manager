@@ -1411,3 +1411,10 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 640px) and (min-height: 600px) {
+  .graph-page:not(.is-focused) .graph-layout:not(:has(.graph-list)) {
+    flex-basis: clamp(344px, 55dvh, 460px);
+    min-height: clamp(344px, 55dvh, 460px);
+  }
+}
