@@ -73,8 +73,7 @@ function nextMilestone(row, today) {
 function projectSignals(row, mobileDate) {
   const reasons = [];
   if (mobileDate && row.overdue) return `<div class="portfolio-signals">${taskCount(row, 'overdue', row.overdue, 'Overdue tasks', true)}</div>`;
-  if (mobileDate && row.next?.date < mobileDate)
-    reasons.push(`<span>${isRussian() ? 'Просрочен этап' : 'Overdue milestone'} · ${esc(row.next.name || t('Unnamed milestone'))}</span>`);
+  if (mobileDate && row.next?.date < mobileDate) reasons.push(nextMilestone(row, mobileDate));
   if (row.unassigned) reasons.push(`<span>${t('Without assignee')}: ${taskCount(row, 'unassigned', row.unassigned, 'Without assignee')}</span>`);
   return reasons.length ? `<div class="portfolio-signals">${reasons.join('')}</div>` : '';
 }
