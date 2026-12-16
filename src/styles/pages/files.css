@@ -1432,3 +1432,29 @@
     max-width: 100%;
   }
 }
+
+.files-folders-head[data-empty='true'] > :is(h2, .num, [data-a='toggleFileFolders'], .files-folder-jump, [data-a='browseFileFolders']) {
+  display: none;
+}
+.files-page .workspace-file-name .ftype:not(:has(img, video)) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+}
+.files-details-panel .files-statistics[open] .files-summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  position: static;
+  width: 100%;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .files-page .workspace-file-name {
+    width: 100%;
+    min-height: 44px;
+  }
+  .files-page .workspace-file-location summary {
+    min-height: 44px;
+  }
+}
