@@ -15,6 +15,8 @@ export function projOverview(p) {
   const pr = progressOf(p.id);
   const cnt = STATUSES.map(s => ({ s, n: ts.filter(t => t.status === s.id).length }));
   const over = ts.filter(isOver);
+  const statusButton = c =>
+    `<button class="row project-status-link" style="gap:5px" data-a="goFilteredList" data-id="${p.id}" data-st="${c.s.id}">${stIcon(c.s.id, 12)}<span class="muted">${c.s.name}</span><b class="num" style="font-weight:600">${c.n}</b></button>`;
   const soon = sortTasks(
     ts.filter(t => t.status !== 'done' && t.due),
     { f: 'due', dir: 1 },
@@ -41,15 +43,18 @@ export function projOverview(p) {
             <div class="stackbar" style="height:8px;margin-bottom:12px">${cnt
               .filter(c => c.n)
               .map(c => `<i style="width:${(c.n / Math.max(ts.length, 1)) * 100}%;background:var(--st-${c.s.id})" title="${c.s.name}: ${c.n}"></i>`)
+              .join('')}</div>
+            <div class="row" style="flex-wrap:wrap;gap:14px;font-size:12.5px">${cnt
+              .filter(c => c.n)
+              .map(statusButton)
               .join('')}${
               cnt.some(c => !c.n)
                 ? `<details><summary translate="no">${isRussian() ? 'Пустые статусы' : 'Empty statuses'}</summary>${cnt
                     .filter(c => !c.n)
-                    .map(c => `<i style="width:${(c.n / Math.max(ts.length, 1)) * 100}%;background:var(--st-${c.s.id})" title="${c.s.name}: ${c.n}"></i>`)
+                    .map(statusButton)
                     .join('')}</details>`
                 : ''
             }</div>
-            <div class="row" style="flex-wrap:wrap;gap:14px;font-size:12.5px">${cnt.map(c => `<button class="row project-status-link" style="gap:5px" data-a="goFilteredList" data-id="${p.id}" data-st="${c.s.id}">${stIcon(c.s.id, 12)}<span class="muted">${c.s.name}</span><b class="num" style="font-weight:600">${c.n}</b></button>`).join('')}</div>
           </div></section>
         ${projectCycleSummary(p, ts)}${knowledgeHub('project', p.id)}<section class="panel"><div class="panel-h"><h2>Coming up</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="list">View list</button></div></div>${soon.map(t => miniRow(t, { noProj: true })).join('') || empty('circle-check', 'Nothing scheduled', 'Tasks with due dates will show up here.', '', 'sm')}</section>
       </div>
