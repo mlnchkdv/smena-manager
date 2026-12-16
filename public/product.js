@@ -61,7 +61,7 @@ if (tabs.length) {
     if (requested) select(requested, true);
   };
   window.addEventListener('hashchange', selectFromHash);
-  document.querySelectorAll('.hero-paths a, [data-demo-entry]').forEach(link =>
+  document.querySelectorAll('.hero-paths a, .demo-steps a, [data-demo-entry]').forEach(link =>
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const tab = tabs.find(tab => tab.hash === link.hash);
