@@ -8,7 +8,7 @@ import { av, prIcon, stIcon } from '../ui/helpers.js';
 import { A } from '../actions/actions.js';
 import { fxc, render } from '../shell/render.js';
 import { applyView, viewOf, viewToolbar } from '../shell/view-engine.js';
-import { calendarItemsForView } from '../core/calendar-data.js';
+import { calendarItemsForView, nearestSchedule } from '../core/calendar-data.js';
 import { calendarPlanItem } from '../ui/calendar-plan-item.js';
 import { isRussian, t } from '../core/i18n.js';
 import { disclosureAttributes } from '../ui/disclosure.js';
@@ -18,6 +18,18 @@ A.toggleCalendarControls = () => {
   S.ui.calendarControlsOpen = !S.ui.calendarControlsOpen;
   render();
 };
+A.jumpSchedule = el => {
+  S.ui.calAgendaAnchor = S.ui.calDate = el.dataset.date;
+  render();
+  document.querySelector('[data-calendar-anchor]')?.focus();
+};
+function emptyAgenda(ts, opt, start) {
+  const next = nearestSchedule(ts, opt, start),
+    layers = S.prefs.calendarLayers ?? 3;
+  const labels = [t('Tasks'), opt.events ? t('Events') : '', t('Milestones'), t('Project deadlines')].filter((l, i) => l && layers & (1 << i));
+  const undated = ts.filter(t => !t.due && t.status !== 'done');
+  return `<div class="stack"><p role="status">No dates in the selected calendar layers this month.</p><span class="hint" translate="no">${labels.join(' · ') || (isRussian() ? 'Выберите слои' : 'Choose layers')}</span><div class="row" style="flex-wrap:wrap"><button class="btn btn-secondary" data-a="calNav" data-d="0">Today</button>${next ? `<button class="btn btn-secondary" data-a="jumpSchedule" data-date="${esc(next)}" translate="no">${isRussian() ? 'Ближайшая дата' : 'Nearest date'} · ${fmtDate(next)}</button>` : ''}</div>${undated.length && !next ? `<details><summary translate="no">${isRussian() ? 'Задачи без срока' : 'Undated tasks'} · ${undated.length}</summary>${undated.map(t => `<button class="addrow" data-a="openTask" data-id="${esc(t.id)}" translate="no">${esc(t.title)}</button>`).join('')}</details>` : ''}</div>`;
+}
 export function calendarHtml(ts, opt = {}) {
   const cur = parse(S.ui.calDate);
   const mode = calendarMode();
@@ -46,7 +58,7 @@ export function calendarHtml(ts, opt = {}) {
     const day = ds =>
       `<section data-cal-date="${ds}" ${target === ds ? 'data-calendar-anchor tabindex="-1"' : ''}>${target === ds && ds !== S.ui.calAgendaAnchor ? `<p class="hint" role="status">${ds > S.ui.calAgendaAnchor ? 'Next scheduled day' : 'No later items. Showing the nearest earlier items.'}</p>` : ''}<h3>${fmtDate(ds, true)}</h3>${itemsOn(ds).map(chip).join('')}</section>`;
     const earlier = target ? scheduled.filter(ds => ds < target) : [];
-    body = `<div class="cal-agenda">${earlier.length ? `<details class="cal-agenda-earlier" ${disclosureAttributes('calendar-earlier:' + S.ui.calDate)}><summary><span>Earlier days</span> · ${earlier.length}</summary>${earlier.map(day).join('')}</details>` : ''}${(target ? scheduled.filter(ds => ds >= target) : scheduled).map(day).join('') || '<p class="empty" role="status">No dates in the selected calendar layers this month.</p>'}</div>`;
+    body = `<div class="cal-agenda">${earlier.length ? `<details class="cal-agenda-earlier" ${disclosureAttributes('calendar-earlier:' + S.ui.calDate)}><summary><span>Earlier days</span> · ${earlier.length}</summary>${earlier.map(day).join('')}</details>` : ''}${(target ? scheduled.filter(ds => ds >= target) : scheduled).map(day).join('') || emptyAgenda(ts, opt, dates[0])}</div>`;
   } else if (mode === 'month') {
     label = `${MONL[cur.getMonth()]} ${cur.getFullYear()}`;
     const first = new Date(cur.getFullYear(), cur.getMonth(), 1);

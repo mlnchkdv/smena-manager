@@ -45,6 +45,8 @@ export function tlControls(key = 'timeline') {
   }`;
   return `${collectionOptions(options, { key: `timeline:${key}`, label: 'Timeline view', active: !listMode() && S.ui.tlZoom === 'month' })}<input type="date" class="input tl-date-picker" data-in="tlAnchor" value="${S.ui.tlAnchor || iso(TODAY)}" aria-label="Focus date"><button class="btn btn-ghost" data-a="tlToday" aria-label="Today" title="Today">${ic('crosshair', 14)}<span class="hide-m">Today</span></button>`;
 }
+const missingDates = () =>
+  isRussian() ? 'Укажите срок задачи или дату этапа. Дата начала необязательна.' : 'Add a task due date or a milestone date. A start date is optional.';
 export function timelineHtml(ts, key, p) {
   const previous = document.getElementById('tl-right');
   if (previous?.dataset.viewportKey && !S.ui.tlResetPosition) rememberTimelinePosition(previous);
@@ -85,7 +87,7 @@ export function timelineHtml(ts, key, p) {
           const groupStart = i === 0 || page.items[i - 1].date !== item.date;
           return `${groupStart ? `<h3 class="hint"${focused}>${fmtDate(item.date, true)}</h3>` : ''}<button class="tl-agenda-item"${groupStart ? '' : focused} ${m ? `data-a="go" data-r="project" data-id="${project?.id || ''}" data-tab="overview"` : `data-a="openTask" data-id="${item.task.id}"`}><span>${m ? ic('diamond', 15) : stIcon(item.task.status, 15)}</span><span class="grow min0"><strong translate="no">${esc(m?.name || item.task.title)}</strong><span class="hint" translate="no">${esc(project?.name || '')}</span></span>${m ? '' : av(item.task.assignee, 'sm', false)}</button>`;
         })
-        .join('') || empty('calendar', 'Nothing on the timeline', 'Give tasks a start and due date to see them here.')
+        .join('') || empty('calendar', 'Nothing on the timeline', missingDates())
     }${paginationHtml(page, 'timeline')}</div>`;
   }
   const dw = S.ui.tlZoom === 'week' ? 32 : 11;
@@ -187,7 +189,7 @@ export function timelineHtml(ts, key, p) {
     return empty(
       'chart-gantt',
       'Nothing on the timeline',
-      'Give tasks a start and due date to see them here.',
+      missingDates(),
       `<button class="btn btn-primary btn-sm" data-a="newTask" ${p ? `data-project="${p.id}"` : ''}>${ic('plus', 14)}New task</button>`,
     );
   const todayX = diffD(TODAY, rs) * dw;
