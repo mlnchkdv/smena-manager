@@ -471,3 +471,18 @@
 .research-plan-total {
   font-size: var(--fs-sm, 13px);
 }
+
+@media (max-width: 480px) {
+  .research-catalog-tools .research-toolbar > .seg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    width: 100%;
+  }
+  .research-catalog-tools .research-toolbar > .seg button {
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.2;
+    padding-inline: 3px;
+  }
+}
