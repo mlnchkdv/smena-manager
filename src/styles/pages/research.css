@@ -464,3 +464,10 @@
     padding-block: 9px;
   }
 }
+
+.research-experiment-overview > .research-actions {
+  margin: 8px 0 16px;
+}
+.research-plan-total {
+  font-size: var(--fs-sm, 13px);
+}
