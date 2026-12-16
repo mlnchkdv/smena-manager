@@ -788,3 +788,11 @@
     row-gap: 6px;
   }
 }
+
+@media (max-width: 640px) {
+  .knowledge-main
+    .knowledge-content:has(.knowledge-breadcrumbs[data-root='true']):has(.knowledge-folder-title-button):has(.knowledge-preview-card)
+    > .knowledge-folder-disclosure:not([open]) {
+    display: none;
+  }
+}
