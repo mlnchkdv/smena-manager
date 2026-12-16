@@ -1723,6 +1723,7 @@ A.openMnav = el => {
   S.ui.mnav = true;
   render();
   document.querySelector('.mobile-nav-close')?.focus();
+  document.querySelector('#workspace-navigation .sitem.on')?.scrollIntoView({ block: 'nearest' });
 };
 IN.settingsSection = el => go('settings', { sec: el.value });
 A.closeMnav = () => {

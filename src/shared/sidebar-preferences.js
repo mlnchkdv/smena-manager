@@ -26,14 +26,17 @@ export const NAVIGATION_ITEMS = Object.freeze([
   ['settings', 'Settings', 'settings', 'personal'],
 ]);
 const routes = SIDEBAR_ITEMS.map(item => item[0]);
-export const defaultSidebar = () => ({ version: 1, order: [...routes], hidden: [], counts: true, projects: true, teams: true });
+const validPins = pins =>
+  Array.isArray(pins) && pins.length === 2 && new Set(pins).size === 2 && pins.every(k => routes.includes(k) && k !== 'home' && k !== 'mytasks');
+export const defaultSidebar = () => ({ pins: ['projects', 'inbox'], version: 1, order: [...routes], hidden: [], counts: true, projects: true, teams: true });
 export function validSidebar(value) {
   return Boolean(
     value &&
     typeof value === 'object' &&
     !Array.isArray(value) &&
     value.version === 1 &&
-    Object.keys(value).every(k => ['version', 'order', 'hidden', 'counts', 'projects', 'teams'].includes(k)) &&
+    Object.keys(value).every(k => ['pins', 'version', 'order', 'hidden', 'counts', 'projects', 'teams'].includes(k)) &&
+    (value.pins === undefined || validPins(value.pins)) &&
     Array.isArray(value.order) &&
     (value.order.length === routes.length || (value.order.length === routes.length - 1 && !value.order.includes('whiteboards'))) &&
     new Set(value.order).size === value.order.length &&
@@ -54,6 +57,7 @@ export function sidebarPreferences(raw) {
     if (!order.includes('whiteboards') && order.includes('bookmarks')) order.splice(order.indexOf('bookmarks') + 1, 0, 'whiteboards');
     const normalized = {
       ...defaults,
+      pins: validPins(value.pins) ? value.pins : defaults.pins,
       ...Object.fromEntries(['counts', 'projects', 'teams'].map(k => [k, typeof value[k] === 'boolean' ? value[k] : true])),
       order: [...order, ...routes.filter(k => !order.includes(k))],
       hidden: [...new Set(value.hidden.filter(k => routes.includes(k)))],

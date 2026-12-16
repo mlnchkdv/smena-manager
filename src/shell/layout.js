@@ -9,7 +9,7 @@ import { av, projectIconContent } from '../ui/helpers.js';
 import { ROUTE_NAMES } from './render.js';
 import { skeleton } from './skeletons.js';
 import { page404, stateFailed } from '../pages/errors.js';
-import { t as tr, workspaceDraftLabel, projectRuleConflictLabel } from '../core/i18n.js';
+import { isRussian, t as tr, workspaceDraftLabel, projectRuleConflictLabel } from '../core/i18n.js';
 import { fileCatalogInfo } from '../core/file-catalog-state.js';
 import { canManageTeams } from '../shared/workspace-permissions.js';
 import { appLocationPath } from '../shared/app-location.js';
@@ -311,9 +311,14 @@ export function renderBottomNav() {
   const r = S.ui.route;
   const unread = myNotifications().some(n => !n.read && n.type !== 'update');
   const b = (route, label, icon, extra = '') =>
-    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(tr(route === 'mytasks' ? 'Tasks' : label))}</span>${extra}</button>`;
+    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'Mine') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
   return `<nav class="bottomnav" aria-label="Primary">
-    ${b('home', 'Home', 'house')}${b('mytasks', 'My Tasks', 'circle-check')}${b('projects', 'Projects', 'folder-kanban')}${b('inbox', 'Inbox', 'inbox', unread ? '<span class="bdot"></span>' : '')}
+    ${b('home', 'Home', 'house')}${b('mytasks', 'My Tasks', 'circle-check')}${sidebarPreferences(S.prefs.sidebar)
+      .pins.map(k => {
+        const [, label, icon] = SIDEBAR_ITEMS.find(([key]) => key === k);
+        return b(k, label, icon, k === 'inbox' && unread ? '<span class="bdot"></span>' : '');
+      })
+      .join('')}
     <button id="bottom-menu-trigger" data-a="openMnav" aria-controls="workspace-navigation" aria-expanded="${!!S.ui.mnav}" aria-haspopup="dialog">${ic('ellipsis', 19)}<span>More</span></button>
   </nav>`;
 }

@@ -34,3 +34,17 @@ test('sidebar preferences belong only to the requesting member', () => {
   assert.deepEqual(JSON.parse(data._userPrefs.two.sidebar).hidden, []);
   assert.throws(() => applyPersonalSettings(data, 'one', { preferences: { sidebar: JSON.stringify({ ...one, hidden: ['settings'] }) } }), /Invalid/);
 });
+
+test('mobile pins are distinct and backwards compatible', () => {
+  const v = defaultSidebar();
+  delete v.pins;
+  assert.ok(validSidebar(v));
+  assert.deepEqual(sidebarPreferences(JSON.stringify(v)).pins, ['projects', 'inbox']);
+  for (const pins of [
+    ['files', 'files'],
+    ['home', 'files'],
+    ['settings', 'graph'],
+  ])
+    assert.equal(validSidebar({ ...v, pins }), false);
+  assert.ok(validSidebar({ ...v, pins: ['knowledge', 'files'] }));
+});

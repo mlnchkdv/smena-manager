@@ -722,3 +722,18 @@
     align-self: flex-start;
   }
 }
+
+@media (max-width: 900px) {
+  #workspace-navigation .sitem {
+    min-height: 44px;
+  }
+  .bottomnav button {
+    min-width: 0;
+  }
+  .bottomnav button span:not(.bdot) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
