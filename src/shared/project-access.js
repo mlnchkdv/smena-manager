@@ -25,3 +25,9 @@ export function trashProject(item) {
 export function trashProjectId(item) {
   return item?.data?.project?.id || item?.data?.task?.project || item?.data?.file?.project || null;
 }
+
+// Ordering is a preference, never a membership or permissions index.
+export function orderedProjects(data, memberId, role) {
+  const available = new Map((data.projects || []).filter(p => !p.archived && canReadProject(p, memberId, role)).map(p => [p.id, p]));
+  return [...new Set([...(data.projOrder || []), ...available.keys()])].map(id => available.get(id)).filter(Boolean);
+}

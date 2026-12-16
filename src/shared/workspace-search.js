@@ -1,4 +1,4 @@
-import { canReadProject } from './project-access.js';
+import { orderedProjects } from './project-access.js';
 import { textMatcher } from './search-query.js';
 import { canReadWhiteboard } from './whiteboards.js';
 
@@ -10,11 +10,7 @@ export function searchWorkspace(data, query, options = {}) {
   if (!q) return result;
   const limit = Math.min(100, Math.max(1, Number(options.limit) || 30));
   const has = textMatcher(q);
-  const projects = new Map(
-    (data.projects || [])
-      .filter(project => !project.archived && canReadProject(project, data.me, options.role || 'editor'))
-      .map(project => [project.id, project]),
-  );
+  const projects = new Map(orderedProjects(data, data.me, options.role).map(p => [p.id, p]));
   const tasks = new Map((data.tasks || []).filter(task => !task.archived && projects.has(task.project)).map(task => [task.id, task]));
   const collect = (key, items, matches) => {
     const source = [...(items || [])];
@@ -34,9 +30,7 @@ export function searchWorkspace(data, query, options = {}) {
     if (options.offsets) options.offsets[key] = offset;
   };
   collect('tasks', tasks.values(), task => has([task.title, task.key, String(task.desc || '').replace(/<[^>]+>/gu, '')].join(' ')));
-  collect('projects', (data.projOrder || [...projects.keys()]).map(id => projects.get(id)).filter(Boolean), project =>
-    has([project.name, project.desc].join(' ')),
-  );
+  collect('projects', projects.values(), project => has([project.name, project.desc].join(' ')));
   collect('people', data.members, member => !['removed', 'deactivated'].includes(member.status) && has([member.name, member.email, member.title].join(' ')));
   collect('files', data.files, file => !file.archived && (!file.project || projects.has(file.project)) && has(file.name));
   collect('comments', data.comments, comment => tasks.has(comment.task) && has(comment.text));

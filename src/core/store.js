@@ -8,7 +8,7 @@ import { queueWorkspaceSync } from './workspace-sync.js';
 import { workspaceDocumentData } from '../shared/workspace-documents.js';
 import { restoreUnauthorizedChanges } from '../shared/workspace-permissions.js';
 import { migrateLegacyWorkspaceBrand } from '../shared/workspace-brand.js';
-import { canReadProject } from '../shared/project-access.js';
+import { canReadProject, orderedProjects } from '../shared/project-access.js';
 import { migrateMilestoneIds } from '../shared/milestone-identity.js';
 import { queuePersonalPreferences } from './personal-preferences.js';
 import {
@@ -236,11 +236,7 @@ export const mem = id => D().members.find(m => m.id === id);
 export const proj = id => D().projects.find(p => p.id === id);
 export const task = id => D().tasks.find(t => t.id === id);
 export const pColor = p => (Object.hasOwn(PCOLORS, p?.color) ? PCOLORS[p.color] : normalizeProjectColor(p?.color) || PCOLORS.slate);
-export const visibleProjects = () =>
-  D()
-    .projOrder.map(proj)
-    .filter(Boolean)
-    .filter(p => !p.archived);
+export const visibleProjects = () => orderedProjects(D(), D().me, S.ui.currentUser?.role);
 export const canSee = p => canReadProject(p, D().me, S.ui.currentUser?.role || 'editor');
 export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived);
 export const allTasks = () => D().tasks.filter(t => !t.archived && canSee(proj(t.project)));

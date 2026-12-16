@@ -1,4 +1,4 @@
-import { canEditProject, canReadProject, entityProjectId, projectAccess, trashProject, trashProjectId } from '../shared/project-access.js';
+import { orderedProjects, canEditProject, canReadProject, entityProjectId, projectAccess, trashProject, trashProjectId } from '../shared/project-access.js';
 import { memberForProfile } from '../shared/member-identity.js';
 import { validateWhiteboardRestore } from './whiteboard-history.js';
 import { mergeWhiteboards } from './whiteboard-policy.js';
@@ -39,7 +39,7 @@ export function projectWorkspace(database, user) {
     return notificationRecipient(item, database) === memberId && (!projectId || readable.has(projectId));
   });
   data.notifPrefs = data.notifPrefs?.[memberId] ? { [memberId]: data.notifPrefs[memberId] } : {};
-  data.projOrder = (data.projOrder || []).filter(id => readable.has(id));
+  data.projOrder = orderedProjects(data, memberId, user.role).map(p => p.id);
   data.trash = (data.trash || []).filter(item => {
     const project = trashProject(item) || database.projects?.find(project => project.id === trashProjectId(item));
     return project ? canReadProject(project, memberId, user.role) : user.role === 'admin' || item.deletedBy === memberId;
