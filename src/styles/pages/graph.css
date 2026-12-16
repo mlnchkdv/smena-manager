@@ -1367,3 +1367,47 @@
     overflow: auto;
   }
 }
+
+@media (max-width: 640px) {
+  .graph-page .graph-toolbar:has(.graph-display-trigger) {
+    display: grid;
+    grid-template-columns: 44px 44px 44px minmax(0, 1fr);
+    gap: 4px;
+  }
+  .graph-page .graph-toolbar .graph-query-field {
+    grid-area: 1/1/2/-1;
+    min-width: 0;
+  }
+  .graph-page .graph-toolbar .graph-find {
+    grid-area: 2/1;
+  }
+  .graph-page .graph-toolbar .graph-filter-toggle {
+    grid-area: 2/2;
+    position: relative;
+    padding: 0;
+    width: 44px;
+    min-width: 0;
+  }
+  .graph-page .graph-toolbar .graph-filter-toggle > span:not(.cnt),
+  .graph-page .graph-toolbar .seg button > span {
+    display: none;
+  }
+  .graph-page .graph-toolbar .graph-filter-toggle .cnt {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .graph-page .graph-toolbar .graph-display-trigger {
+    grid-area: 2/3;
+  }
+  .graph-page .graph-toolbar .seg {
+    grid-area: 2/4;
+    justify-self: end;
+  }
+  .graph-page .graph-toolbar .seg button {
+    width: 44px;
+    min-width: 44px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+}
