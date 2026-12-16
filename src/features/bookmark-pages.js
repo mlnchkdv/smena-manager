@@ -498,12 +498,12 @@ function archiveSearchDialog(m, heading) {
     <form data-submit="runBookmarkArchiveSearch" class="bookmark-archive-search-form"><label class="field">${words('Words in saved pages', 'Слова в сохранённых страницах')}<input id="bookmark-archive-search-query" class="input" type="search" autofocus data-in="bookmarkArchiveSearchQuery" value="${esc(m.query)}" maxlength="200" ${m.busy ? 'readonly' : ''}></label><button class="btn btn-primary" ${m.busy ? 'disabled' : ''}>${words('Search', 'Найти')}</button></form>
     <p class="hint">${words('Searches the text in saved copies, including versions removed from the active list.', 'Поиск по тексту сохранённых копий, включая версии, убранные из активных.')}</p>
     ${results.length ? `<ul class="bookmark-archive-search-results">${results.join('')}</ul>` : ''}
-    ${empty ? `<p>${words('No matching saved pages.', 'Совпадений в сохранённых страницах нет.')}</p>` : ''}
+    ${empty && !m.changed && m.searched === m.query.trim() ? `<p>${m.total === 0 ? words('No saved versions to search. Save a page copy first.', 'Сохранённых версий пока нет. Сначала сохраните копию страницы.') : words('No matching saved pages. Bookmark titles and URLs are searched separately.', 'Совпадений в сохранённых страницах нет. Названия и адреса закладок ищутся отдельно.')}</p><button class="btn btn-secondary" data-a="searchBookmarkCatalog">${words('Search bookmarks instead', 'Искать в закладках')}</button>` : ''}
   </div>${
     progress || pager || m.error
       ? `<div class="modal-f bookmark-archive-search-footer" translate="no">
     ${m.error ? `<p role="alert">${esc(m.error)}</p>` : ''}
-    <span id="bookmark-archive-search-progress" role="status" tabindex="-1">${progress}</span>${pager}
+    <span id="bookmark-archive-search-progress" role="status" tabindex="-1">${progress}${m.scanned != null && !m.busy ? ' · ' + words('Matches', 'Найдено') + ' ' + results.length : ''}</span>${pager}
   </div>`
       : ''
   }`;
