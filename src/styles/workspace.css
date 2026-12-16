@@ -826,30 +826,21 @@
 }
 @container workspace (max-width: 520px) {
   .set .themecards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 6px;
   }
   .set .themecards .tcard {
-    padding: 6px;
-    min-height: 60px;
-    justify-content: flex-end;
+    padding: 8px 12px;
+    min-height: 44px;
+    align-items: stretch;
+    justify-content: center;
   }
   .set .themecards .tprev {
     display: none !important;
   }
-  .set .themecards .tcard.on .tprev {
-    display: grid !important;
-    height: 54px;
-  }
   .set .themecards .tcard > .row {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px !important;
-    font-size: var(--fs-xs) !important;
-    text-align: center;
-  }
-  .set .themecards .tcard > .row > .sp {
-    display: none;
+    width: 100%;
+    margin: 0;
   }
 }
 @media (max-width: 640px), (pointer: coarse) {
