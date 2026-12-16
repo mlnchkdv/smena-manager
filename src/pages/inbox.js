@@ -17,7 +17,7 @@ import { A, IN } from '../actions/actions.js';
 IN.inboxCategory = el => A.set({ dataset: { k: 'inboxCat', v: el.value } });
 import { render } from '../shell/render.js';
 import { notificationReadButton, signInGroup } from '../ui/notification-controls.js';
-import { notificationWorkflow } from '../ui/notification-workflow.js';
+import { notificationModes, notificationWorkflow } from '../ui/notification-workflow.js';
 import { segmentedControl } from '../ui/segmented-control.js';
 import { inboxCategoryMatches } from '../shared/notification-workflow.js';
 
@@ -89,7 +89,7 @@ export function pageInbox() {
   return `<div class="page flush">
     <div class="inbox-grid ${narrow ? 'inbox-narrow' : ''} ${sel ? 'has-selection' : ''} ${preview ? '' : 'preview-hidden'}">
       <div class="inbox-feed" ${narrow && sel ? 'inert' : ''} style="border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0">
-        <div class="inbox-heading"><h1>Inbox</h1>${notificationWorkflow('inbox')}<div class="inbox-heading-actions">
+        ${notificationModes(cat === 'actionable')}<div class="inbox-heading"><h1>Inbox</h1>${notificationWorkflow('inbox')}<div class="inbox-heading-actions">
           ${segmentedControl({
             label: tr('Notification filter'),
             key: 'inboxUnread',

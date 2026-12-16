@@ -220,3 +220,18 @@
     padding: 16px;
   }
 }
+
+.event-modes {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 6px;
+  flex-shrink: 0;
+}
+.event-modes button {
+  min-height: 36px;
+}
+@media (pointer: coarse) {
+  .event-modes button {
+    min-height: 44px;
+  }
+}

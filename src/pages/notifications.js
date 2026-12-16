@@ -8,7 +8,7 @@ import { notificationReadButton, signInGroup } from '../ui/notification-controls
 import { segmentedControl } from '../ui/segmented-control.js';
 import { inboxEventGroups } from '../shared/inbox-groups.js';
 import { disclosureAttributes } from '../ui/disclosure.js';
-import { notificationWorkflow } from '../ui/notification-workflow.js';
+import { notificationModes, notificationWorkflow } from '../ui/notification-workflow.js';
 import { isRussian, t as tr } from '../core/i18n.js';
 
 function notificationRow(n) {
@@ -31,7 +31,7 @@ export function pageNotifications() {
   if (f === 'unread') ns = ns.filter(n => !n.read);
   const buckets = {};
   inboxEventGroups(ns).forEach(group => (buckets[dayBucket(group.notification.at)] ||= []).push(group));
-  return `<div class="page notifications-page layout-reading">
+  return `<div class="page notifications-page layout-reading">${notificationModes(false)}
     <div class="ph compact-page-head"><div><div class="notification-heading"><h1 class="row" style="gap:10px">Notifications ${unread ? `<span class="badge accent"><span class="sr">${esc(tr('Unread'))}: </span>${unread}</span>` : ''}</h1>${notificationWorkflow('notifications')}</div><p class="page-description" translate="no">${isRussian() ? 'Обзор событий. Для ответов на комментарии откройте «Входящие».' : 'Event overview. Open Inbox to reply to comments.'}</p></div>
       <div class="acts">${segmentedControl({
         label: 'Notification filter',

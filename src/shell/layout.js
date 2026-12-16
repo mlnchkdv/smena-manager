@@ -1,3 +1,4 @@
+import { inboxCategoryMatches } from '../shared/notification-workflow.js';
 import { shortcut } from '../ui/shortcut.js';
 import { isFavorite } from '../core/favorites.js';
 /* ---------- shell ---------- */
@@ -157,7 +158,7 @@ export function renderSidebar() {
     d = D();
   const menu = sidebarPreferences(S.prefs.sidebar);
   const notifications = myNotifications();
-  const unreadInbox = notifications.filter(n => !n.read && n.type !== 'update').length;
+  const unreadInbox = notifications.filter(n => !n.read && inboxCategoryMatches(n, 'actionable')).length;
   const unreadAll = notifications.filter(n => !n.read).length;
   const myOpen = allTasks().filter(t => t.assignee === d.me && t.status !== 'done' && t.due && diffD(parse(t.due), TODAY) <= 0).length;
   const fileProjectIds = new Set(
@@ -170,7 +171,7 @@ export function renderSidebar() {
   const counts = {
     inbox: unreadInbox,
     mytasks: myOpen,
-    notifications: unreadAll,
+    notifications: menu.hidden.includes('inbox') ? unreadAll : unreadAll - unreadInbox,
     files: fileCount,
     knowledge: d.knowledgeNotes?.length,
     bookmarks: d.links?.filter(link => !link.is_archived).length,
@@ -309,7 +310,7 @@ export function renderTopbar() {
 }
 export function renderBottomNav() {
   const r = S.ui.route;
-  const unread = myNotifications().some(n => !n.read && n.type !== 'update');
+  const unread = myNotifications().some(n => !n.read && inboxCategoryMatches(n, 'actionable'));
   const b = (route, label, icon, extra = '') =>
     `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'Mine') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
   return `<nav class="bottomnav" aria-label="Primary">

@@ -1,3 +1,16 @@
+import { A } from '../actions/actions.js';
+import { S } from '../core/store.js';
+A.notificationRequests = () => {
+  Object.assign(S.ui, { inboxCat: 'actionable', inboxQuery: '', inboxUnread: false, inboxSel: null });
+  A.go({ dataset: { r: 'inbox' } });
+};
+A.notificationEvents = () => {
+  S.ui.notifFilter = 'all';
+  A.go({ dataset: { r: 'notifications' } });
+};
+export function notificationModes(requests) {
+  return `<div class="seg event-modes" role="group" translate="no" aria-label="${isRussian() ? 'Центр событий' : 'Event center'}"><button data-a="notificationRequests" class="${requests ? 'on' : ''}" aria-pressed="${requests}">${isRussian() ? 'Обращения' : 'Requests'}</button><button data-a="notificationEvents" class="${!requests ? 'on' : ''}" aria-pressed="${!requests}">${isRussian() ? 'Все события' : 'All events'}</button></div>`;
+}
 import { pageIntroduction } from './page-introduction.js';
 import { isRussian } from '../core/i18n.js';
 export function notificationWorkflow(view) {
