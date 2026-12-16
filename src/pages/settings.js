@@ -216,7 +216,7 @@ export function settingsBody(sec, title) {
       return (
         H(isRussian() ? 'Оформление вашего интерфейса в текущем пространстве.' : 'Customize your interface in the current workspace.') +
         `
-      <div class="sblock" style="margin-top:0"><h2>Theme</h2><div class="themecards" style="margin-top:12px" role="radiogroup" aria-label="Theme">${[
+      <div class="sblock" style="margin-top:0"><h2>Theme</h2><p class="hint" translate="no">${isRussian() ? 'Личные настройки оформления. Не меняют вид у других участников.' : 'Personal appearance settings. Other members keep their own preferences.'}</p><div class="themecards" style="margin-top:12px" role="radiogroup" aria-label="Theme">${[
         ['light', 'Light'],
         ['dark', 'Dark'],
         ['system', 'System'],
@@ -245,18 +245,19 @@ export function settingsBody(sec, title) {
           }),
         )}
         ${srow('Content density', 'Spacing in tasks, notes, files and bookmarks. Touch targets stay accessible.', `<div class="seg" role="group" aria-label="Content density">${['comfortable', 'compact'].map(k => `<button class="${P.density === k ? 'on' : ''}" aria-pressed="${P.density === k}" data-a="setPref" data-k="density" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`)}
-        ${srow(
-          'Motion',
-          'Reduce animations for drawers, modals, and transitions.',
-          sel(
-            'motion',
-            [
-              ['system', 'Follow system'],
-              ['reduce', 'Reduce motion'],
-            ],
-            P.motion,
-          ),
-        )}
+        <div class="spacing-example" data-spacing="${P.density}" translate="no"><span>${ic('file-text', 15)}${isRussian() ? 'Заметка' : 'Note'}</span><span>${ic('circle-check', 15)}${isRussian() ? 'Задача' : 'Task'}</span></div>
+${srow(
+  'Motion',
+  'Reduce animations for drawers, modals, and transitions.',
+  sel(
+    'motion',
+    [
+      ['system', 'Follow system'],
+      ['reduce', 'Reduce motion'],
+    ],
+    P.motion,
+  ),
+)}
       </div>
       <div class="sblock"><h2>Accent color</h2>${srow(
         'Accent',
