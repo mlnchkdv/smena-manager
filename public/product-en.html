@@ -39,7 +39,7 @@
       <div class="header-actions">
         <button class="theme-toggle" type="button" data-product-theme aria-label="Dark theme" aria-pressed="false"><span aria-hidden="true">◐</span></button
         ><a class="language" href="/product.html" lang="ru" hreflang="ru" aria-label="Русский">RU</a
-        ><a class="button small secondary" href="/">Sign in <span aria-hidden="true">↗</span></a>
+        ><a class="button small secondary" aria-label="Sign in to your team" href="/">Sign in <span aria-hidden="true">↗</span></a>
       </div>
     </header>
     <main id="main">
@@ -51,11 +51,15 @@
         <p class="hero-lead">Plan projects, collect materials and share knowledge in one workspace.</p>
         <div class="cta-row hero-actions">
           <a class="button primary" href="#demo">Explore demo<span aria-hidden="true">↗</span></a
-          ><a class="button secondary" href="mailto:hello@smena.agency?subject=smena.team%20%E2%80%94%20team%20workspace%20setup">Discuss your team setup</a>
+          ><a class="button secondary" href="mailto:hello@smena.agency?subject=smena.team%20%E2%80%94%20team%20workspace%20setup">Discuss deployment</a>
         </div>
       </section>
       <section class="demo-section wrap" id="demo" aria-labelledby="demo-heading">
         <div class="section-caption"><h2 id="demo-heading">Demo</h2></div>
+        <nav class="demo-steps" aria-label="Demo walkthrough">
+          <a data-demo-entry href="#panel-projects">1 Project</a><a data-demo-entry data-demo-task href="#panel-projects">2 Task</a
+          ><a data-demo-entry href="#panel-files">3 File</a><a data-demo-entry href="#panel-knowledge">4 Decision</a>
+        </nav>
         <div class="workbench">
           <div class="workbench-bar">
             <span class="workbench-brand" aria-hidden="true">S</span><strong>Product launch</strong><span class="workbench-status" aria-hidden="true">●</span>

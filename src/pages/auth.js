@@ -12,7 +12,7 @@ import { bootstrapCopy } from '../shared/bootstrap-read.js';
 import { PRODUCT_NAME, productHost } from '../shared/product.js';
 
 export function authShell(inner, topRight = '') {
-  return `<div class="auth"><div class="auth-top"><span class="brand">${LOGO(22)}</span><div class="row">${topRight}<div class="seg auth-language" role="group" aria-label="${t('Language')}" translate="no">${[
+  return `<div class="auth"><div class="auth-top"><a class="brand" href="${isRussian() ? '/product.html' : '/product-en.html'}" translate="no">${LOGO(22)}<span>${isRussian() ? 'Возможности' : 'Features'}</span></a><div class="row">${topRight}<div class="seg auth-language" role="group" aria-label="${t('Language')}" translate="no">${[
     ['Русский', 'RU'],
     ['English (US)', 'EN'],
   ]
@@ -24,7 +24,7 @@ export function authShell(inner, topRight = '') {
       '',
     )}</div><button class="ibtn" data-a="toggleDark" data-tip="Toggle theme" aria-label="Toggle theme">${ic(effectiveDark() ? 'sun' : 'moon', 16)}</button></div></div>
     <div class="auth-c">${inner}</div>
-    <div class="auth-foot" style="padding:18px;font-size:12px"><span class="faint">© 2026 ${PRODUCT_NAME} · <a href="${isRussian() ? '/product.html' : '/product-en.html'}" translate="no">${isRussian() ? 'Возможности' : 'Features'}</a> · <a href="${isRussian() ? '/terms.html' : '/terms-en.html'}">Terms</a> · <a href="${isRussian() ? '/privacy.html' : '/privacy-en.html'}">Privacy</a></span></div></div>`;
+    <div class="auth-foot" style="padding:18px;font-size:12px"><span class="faint">© 2026 ${PRODUCT_NAME} · <a href="${isRussian() ? '/terms.html' : '/terms-en.html'}">Terms</a> · <a href="${isRussian() ? '/privacy.html' : '/privacy-en.html'}">Privacy</a></span></div></div>`;
 }
 export const ferr = k => (S.ui.errors[k] ? `<span class="err" id="${k}-err">${ic('circle-alert', 12)}${S.ui.errors[k]}</span>` : '');
 export const icls = k => (S.ui.errors[k] ? 'is-error' : '');
@@ -53,7 +53,7 @@ export function renderAuth() {
   if (s === 'login')
     return authShell(
       `<form class="auth-card${S.ui.fx.auth ? ' fx-auth' : ''}" data-submit="doLogin" novalidate>
-    <div style="display:flex;justify-content:center">${LOGO(30)}</div><h1>Team access</h1><p class="sub">Sign in to ${esc(D().ws.name)}</p>
+    <h1>Team access</h1><p class="sub">Sign in to ${esc(D().ws.name)}</p>
     <input class="sr" name="username" autocomplete="username" value="${esc(D().ws.url)}" tabindex="-1" aria-hidden="true">
     ${S.ui.authIssue ? `<div class="alert danger" role="alert">${ic('circle-alert', 15)}<span>${esc(S.ui.authIssue)}</span></div>` : ''}
     ${S.ui.authConfig?.configurationIssues?.length ? `<div class="alert info" role="status">${ic('info', 15)}<span>Deployment setup required: ${esc(S.ui.authConfig.configurationIssues.join(', '))}</span></div>` : ''}

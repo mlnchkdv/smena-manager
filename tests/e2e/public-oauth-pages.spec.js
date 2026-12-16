@@ -56,8 +56,7 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await expect(page.locator('footer a[href="https://smena.agency"] .agency-wordmark')).toBeVisible();
       await expect(page.locator('a[href^="/about.html"]')).toHaveCount(0);
       const chooseScenario = async label => {
-        if (width <= 480) await page.getByRole('combobox', { name: text('Demo scenario', 'Сценарий демо') }).selectOption({ label });
-        else await page.getByRole('tab', { name: label, exact: true }).click();
+        await page.getByRole('tab', { name: label, exact: true }).click();
       };
       const project = page.getByRole('tabpanel').filter({ visible: true });
       await project.locator('[data-demo-action="task"]').first().click();
@@ -148,8 +147,7 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await page.locator('#feature-files [data-demo-entry]').click();
       await expect(page.locator('#panel-files')).toBeVisible();
       await expect(page).toHaveURL(/#panel-files$/);
-      if (width <= 480) await expect(page.locator('.demo-picker')).toBeFocused();
-      else await expect(page.locator('#tab-files')).toBeFocused();
+      await expect(page.locator('#tab-files')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     }
 });

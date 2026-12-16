@@ -1380,18 +1380,52 @@ dd {
   }
 }
 
-.demo-picker {
-  display: none;
+.demo-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-block: 0 12px;
+  font-size: 13px;
 }
-@media (max-width: 480px) {
-  .demo-picker {
-    display: block;
-    width: 100%;
-    min-height: 44px;
-    scroll-margin-top: 110px;
-  }
-  .demo-picker + .demo-tabs {
+.demo-steps a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .site-header nav {
     display: none;
+  }
+  .site-header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .site-header .header-actions {
+    gap: 2px;
+  }
+  .demo-steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .workbench .demo-tabs {
+    display: flex;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    gap: 2px;
+    scroll-padding-inline: 6px;
+  }
+  .workbench .demo-tabs a {
+    flex: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    scroll-margin-top: 74px;
   }
 }
 

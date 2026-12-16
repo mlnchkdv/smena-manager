@@ -3,21 +3,7 @@ const tablist = document.querySelector('.demo-tabs');
 const tabs = [...(tablist?.querySelectorAll('a') || [])];
 if (tabs.length) {
   tablist.setAttribute('role', 'tablist');
-  const picker = document.createElement('select');
-  picker.className = 'select demo-picker';
-  picker.setAttribute('aria-label', document.documentElement.lang.startsWith('ru') ? 'Сценарий демо' : 'Demo scenario');
-  for (const tab of tabs) picker.add(new Option(tab.textContent.trim(), tab.hash));
-  tablist.before(picker);
-  picker.addEventListener('change', () =>
-    select(
-      tabs.find(tab => tab.hash === picker.value),
-      false,
-      true,
-    ),
-  );
-  const focusTarget = tab => (picker.getClientRects().length ? picker : tab);
   function select(tab, focus = false, updateUrl = false) {
-    picker.value = tab.hash;
     for (const item of tabs) {
       const selected = item === tab;
       item.setAttribute('aria-selected', String(selected));
@@ -27,7 +13,7 @@ if (tabs.length) {
       panel.hidden = !selected;
       panel.classList.toggle('demo-is-active', selected);
     }
-    if (focus) focusTarget(tab).focus();
+    if (focus) tab.focus();
     if (updateUrl) history.replaceState(null, '', tab.hash);
   }
   for (const tab of tabs) {
@@ -54,7 +40,7 @@ if (tabs.length) {
   }
   const focusDemo = () => {
     const active = tabs.find(tab => tab.getAttribute('aria-selected') === 'true') || tabs[0];
-    const target = focusTarget(active);
+    const target = active;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
   };
@@ -84,6 +70,7 @@ if (tabs.length) {
       if (location.hash !== tab.hash) history.pushState(null, '', tab.hash);
       select(tab);
       focusDemo();
+      if (link.hasAttribute('data-demo-task')) document.querySelector('#panel-projects [data-demo-action="task"]')?.click();
     }),
   );
   select(tabs.find(tab => tab.hash === location.hash) || tabs[0]);
