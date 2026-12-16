@@ -203,7 +203,7 @@ export function pageBookmarks() {
     .join('')}`;
   return `<div class="bookmarks-page bookmark-library layout-catalog">
 ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared links, references, and useful resources for the team.</p></div><div class="row acts">${pageIntroduction('Shared links, references, and useful resources for the team.')}${readOnly ? '' : `<details class="ui-menu bookmark-head-more" ${disclosureAttributes('bookmark-head:more')}><summary class="ibtn" aria-label="${kc('More actions', 'Другие действия')}">${ic('ellipsis', 16)}</summary><div><button data-a="webCaptureHelp">${kc('Web capture', 'Сбор из браузера')}</button></div></details><button class="btn btn-secondary bookmark-capture-wide" data-a="webCaptureHelp" aria-label="${kc('Web capture', 'Сбор из браузера')}" translate="no">${ic('globe', 14)}<span class="hide-m">${kc('Web capture', 'Сбор из браузера')}</span></button><button class="btn btn-primary" data-a="newBookmark" aria-label="Add bookmark" title="Add bookmark">${ic('bookmark-plus', 16)}<span class="hide-m">Add bookmark</span></button>`}</div>`, 'bookmarks-head compact-page-head')}
-    <section class="bookmark-summary" aria-label="Bookmark summary"><span>${links.filter(link => !link.is_archived).length} active</span><span>${unread} unread</span><span translate="no">${uiCount(folders.length, 'folder')}</span></section>
+    ${links.length ? `<section class="bookmark-summary" aria-label="Bookmark summary"><span>${links.filter(link => !link.is_archived).length} active</span><span>${unread} unread</span><span translate="no">${uiCount(folders.length, 'folder')}</span></section>` : ''}
     ${
       readOnly
         ? ''
@@ -216,7 +216,9 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
             .join('')
     }
 
-    <div class="seg bookmark-search-scope" role="group" aria-label="${kc('Search in', 'Область поиска')}" translate="no">
+    ${
+      links.length || filtersApplied || query || folders.length
+        ? `<div class="seg bookmark-search-scope" role="group" aria-label="${kc('Search in', 'Область поиска')}" translate="no">
       <button type="button" class="on" data-a="searchBookmarkCatalog" aria-pressed="true">${kc('Bookmarks', 'Закладки')}</button>
       <button type="button" data-a="searchBookmarkArchives" id="bookmark-search-saved" aria-haspopup="dialog">${kc('Saved copies', 'Сохранённые копии')}</button>
     </div>
@@ -264,7 +266,9 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
     ${filtered.length ? `<span class="hint num bookmark-result-count" role="status">${page.page * 60 + 1}–${page.page * 60 + filtered.length} / ${page.total}</span>` : ''}
     ${filtersApplied ? `<button class="btn btn-ghost btn-sm" data-a="resetBookmarkFilters" translate="no">${kc('Reset filters', 'Сбросить фильтры')}</button>` : ''}
     </div>
-    ${S.ui.bookmarkSelectionNotice ? `<p class="hint" role="status">${kc('Selection cleared because the view changed.', 'Выбор снят после изменения представления.')}</p>` : ''}
+    ${S.ui.bookmarkSelectionNotice ? `<p class="hint" role="status">${kc('Selection cleared because the view changed.', 'Выбор снят после изменения представления.')}</p>` : ''}`
+        : ''
+    }
     ${
       filtered.length
         ? `<div class="bookmark-grid ${layout === 'list' ? 'is-list' : layout === 'compact' ? 'is-compact' : ''}">${filtered.map(link => bookmarkCard(link, folders, readOnly)).join('')}</div>${paginationHtml(page, 'bookmarks')}`
@@ -282,7 +286,7 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
               ? `<button class="btn btn-secondary" data-a="searchBookmarkArchives" translate="no">${ic('search', 16)}${kc('Search saved pages', 'Поиск по сохранённым страницам')}</button>`
               : readOnly || filteredEmpty || scope === 'archived'
                 ? ''
-                : `<button class="btn btn-primary" data-a="newBookmark">${ic('plus', 14)}Add bookmark</button>`,
+                : '',
           )
     }
   </div>`;

@@ -65,8 +65,10 @@ export function pageProjects() {
       .join('')}
     </tbody></table></div>`;
   return `<div class="page wide layout-catalog projects-catalog">
-    <div class="ph compact-page-head"><div><h1>Projects</h1><p>${visibleProjects().filter(p => p.status !== 'complete').length} active · ${visibleProjects().filter(p => p.status === 'complete').length} completed</p></div><div class="acts"><button class="btn btn-primary" data-a="newProject" aria-label="New project" title="New project">${ic('plus', 14)}<span class="hide-m">New project</span></button></div></div>
-    <div class="row project-catalog-toolbar">
+    <div class="ph compact-page-head"><div><h1>Projects</h1><p>${visibleProjects().filter(p => p.status !== 'complete').length} active · ${visibleProjects().filter(p => p.status === 'complete').length} completed</p></div><div class="acts" ${visibleProjects().length ? '' : 'hidden'}><button class="btn btn-primary" data-a="newProject" aria-label="New project" title="New project">${ic('plus', 14)}<span class="hide-m">New project</span></button></div></div>
+    ${
+      visibleProjects().length || q || st !== 'all'
+        ? `<div class="row project-catalog-toolbar">
       <div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="proj-q" data-in="projQ" placeholder="Search projects" value="${esc(u.projQ || '')}" aria-label="Search projects"></div>
       ${collectionOptions(
         `<label class="label" for="project-status-filter">Filter by status</label><select id="project-status-filter" class="select" data-in="projStatus" aria-label="Filter by status"><option value="all">All statuses</option>${Object.entries(
@@ -94,7 +96,9 @@ export function pageProjects() {
         .join('')}</div>`,
         { key: 'projects', label: 'Project filters and view', active: st !== 'all' || sort !== 'recent' || view !== 'grid' },
       )}
-    </div>
+    </div>`
+        : ''
+    }
     ${body}
   </div>`;
 }
