@@ -1656,3 +1656,16 @@
 .whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='group'] .whiteboard-drag strong {
   transform: translateY(-100%);
 }
+
+@media (max-width: 640px) {
+  .whiteboard-stage .board-overview-action {
+    inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
+    justify-content: center;
+    max-height: 36%;
+    overflow: auto;
+  }
+  .whiteboard-stage:has(.whiteboard-viewport[data-overview='true']):has(.board-card-focus) .whiteboard-minimap,
+  .whiteboard-stage:has([data-a='whiteboardReturnOverview']) .whiteboard-minimap {
+    display: none;
+  }
+}
