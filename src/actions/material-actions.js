@@ -882,6 +882,17 @@ A.toggleBookmarkArchive = el => {
     const link = bookmarkCollections().links.find(item => item.id === el.dataset.id);
     if (link) {
       link.is_archived = !link.is_archived;
+      queueMicrotask(() =>
+        toast(
+          link.is_archived
+            ? isRussian()
+              ? 'Закладка в архиве. Ссылка сохранена.'
+              : 'Bookmark archived. The link was kept.'
+            : isRussian()
+              ? 'Закладка возвращена в активные'
+              : 'Bookmark returned to active.',
+        ),
+      );
       link.updated_at = new Date().toISOString();
     }
   });
@@ -903,7 +914,7 @@ A.deleteBookmark = el => {
   if (!link) return;
   confirmDlg({
     title: 'Delete bookmark?',
-    body: `<b>${esc(link.title)}</b> will be moved to trash.`,
+    body: `<div translate="no"><b>${esc(link.title)}</b><p>${isRussian() ? 'Закладка исчезнет из каталога, её копии станут недоступны в поиске. Вернуть закладку можно из корзины в исходную папку или в «Без папки», если папки больше нет.' : 'The bookmark will leave the catalog and its copies will leave search. Restore it from Trash to its original folder or to No folder if the folder is gone.'}</p></div>`,
     ok: 'Move to trash',
     danger: true,
     run: () =>

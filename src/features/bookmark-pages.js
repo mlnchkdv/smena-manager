@@ -120,7 +120,7 @@ function viewer(m, H) {
   const archiveButton = captureTools
     ? active.length >= 10
       ? `<button class="btn btn-secondary" data-a="manageBookmarkVersions">${words('Manage copies · 10/10', 'Управление копиями · 10/10')}</button>`
-      : `<button class="btn btn-secondary" data-a="saveBookmarkPage" ${m.submitting || m.saving || m.job ? 'disabled' : ''}>${m.submitting ? words('Starting capture…', 'Запускаем архивацию…') : words('Archive page', 'Архивировать страницу')}</button>`
+      : `<button class="btn btn-secondary" data-a="saveBookmarkPage" ${m.submitting || m.saving || m.job ? 'disabled' : ''}>${m.submitting ? words('Saving a copy…', 'Сохраняем копию…') : words('Save page copy', 'Сохранить копию страницы')}</button>`
     : '';
   const saved = m.selected !== 'live';
   const originalLink = `<a class="btn btn-ghost" href="${esc(source)}" target="_blank" rel="noopener noreferrer" aria-label="${words('Open original', 'Открыть оригинал')}">${words('Original', 'Оригинал')}</a>`;
