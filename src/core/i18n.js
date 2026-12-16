@@ -240,7 +240,7 @@ const PATTERNS = [
   [/^(\d+) of (\d+) notes?$/u, (_match, visible, total) => `${visible} из ${total} заметок`],
   [/^(\d+) active$/u, 'Активных: $1'],
   [/^(\d+) folders?$/u, (_match, value) => pluralRu(value, 'папка', 'папки', 'папок')],
-  [/^(\d+) active · (\d+) completed$/u, '$1 активных · $2 завершено'],
+  [/^(\d+) active · (\d+) completed$/u, 'Активные · $1 / Завершённые · $2'],
   [/^(\d+) completed$/u, '$1 завершено'],
   [/^Assigned · (\d+)$/u, 'Назначено · $1'],
   [/^Completed · (\d+)$/u, 'Завершено · $1'],

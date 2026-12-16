@@ -1486,6 +1486,7 @@ export const RU = {
   'Search members': 'Искать участников',
   'Last active': 'Последняя активность',
   '(you)': '(вы)',
+  'Knowledge search and filters': 'Поиск и фильтры базы знаний',
   Connected: 'Подключено',
   Authorized: 'Доступ подтверждён',
   'Recent delivery failed': 'Последняя доставка с ошибкой',
