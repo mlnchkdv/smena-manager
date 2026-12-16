@@ -143,3 +143,40 @@
     min-block-size: 44px;
   }
 }
+
+:is(.whiteboards-heading, .projects-catalog > .ph, .tasks-page > .ph, .files-page-head, .bookmarks-head).compact-page-head,
+.files-page .files-page-head {
+  gap: 8px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+:is(.whiteboards-heading, .projects-catalog > .ph, .tasks-page > .ph, .files-page-head, .bookmarks-head) h1 {
+  font-size: clamp(20px, 2.4vw, 24px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.files-page .workspace-files-toolbar {
+  border: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.files-page .files-folders-head[data-empty='true'] > [data-a='newFileFolder'] {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  padding-inline: 6px;
+  min-height: 44px;
+}
+@media (max-width: 900px) {
+  :is(.whiteboards-heading, .projects-catalog > .ph, .tasks-page > .ph, .files-page-head, .bookmarks-head) .btn-primary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  :is(.whiteboards-page, .projects-catalog, .tasks-page, .files-page, .bookmarks-page)
+    :is(.collection-toolbar, .project-catalog-toolbar, .whiteboards-toolbar)
+    input.input {
+    min-height: 44px;
+    min-width: 0;
+  }
+}
