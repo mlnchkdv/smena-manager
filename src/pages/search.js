@@ -1,3 +1,4 @@
+import { researchSearchSummary } from '../ui/research-copy.js';
 import { sourceSearchStatus, sourceSearchIncomplete } from '../ui/search-source-status.js';
 /* ---------- SEARCH RESULTS ---------- */
 import { ago, esc } from '../core/utils.js';
@@ -181,7 +182,7 @@ export function pageSearch() {
                 r.research
                   .map(
                     record =>
-                      `<button class="mini" data-a="openResearchSearchResult" data-project="${esc(record.projectId)}" data-id="${esc(record.id)}">${ic('flask-conical', 15)}<span class="tt" translate="no">${hl(record.title, q)}</span><span class="faint" translate="no">${esc(record.projectName)}</span></button>`,
+                      `<button class="mini" data-a="openResearchSearchResult" data-project="${esc(record.projectId)}" data-id="${esc(record.id)}">${ic('flask-conical', 15)}<span class="tt" translate="no">${hl(record.title, q)}</span><span class="faint" translate="no">${esc(researchSearchSummary(record))}</span></button>`,
                   )
                   .join(''),
               ) +

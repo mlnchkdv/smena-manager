@@ -15,6 +15,7 @@ import { go, render } from '../shell/render.js';
 import { sortTasks, viewOf } from '../shell/view-engine.js';
 import { searchAll } from '../core/search.js';
 import { isRussian, t as tr, workspaceRoleLabel } from '../core/i18n.js';
+import { researchSearchSummary } from '../ui/research-copy.js';
 import { A } from '../actions/actions.js';
 import { knowledgeCategoryLabel } from '../ui/knowledge-category.js';
 import { matchesLocalizedName } from '../shared/localized-search.js';
@@ -93,6 +94,19 @@ export function paletteItems() {
     });
     return groups;
   }
+  if (q && (pl.mode === 'cmd' || ['all', 'research'].includes(pl.scope)) && /^(research|исследован)/i.test(q.trim())) {
+    const projects = visibleProjects().filter(p => !p.archived && canSee(p));
+    if (projects.length)
+      groups.push({
+        name: 'Research records',
+        items: projects.map(p => ({
+          icon: 'flask-conical',
+          name: (isRussian() ? 'Открыть исследования' : 'Open research') + ' · ' + p.name,
+          authoredName: true,
+          run: () => go('project', { id: p.id, tab: 'research' }),
+        })),
+      });
+  }
   if (pl.mode === 'cmd') {
     const cmds = commands().filter(c => matchesLocalizedName(c.name, q, tr, c.aliases));
     if (!q) {
@@ -101,18 +115,19 @@ export function paletteItems() {
         allTasks().filter(t => t.assignee === D().me || isFavorite('task', t)),
         { f: 'updated', dir: 1 },
       ).slice(0, 4);
-      groups.push({
-        name: 'Recent tasks',
-        items: recent.map(t => ({
-          html: stIcon(t.status),
-          name: t.title,
-          authoredName: true,
-          sub: proj(t.project).name,
-          authoredSub: true,
-          r: t.key,
-          run: () => A.openTask({ dataset: { id: t.id } }),
-        })),
-      });
+      if (recent.length)
+        groups.push({
+          name: 'Recent tasks',
+          items: recent.map(t => ({
+            html: stIcon(t.status),
+            name: t.title,
+            authoredName: true,
+            sub: proj(t.project).name,
+            authoredSub: true,
+            r: t.key,
+            run: () => A.openTask({ dataset: { id: t.id } }),
+          })),
+        });
       groups.push({ name: 'Navigation', items: cmds.filter(c => c.id.startsWith('c-') && c.name.startsWith('Go to')) });
       return groups;
     }
@@ -276,7 +291,7 @@ export function paletteItems() {
         icon: 'flask-conical',
         name: record.title,
         authoredName: true,
-        sub: record.projectName,
+        sub: researchSearchSummary(record),
         authoredSub: true,
         run: () => {
           S.ui.searchQ = q;

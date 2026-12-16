@@ -122,3 +122,15 @@ export function researchFailure(error) {
         'Не удалось выполнить действие. Черновик сохранён в окне; повторите при восстановлении связи.',
       );
 }
+
+export function researchSearchSummary(r) {
+  return [
+    r.projectName,
+    researchKind(r.kind),
+    r.state && researchState(r.state),
+    r.updatedAt && researchDate(r.updatedAt),
+    r.kind === 'run' && '#' + r.id.slice(-6),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
