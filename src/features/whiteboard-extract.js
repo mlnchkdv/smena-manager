@@ -61,7 +61,8 @@ A.whiteboardExtractTask = () => {
   const m = checked(true);
   if (!m) return;
   closeModal();
-  A.newTask({ dataset: { project: m.project } });
+  A.newTask({ dataset: { project: m.project, sourceId: m.source.id } });
+  if (S.ui.modals.at(-1)?.resume) return;
   Object.assign(S.ui.form, { title: m.title.trim(), desc: m.text, whiteboardSource: { ...m.source }, more: false });
   render();
 };

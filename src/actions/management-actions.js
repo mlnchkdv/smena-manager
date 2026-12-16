@@ -490,11 +490,51 @@ handlers.A.newTask = el => {
     more: S.ui.form?.more || false,
   };
   S.ui.errors = {};
-  openModal({ type: 'task' });
+
+  const draftId = JSON.stringify([d.project || curProjectId() || '', d.due || '', d.assignee || '', d.sourceId || '']);
+  const initial = JSON.stringify(S.ui.form);
+  const draft = deviceDraft('newTask', draftId);
+  const resume = draft && proj(draft.project) && canSee(proj(draft.project)) && !proj(draft.project).archived;
+  if (resume) S.ui.form = structuredClone(draft);
+  const modal = {
+    type: 'task',
+    draftId,
+    initial,
+    resume,
+    beforeClose() {
+      if (modal.skipPrompt) return true;
+      if (modal.closing) {
+        handlers.A.taskDraftContinue();
+        return false;
+      }
+      if (!modal.resume && modal.initial === JSON.stringify(S.ui.form)) return true;
+      modal.closing = true;
+      render();
+      document.querySelector('[data-a="taskDraftContinue"]')?.focus();
+      return false;
+    },
+  };
+  openModal(modal);
+};
+handlers.A.taskDraftContinue = () => {
+  const m = S.ui.modals.at(-1);
+  m.closing = false;
+  m.afterDraftClose = null;
+  render();
+  $('#f-title')?.focus();
+};
+handlers.A.taskDraftExit = el => {
+  const m = S.ui.modals.at(-1);
+  if (!m?.closing) return;
+  writeDeviceDraft('newTask', m.draftId, el.dataset.choice === 'keep' ? structuredClone(S.ui.form) : null);
+  m.skipPrompt = true;
+  closeModal();
+  m.afterDraftClose?.();
 };
 handlers.IN.taskCycle = el => updateTask(el.dataset.id, { cycleId: el.value });
 handlers.IN.form = el => {
-  S.ui.form[el.dataset.f] = el.value;
+  if (el.dataset.f === 'pendingSub' && !el.value) delete S.ui.form.pendingSub;
+  else S.ui.form[el.dataset.f] = el.value;
   if (el.dataset.f === 'title' && S.ui.errors.title && el.value.trim()) {
     S.ui.errors.title = null;
     render();
@@ -510,6 +550,7 @@ handlers.IN.formFiles = el => {
 handlers.KEY.formAddSub = el => {
   const v = el.value.trim();
   if (!v) return;
+  delete S.ui.form.pendingSub;
   S.ui.form.subtasks.push({ id: uid('s'), title: v, done: false });
   render();
   setTimeout(() => $('#f-sub')?.focus(), 0);
@@ -525,6 +566,7 @@ handlers.A.formRmFile = el => {
 handlers.A.submitTask = () => {
   const m = S.ui.modals[S.ui.modals.length - 1];
   const f = S.ui.form;
+  if (m.closing) return;
   const title = ($('#f-title')?.value ?? f.title).trim();
   f.title = title;
   f.desc = $('#f-desc')?.value ?? f.desc;
@@ -557,7 +599,7 @@ handlers.A.submitTask = () => {
     start: f.start && f.due && f.start > f.due ? f.due : f.start,
     labels: f.labels,
     recur: f.recur,
-    subtasks: f.subtasks,
+    subtasks: f.pendingSub?.trim() ? [...f.subtasks, { id: uid('s'), title: f.pendingSub.trim(), done: false }] : f.subtasks,
   };
   if (m.edit) {
     const t = task(m.edit);
@@ -604,8 +646,12 @@ handlers.A.submitTask = () => {
     })
   )
     return;
+  writeDeviceDraft('newTask', m.draftId, null);
   if (f.more) {
     Object.assign(f, { title: '', desc: '', subtasks: [], files: [], whiteboardSource: null });
+    delete f.pendingSub;
+    m.initial = JSON.stringify(f);
+    m.resume = false;
     render();
     setTimeout(() => $('#f-title')?.focus(), 0);
     toast(isRussian() ? `Задача ${t.key} создана` : `Task ${t.key} created`, { ms: 2000 });

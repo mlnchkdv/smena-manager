@@ -85,6 +85,8 @@ registerManagementActions(
       'delTask',
       'editTask',
       'newTask',
+      'taskDraftContinue',
+      'taskDraftExit',
       'formRmSub',
       'formRmFile',
       'submitTask',

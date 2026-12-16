@@ -158,9 +158,23 @@ export function taskModal(m, H) {
   const f = S.ui.form;
   const p = proj(f.project);
   const err = S.ui.errors.title;
+  if (m.closing)
+    return (
+      H(isRussian() ? 'Сохранить черновик задачи?' : 'Keep this task draft?') +
+      '<div class="modal-b" translate="no"><p>' +
+      (isRussian() ? 'Черновик можно продолжить на этом устройстве.' : 'You can resume this draft on this device.') +
+      '</p><button class="btn btn-primary" data-a="taskDraftContinue">' +
+      (isRussian() ? 'Продолжить редактирование' : 'Continue editing') +
+      '</button><button class="btn btn-secondary" data-a="taskDraftExit" data-choice="keep">' +
+      (isRussian() ? 'Сохранить черновик' : 'Keep draft') +
+      '</button><button class="btn btn-ghost danger" data-a="taskDraftExit" data-choice="discard">' +
+      (isRussian() ? 'Удалить черновик' : 'Discard draft') +
+      '</button></div>'
+    );
   const cycleControl = taskCycleControl(f, true);
   return `${H(m.edit ? 'Edit task' : 'New task', m.edit ? `<span class="mono">${task(m.edit)?.key}</span>` : '')}
   <form class="modal-b" data-submit="submitTask" style="gap:12px">
+    ${m.resume ? '<div role="status" class="hint" translate="no">' + (isRussian() ? 'Черновик восстановлен' : 'Draft restored') + '</div>' : ''}
     <div class="field"><label class="sr" for="f-title">Task name</label><input class="input input-lg ${err ? 'is-error' : ''}" id="f-title" data-in="form" data-f="title" value="${esc(f.title)}" placeholder="Task name" autofocus aria-invalid="${!!err}" ${err ? 'aria-describedby="f-title-err"' : ''} style="font-size:15px;font-weight:500">${err ? `<span class="err" id="f-title-err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
     ${f.whiteboardSource ? `<p class="hint" translate="no">${isRussian() ? 'Копия текста с обратной ссылкой на холст' : 'Text copy with a backlink to the canvas'}: ${esc(f.whiteboardSource.title)}</p>` : ''}
     <div class="field"><label class="sr" for="f-desc">Description</label><textarea class="textarea" id="f-desc" data-in="form" data-f="desc" placeholder="Add a description… (optional)" rows="3">${esc(f.desc)}</textarea></div>
@@ -177,7 +191,7 @@ export function taskModal(m, H) {
     ${cycleControl ? `<label class="field"><span class="label">${tr('Cycle')}</span>${cycleControl}</label>` : ''}
     <div class="field"><span class="label">Subtasks</span>
       ${f.subtasks.map((s, i) => `<div class="subt" style="padding:0 4px">${ic('circle', 13)}<span class="s" translate="no">${esc(s.title)}</span><button type="button" class="ibtn ibtn-xs x" style="opacity:1" data-a="formRmSub" data-i="${i}" aria-label="Remove">${ic('x', 12)}</button></div>`).join('')}
-      <div class="inwrap">${ic('plus', 14)}<input class="input" id="f-sub" data-key-enter="formAddSub" aria-label="Add subtask" placeholder="Add a subtask and press Enter"></div></div>
+      <div class="inwrap">${ic('plus', 14)}<input class="input" id="f-sub" data-in="form" data-f="pendingSub" value="${esc(f.pendingSub || '')}" data-key-enter="formAddSub" aria-label="Add subtask" placeholder="Add a subtask and press Enter"></div></div>
     <div class="field"><span class="label">Attachments</span>
       ${f.files.length ? `<div class="col" style="gap:4px">${f.files.map((x, i) => `<div class="upl" style="padding:6px 10px"><span class="ftype" style="--c:${FT[x.type].c};width:22px;height:22px">${ic(FT[x.type].i, 12)}</span><span class="grow trunc" translate="no">${esc(x.name)}</span><span class="faint" style="font-size:11.5px">${x.size}</span><button type="button" class="ibtn ibtn-xs" data-a="formRmFile" data-i="${i}" aria-label="Remove">${ic('x', 12)}</button></div>`).join('')}</div>` : ''}
       <label class="dropzone" style="padding:10px">${ic('paperclip', 14)}<span>Attach files</span><input type="file" multiple hidden data-in="formFiles"></label></div>

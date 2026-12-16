@@ -413,7 +413,7 @@ function restoreHistoryFocus(context) {
 
 window.addEventListener('popstate', event => {
   const form = S.ui.modals.at(-1);
-  if (form?.type === 'researchForm' && form.beforeClose() === false) {
+  if (['task', 'researchForm'].includes(form?.type) && form.beforeClose?.() === false) {
     syncBrowserLocation({ push: true });
     form.afterDraftClose = () => history.back();
     return;
