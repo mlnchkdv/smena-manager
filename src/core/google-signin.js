@@ -34,8 +34,20 @@ function renderButton(container, google) {
   if (!container.isConnected || !google?.accounts?.id) return;
   const width = buttonWidth(container);
   if (container.dataset.googleButtonWidth === String(width) && container.childElementCount) return;
+  container.classList.remove('google-ready');
   container.replaceChildren();
   container.dataset.googleButtonWidth = String(width);
+  const observer = new MutationObserver(() => {
+    if (!container.querySelector('iframe')?.getBoundingClientRect().height) return;
+    container.classList.add('google-ready');
+    observer.disconnect();
+    clearTimeout(watchdog);
+  });
+  const watchdog = setTimeout(() => {
+    observer.disconnect();
+    if (container.isConnected && container.dataset.googleButtonWidth === String(width) && !container.classList.contains('google-ready')) showRetry(container);
+  }, 15000);
+  observer.observe(container, { subtree: true, attributes: true, childList: true });
   google.accounts.id.renderButton(container, {
     type: 'standard',
     theme: 'outline',
@@ -48,6 +60,15 @@ function renderButton(container, google) {
   });
 }
 
+function showRetry(container) {
+  container.classList.add('google-ready');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'btn btn-secondary';
+  retry.textContent = isRussian() ? 'Повторить подключение к Google' : 'Retry connecting to Google';
+  retry.onclick = () => location.reload();
+  container.replaceChildren(retry);
+}
 export async function mountGoogleSignIn() {
   resizeObserver?.disconnect();
   resizeObserver = null;
@@ -56,6 +77,7 @@ export async function mountGoogleSignIn() {
   if (!container || !config?.googleAuthEnabled || !config.googleClientId) return;
 
   try {
+    container.dataset.loading = isRussian() ? 'Подключаем Google…' : 'Connecting to Google…';
     const google = await loadGoogleIdentityServices();
     if (!container.isConnected) return;
     if (initializedClientId !== config.googleClientId) {
@@ -76,9 +98,7 @@ export async function mountGoogleSignIn() {
       resizeObserver = new ResizeObserver(() => renderButton(container, google));
       resizeObserver.observe(container);
     }
-  } catch (error) {
-    if (container.isConnected) {
-      container.innerHTML = `<span class="google-signin-error">${error.message}</span>`;
-    }
+  } catch {
+    if (container.isConnected) showRetry(container);
   }
 }

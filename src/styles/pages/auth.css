@@ -322,3 +322,26 @@
     min-height: 44px;
   }
 }
+
+/* Reserve the final GIS row even when the SDK's temporary SVG is unstyled. */
+#google-signin {
+  position: relative;
+  height: 44px;
+  text-align: center;
+}
+#google-signin:not(.google-ready) > div {
+  visibility: hidden;
+  pointer-events: none;
+}
+#google-signin:not(.google-ready)::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  content: attr(data-loading);
+  color: var(--text-2);
+}
+#google-signin [role='button'] svg {
+  width: 20px;
+  height: 20px;
+}
