@@ -323,14 +323,40 @@
   }
 }
 
+@media (max-width: 460px) {
+  .auth-top {
+    gap: 8px;
+  }
+  .auth-top .brand {
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .auth-top .brand .logo {
+    max-width: 100%;
+  }
+  .auth-top > .row {
+    flex-shrink: 0;
+  }
+  .auth-top .auth-language {
+    flex-wrap: nowrap;
+  }
+  .auth-top [data-a='toggleDark'] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 /* Reserve the final GIS row even when the SDK's temporary SVG is unstyled. */
 #google-signin {
   position: relative;
   height: 44px;
   text-align: center;
 }
+/* GIS needs a visible container before it sizes its iframe. */
 #google-signin:not(.google-ready) > div {
-  visibility: hidden;
+  opacity: 0;
   pointer-events: none;
 }
 #google-signin:not(.google-ready)::before {
