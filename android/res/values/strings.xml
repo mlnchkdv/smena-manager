@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">smena.team</string>
+    <string name="home">Open workspace</string>
+    <string name="quick">Quick access</string>
+    <string name="edit">Edit</string>
+    <string name="choose">Choose shortcuts</string>
+    <string name="save">Save</string>
+    <string name="missing">Install a browser to open smena.team.</string>
+    <string name="recent">Last opened</string>
+    <string name="hint">Sign in with Google using your team account.</string>
+    <string name="mytasks">My tasks</string>
+    <string name="files">Files</string>
+    <string name="knowledge">Knowledge base</string>
+    <string name="calendar">Calendar</string>
+    <string name="projects">Projects</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="inbox">Inbox</string>
+    <string name="whiteboards">Canvases</string>
+    <string name="graph">Graph</string>
+    <string name="search">Search</string>
+</resources>

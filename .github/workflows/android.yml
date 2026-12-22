@@ -1,0 +1,47 @@
+name: Android
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and verify APK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          python3 android/build.py
+      - name: Install on a clean Android 15 emulator
+        run: |
+          sudo chown "$USER" /dev/kvm
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "emulator" "$image" > /dev/null
+          echo no | avdmanager create avd --name smena --package "$image"
+          "$ANDROID_HOME/emulator/emulator" -avd smena -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > android/build/emulator.log 2>&1 &
+          timeout 300 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb install android/build/debug.apk
+          python3 android/smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screens
+          path: |
+            android/build/*.png
+            android/build/*.xml
+            android/build/*.log
+          retention-days: 7

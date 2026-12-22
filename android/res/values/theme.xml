@@ -1,0 +1,20 @@
+<resources>
+    <item type="id" name="navigation_scroll" />
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+    </style>
+    <color name="background">#F6F5F2</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text">#1E1D1B</color>
+    <color name="muted">#605D57</color>
+    <color name="accent">#424EC7</color>
+    <color name="line">#E2DFDA</color>
+    <color name="action">#4653CE</color>
+    <color name="brand">#171715</color>
+</resources>

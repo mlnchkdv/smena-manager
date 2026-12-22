@@ -1,0 +1,238 @@
+package team.smena.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public final class MainActivity extends Activity {
+    private static final String PREFIX = "team.smena.app.";
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+    private static final class Section {
+        final String route;
+        final int label, icon;
+
+        Section(String route, int label, int icon) {
+            this.route = route;
+            this.label = label;
+            this.icon = icon;
+        }
+    }
+
+    private static final Section[] SECTIONS = {
+        new Section("mytasks", R.string.mytasks, R.drawable.mytasks),
+        new Section("files", R.string.files, R.drawable.files),
+        new Section("knowledge", R.string.knowledge, R.drawable.knowledge),
+        new Section("calendar", R.string.calendar, R.drawable.calendar),
+        new Section("projects", R.string.projects, R.drawable.projects),
+        new Section("bookmarks", R.string.bookmarks, R.drawable.bookmarks),
+        new Section("inbox", R.string.inbox, R.drawable.inbox),
+        new Section("whiteboards", R.string.whiteboards, R.drawable.whiteboards),
+        new Section("graph", R.string.graph, R.drawable.graph),
+        new Section("search", R.string.search, R.drawable.search),
+    };
+
+    private SharedPreferences prefs;
+    private LinearLayout grid;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("navigation", MODE_PRIVATE);
+        ScrollView root = new ScrollView(this);
+        root.setId(R.id.navigation_scroll);
+        root.setClipToPadding(false);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets edges = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+                return insets;
+            });
+        }
+        LinearLayout content = stack(false);
+        int side = dp(Math.max(16, (getResources().getConfiguration().screenWidthDp - 680) / 2));
+        content.setPadding(side, dp(24), side, dp(28));
+        root.addView(content, MATCH, WRAP);
+
+        LinearLayout header = stack(true);
+        ImageView mark = new ImageView(this);
+        mark.setBackground(box(R.color.brand, 11));
+        mark.setImageResource(R.drawable.mark);
+        header.addView(mark, dp(40), dp(40));
+        TextView title = label(R.string.app_name, 23, R.color.text);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setPadding(dp(12), 0, 0, 0);
+        header.addView(title);
+        content.addView(header);
+        Button home = button(R.string.home, R.color.action, true);
+        home.setOnClickListener(v -> launch(null));
+        LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(MATCH, WRAP);
+        action.topMargin = dp(24);
+        content.addView(home, action);
+        TextView hint = label(R.string.hint, 14, R.color.muted);
+        hint.setPadding(0, dp(10), 0, dp(16));
+        content.addView(hint);
+        LinearLayout bar = stack(true);
+        TextView heading = label(R.string.quick, 18, R.color.text);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        bar.addView(heading, new LinearLayout.LayoutParams(0, WRAP, 1));
+        Button edit = button(R.string.edit, R.color.background, false);
+        edit.setTextColor(getColor(R.color.accent));
+        edit.setOnClickListener(v -> customize());
+        bar.addView(edit);
+        content.addView(bar);
+        grid = stack(false);
+        content.addView(grid);
+        renderSections();
+        setContentView(root);
+        if (state == null) handleShortcut(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleShortcut(intent);
+    }
+
+    private void handleShortcut(Intent intent) {
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        for (Section section : SECTIONS) {
+            if ((PREFIX + section.route).equals(intent.getAction())) {
+                launch(section);
+                return;
+            }
+        }
+    }
+
+    private void launch(Section section) {
+        // Use the browser's own cookie store, Google login and file dialogs.
+        // Never forward caller-supplied URLs, extras or permissions.
+        Uri address = Uri.parse("https://smena.team/" + (section == null ? "" : "#" + section.route));
+        Intent view = new Intent(Intent.ACTION_VIEW, address);
+        Bundle options = new Bundle();
+        options.putBinder("android.support.customtabs.extra.SESSION", null);
+        options.putInt("android.support.customtabs.extra.TOOLBAR_COLOR", getColor(R.color.background));
+        options.putBoolean("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true);
+        view.putExtras(options);
+        try {
+            startActivity(view);
+            if (section != null) {
+                prefs.edit().putString("last", section.route).apply();
+                renderSections();
+            }
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.missing, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void customize() {
+        CharSequence[] names = new CharSequence[SECTIONS.length];
+        boolean[] picked = new boolean[SECTIONS.length];
+        for (int i = 0; i < SECTIONS.length; i++) {
+            names[i] = getString(SECTIONS[i].label);
+            picked[i] = prefs.getBoolean(SECTIONS[i].route, i < 6);
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.choose)
+            .setMultiChoiceItems(names, picked, (dialog, index, checked) -> {
+                boolean any = false;
+                for (boolean selected : picked) any |= selected;
+                ((AlertDialog)dialog).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(any);
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.save, (dialog, which) -> {
+                SharedPreferences.Editor editor = prefs.edit();
+                for (int i = 0; i < picked.length; i++) editor.putBoolean(SECTIONS[i].route, picked[i]);
+                editor.apply();
+                renderSections();
+            }).show();
+    }
+
+    private void renderSections() {
+        grid.removeAllViews();
+        int width = getResources().getConfiguration().screenWidthDp;
+        float scale = getResources().getConfiguration().fontScale;
+        int columns = width / scale >= 600 ? 3 : width / scale >= 310 ? 2 : 1;
+        int count = 0;
+        LinearLayout row = null;
+        for (int i = 0; i < SECTIONS.length; i++) {
+            Section s = SECTIONS[i];
+            if (!prefs.getBoolean(s.route, i < 6)) continue;
+            if (count % columns == 0) {
+                row = stack(true);
+                row.setWeightSum(columns);
+                grid.addView(row, MATCH, WRAP);
+            }
+            Button tile = button(s.label, R.color.surface, false);
+            tile.setCompoundDrawablesRelativeWithIntrinsicBounds(0, s.icon, 0, 0);
+            tile.setCompoundDrawablePadding(dp(10));
+            tile.setMinHeight(dp(104));
+            if (s.route.equals(prefs.getString("last", ""))) {
+                tile.setTextColor(getColor(R.color.accent));
+                tile.setContentDescription(getString(s.label) + ", " + getString(R.string.recent));
+            }
+            tile.setOnClickListener(v -> launch(s));
+            LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, MATCH, 1);
+            cell.setMargins(count % columns == 0 ? 0 : dp(5), dp(5), (count + 1) % columns == 0 ? 0 : dp(5), dp(5));
+            row.addView(tile, cell);
+            count++;
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private LinearLayout stack(boolean horizontal) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(horizontal ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER_VERTICAL);
+        return layout;
+    }
+
+    private GradientDrawable box(int color, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(getColor(color));
+        shape.setCornerRadius(dp(radius));
+        if (color == R.color.surface) shape.setStroke(dp(1), getColor(R.color.line));
+        return shape;
+    }
+
+    private TextView label(int text, int size, int color) {
+        TextView label = new TextView(this);
+        label.setText(text);
+        label.setTextSize(size);
+        label.setTextColor(getColor(color));
+        return label;
+    }
+
+    private Button button(int text, int color, boolean primary) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setText(text);
+        b.setTextSize(primary ? 17 : 15);
+        b.setTextColor(primary ? Color.WHITE : getColor(R.color.text));
+        b.setMinHeight(dp(primary ? 56 : 48));
+        b.setPadding(dp(8), dp(12), dp(8), dp(12));
+        b.setStateListAnimator(null);
+        b.setElevation(0);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x40ffffff : 0x30515ee8), box(color, 14), null));
+        return b;
+    }
+}

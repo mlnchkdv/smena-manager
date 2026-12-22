@@ -1,0 +1,14 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="mytasks" android:icon="@drawable/mytasks" android:shortcutShortLabel="@string/mytasks">
+        <intent android:action="team.smena.app.mytasks" android:targetPackage="team.smena.app" android:targetClass="team.smena.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="files" android:icon="@drawable/files" android:shortcutShortLabel="@string/files">
+        <intent android:action="team.smena.app.files" android:targetPackage="team.smena.app" android:targetClass="team.smena.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="knowledge" android:icon="@drawable/knowledge" android:shortcutShortLabel="@string/knowledge">
+        <intent android:action="team.smena.app.knowledge" android:targetPackage="team.smena.app" android:targetClass="team.smena.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="calendar" android:icon="@drawable/calendar" android:shortcutShortLabel="@string/calendar">
+        <intent android:action="team.smena.app.calendar" android:targetPackage="team.smena.app" android:targetClass="team.smena.app.MainActivity" />
+    </shortcut>
+</shortcuts>
