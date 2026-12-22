@@ -34,9 +34,25 @@ jobs:
           sudo chown "$USER" /dev/kvm
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager "emulator" "$image" > /dev/null
-          echo no | avdmanager create avd --name smena --package "$image"
-          "$ANDROID_HOME/emulator/emulator" -avd smena -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > android/build/emulator.log 2>&1 &
-          timeout 300 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name smena --package "$image" --device pixel_5
+          # Some command line tools use the XDG config directory instead of ~/.android.
+          if ! test -f "$ANDROID_AVD_HOME/smena.ini"; then
+            ini=$(find "$HOME" "$RUNNER_TEMP" -name smena.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx smena
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd smena -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > android/build/emulator.log 2>&1 &
+          emulator_pid=$!
+          for attempt in {1..120}; do
+            kill -0 "$emulator_pid" || { tail -50 android/build/emulator.log; exit 1; }
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb install android/build/debug.apk
           python3 android/smoke.py
