@@ -69,7 +69,8 @@ public final class MainActivity extends Activity {
         }
         LinearLayout content = stack(false);
         int side = dp(Math.max(16, (getResources().getConfiguration().screenWidthDp - 680) / 2));
-        content.setPadding(side, dp(24), side, dp(28));
+        boolean compact = getResources().getConfiguration().screenHeightDp <= 680;
+        content.setPadding(side, dp(compact ? 12 : 24), side, dp(20));
         root.addView(content, MATCH, WRAP);
 
         LinearLayout header = stack(true);
@@ -85,10 +86,10 @@ public final class MainActivity extends Activity {
         Button home = button(R.string.home, R.color.action, true);
         home.setOnClickListener(v -> launch(null));
         LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(MATCH, WRAP);
-        action.topMargin = dp(24);
+        action.topMargin = dp(compact ? 14 : 24);
         content.addView(home, action);
         TextView hint = label(R.string.hint, 14, R.color.muted);
-        hint.setPadding(0, dp(10), 0, dp(16));
+        hint.setPadding(0, dp(10), 0, dp(compact ? 6 : 16));
         content.addView(hint);
         LinearLayout bar = stack(true);
         TextView heading = label(R.string.quick, 18, R.color.text);

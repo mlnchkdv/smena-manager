@@ -51,6 +51,9 @@ for lang, edit, files in [("ru", "Изменить", "Файлы"), ("en", "Edit
         items = screen(f"{lang}-{width}", files)
         assert items[edit].get("clickable") == "true"
         assert items[files].get("clickable") == "true"
+        cards = [n for n in items.values() if n.get("class") == "android.widget.Button"]
+        assert len(cards) == 8
+        assert max(int(re.findall(r"\d+", n.get("bounds"))[-1]) for n in cards) <= height - 24
 tap(items["Edit"])
 dialog = screen("preferences", "Inbox")
 tap(dialog["Inbox"])
@@ -59,7 +62,7 @@ screen("updated", "Inbox")
 launch()
 items = screen("restored", "Inbox")
 tap(items["Files"])
-time.sleep(2)
+time.sleep(7)
 (OUT / "browser.png").write_bytes(adb("exec-out", "screencap", "-p"))
 log = shell("logcat", "-d", "-s", "ActivityTaskManager:I")
 print("\n".join(line for line in log.splitlines() if "smena.team" in line)[-1600:])
