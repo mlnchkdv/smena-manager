@@ -12,6 +12,8 @@
     <string name="open">Open</string>
     <string name="no_handler">No app is available for this action.</string>
     <string name="saved">File saved</string>
+    <string name="stop_save">Stop saving? The file may be incomplete.</string>
+    <string name="stop">Stop saving</string>
     <string name="save_error">Unable to finish saving. Check your connection and free space, then save again.</string>
     <string name="recent">Last opened</string>
     <string name="hint">Sign in with Google using your team account.</string>

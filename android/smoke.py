@@ -25,7 +25,13 @@ def screen(name, expected):
         (OUT / (name + ".xml")).write_bytes(data)
         (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
         if data.startswith(b"<?xml"):
-            elements = {node.get("text"): node for node in ElementTree.fromstring(data).iter("node")}
+            elements = {node.get("text") or node.get("content-desc"): node for node in ElementTree.fromstring(data).iter("node")}
+            # Pixel Launcher can hang on the emulator's first density change.
+            if "Pixel Launcher isn't responding" in elements and "Close app" in elements:
+                close = elements["Close app"]
+                if close.get("resource-id") == "android:id/aerr_close":
+                    tap(close)
+                    continue
             if expected in elements:
                 return elements
     raise AssertionError((name, expected, data[:600]))
@@ -72,7 +78,7 @@ for width, height in [(768, 1024), (390, 844), (320, 640)]:
         tap(language[lang.upper()])
         screen(f"workspace-{lang}-{width}", "Войти через Google" if lang == "ru" else "Sign in with Google")
         focus = shell("dumpsys", "activity", "activities")
-        assert any("WorkspaceActivity" in line and "ResumedActivity" in line for line in focus.splitlines()), focus[:1800]
+        assert any("WorkspaceActivity" in line and "resumedactivity" in line.lower() for line in focus.splitlines()), focus[:1800]
 shell("input", "keyevent", "BACK")
 screen("returned", "Files")
-assert "FATAL EXCEPTION" not in shell("logcat", "-d", "-s", "AndroidRuntime:E")
+assert "Process: team.smena.app," not in shell("logcat", "-d", "-s", "AndroidRuntime:E")

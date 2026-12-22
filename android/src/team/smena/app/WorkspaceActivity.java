@@ -268,10 +268,22 @@ public final class WorkspaceActivity extends Activity {
 
     void notice(int message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
+    void saving(boolean active) {
+        progress.setIndeterminate(active);
+        progress.setVisibility(active ? View.VISIBLE : View.GONE);
+        web.setKeepScreenOn(active);
+    }
+
     @Override public void onBackPressed() {
         if (video != null) { exitVideo(); return; }
+        if (saver != null && saver.inProgress()) {
+            new AlertDialog.Builder(this).setMessage(R.string.stop_save)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.stop, (dialog, which) -> saver.stop()).show();
+            return;
+        }
         if (!appDocument()) { finish(); return; }
-        web.evaluateJavascript("(() => { if (!document.querySelector('.modal, .pop, .knowledge-drawer, .drawer, .palette, .sidebar.open')) return false;"
+        web.evaluateJavascript("(() => { if (!document.querySelector('.modal, .pop, .knowledge-drawer, .drawer, .palette, .side-scrim')) return false;"
             + "(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape', bubbles:true}));return true; })()",
             handled -> {
                 if (!"true".equals(handled)) {

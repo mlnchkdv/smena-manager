@@ -64,7 +64,10 @@ final class DocumentSaver {
         if (uri == null || !"content".equals(uri.getScheme())) {
             client.postMessage("cancel");
             cancel();
-        } else write(client, uri, null);
+        } else {
+            host.saving(true);
+            write(client, uri, null);
+        }
     }
 
     private void write(JavaScriptReplyProxy reply, Uri uri, String payload) {
@@ -84,6 +87,7 @@ final class DocumentSaver {
                     writing = false;
                     if (end) {
                         client = null;
+                        host.saving(false);
                         host.notice(R.string.saved);
                     }
                     reply.postMessage("ok");
@@ -101,7 +105,15 @@ final class DocumentSaver {
         cancel();
     }
 
+    boolean inProgress() { return client != null && !picking; }
+
+    void stop() {
+        if (client != null) client.postMessage("cancel");
+        cancel();
+    }
+
     void cancel() {
+        if (client != null) host.saving(false);
         client = null;
         writing = false;
         disk.execute(() -> {

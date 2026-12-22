@@ -1,27 +1,43 @@
 (() => {
   if (window !== window.top || !window.SmenaSave || location.pathname.startsWith('/api/')) return;
   const bridge = window.SmenaSave;
-  let active = false;
+  // Keep the original Blob until its URL is revoked. This also handles a restrictive
+  // connect-src policy and reports whose URL is revoked immediately after click().
+  const blobs = new Map();
+  const create = URL.createObjectURL.bind(URL);
+  const revoke = URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL = source => {
+    const url = create(source);
+    if (source instanceof Blob) blobs.set(url, source);
+    return url;
+  };
+  URL.revokeObjectURL = url => {
+    blobs.delete(String(url));
+    revoke(url);
+  };
+  let active = null;
+  let pending = null;
+  bridge.onmessage = event => {
+    if (event.data !== 'ok') active?.abort();
+    pending?.(event.data === 'ok');
+    pending = null;
+  };
   function send(message) {
     return new Promise(resolve => {
-      bridge.onmessage = event => {
-        bridge.onmessage = null;
-        resolve(event.data === 'ok');
-      };
+      pending = resolve;
       bridge.postMessage(message);
     });
   }
 
   async function save(url, name) {
     if (active) return;
-    active = true;
     const controller = new AbortController();
+    active = controller;
     try {
-      // Blob URLs can be revoked immediately after click. Open them before the picker.
       const options = { signal: controller.signal, redirect: 'error', credentials: 'same-origin' };
-      const data = url.protocol === 'blob:' ? fetch(url, options).catch(() => null) : null;
+      const blob = blobs.get(url.href);
       if (!(await send('save:' + name))) return;
-      const response = await (data || fetch(url, options));
+      const response = blob ? new Response(blob) : await fetch(url, options);
       if (!response?.ok || !response.body) throw Error();
       const reader = response.body.getReader();
       for (;;) {
@@ -36,10 +52,10 @@
       }
       await send('end');
     } catch {
-      bridge.postMessage('abort');
+      if (!controller.signal.aborted) bridge.postMessage('abort');
     } finally {
       controller.abort();
-      active = false;
+      active = null;
     }
   }
 
