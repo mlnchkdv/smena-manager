@@ -47,6 +47,7 @@ for lang, edit, files in [("ru", "Изменить", "Файлы"), ("en", "Edit
     print(shell("cmd", "locale", "set-app-locales", APP, "--locales", lang))
     for width, height in [(320, 640), (390, 844), (768, 1024)]:
         shell("wm", "size", f"{width}x{height}")
+        time.sleep(2)  # Allow system bars and cutout insets to settle after a size change.
         launch()
         items = screen(f"{lang}-{width}", files)
         assert items[edit].get("clickable") == "true"

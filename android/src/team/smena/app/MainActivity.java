@@ -183,7 +183,7 @@ public final class MainActivity extends Activity {
             Button tile = button(s.label, R.color.surface, false);
             tile.setCompoundDrawablesRelativeWithIntrinsicBounds(0, s.icon, 0, 0);
             tile.setCompoundDrawablePadding(dp(10));
-            tile.setMinHeight(dp(104));
+            tile.setMinHeight(dp(getResources().getConfiguration().screenHeightDp <= 680 ? 88 : 104));
             if (s.route.equals(prefs.getString("last", ""))) {
                 tile.setTextColor(getColor(R.color.accent));
                 tile.setContentDescription(getString(s.label) + ", " + getString(R.string.recent));
