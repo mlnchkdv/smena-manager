@@ -5,7 +5,14 @@
     <string name="edit">Edit</string>
     <string name="choose">Choose shortcuts</string>
     <string name="save">Save</string>
-    <string name="missing">Install a browser to open smena.team.</string>
+    <string name="retry">Connection failed. Retry</string>
+    <string name="update_webview">Update Android System WebView and reopen the app.</string>
+    <string name="signin_error">Could not sign in. Check your Google account and Google Play services, then try again.</string>
+    <string name="external">Open an external link?</string>
+    <string name="open">Open</string>
+    <string name="no_handler">No app is available for this action.</string>
+    <string name="saved">File saved</string>
+    <string name="save_error">Unable to finish saving. Check your connection and free space, then save again.</string>
     <string name="recent">Last opened</string>
     <string name="hint">Sign in with Google using your team account.</string>
     <string name="mytasks">My tasks</string>

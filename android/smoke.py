@@ -62,10 +62,17 @@ tap(dialog.get("Save") if "Save" in dialog else dialog["SAVE"])
 screen("updated", "Inbox")
 launch()
 items = screen("restored", "Inbox")
-tap(items["Files"])
-time.sleep(7)
-(OUT / "browser.png").write_bytes(adb("exec-out", "screencap", "-p"))
-log = shell("logcat", "-d", "-s", "ActivityTaskManager:I")
-print("\n".join(line for line in log.splitlines() if "smena.team" in line)[-1600:])
-assert "https://smena.team/" in log and "android.intent.action.VIEW" in log
+for width, height in [(768, 1024), (390, 844), (320, 640)]:
+    shell("wm", "size", f"{width}x{height}")
+    time.sleep(2)
+    if width == 768:
+        tap(items["Files"])
+    for lang in ["ru", "en"]:
+        language = screen(f"workspace-{width}", lang.upper())
+        tap(language[lang.upper()])
+        screen(f"workspace-{lang}-{width}", "Войти через Google" if lang == "ru" else "Sign in with Google")
+        focus = shell("dumpsys", "activity", "activities")
+        assert any("WorkspaceActivity" in line and "ResumedActivity" in line for line in focus.splitlines()), focus[:1800]
+shell("input", "keyevent", "BACK")
+screen("returned", "Files")
 assert "FATAL EXCEPTION" not in shell("logcat", "-d", "-s", "AndroidRuntime:E")

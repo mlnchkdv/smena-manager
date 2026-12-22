@@ -1,0 +1,303 @@
+package team.smena.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+import android.widget.Toast;
+
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Set;
+
+public final class WorkspaceActivity extends Activity {
+    private static final String ORIGIN = "https://smena.team";
+    private static final String CLIENT = "620759260850-7icaj5m76qvehojdlii9fcnmhh0jm4mf.apps.googleusercontent.com";
+    private static final int PICK = 42;
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+    private WebView web;
+    private FrameLayout root;
+    private ProgressBar progress;
+    private Button retry;
+    private ValueCallback<Uri[]> picker;
+    private CancellationSignal login;
+    private DocumentSaver saver;
+    private View video;
+    private WebChromeClient.CustomViewCallback closeVideo;
+
+    static boolean trusted(Uri uri) {
+        return uri != null && "https".equals(uri.getScheme()) && "smena.team".equals(uri.getEncodedAuthority());
+    }
+
+    private boolean appDocument() {
+        String url = web.getUrl();
+        if (url == null) return false;
+        Uri uri = Uri.parse(url);
+        return trusted(uri) && uri.getPath() != null && !uri.getPath().startsWith("/api/");
+    }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        root = new FrameLayout(this);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+        }
+        web = new WebView(this);
+        root.addView(web, MATCH, MATCH);
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        root.addView(progress, MATCH, (int) (3 * getResources().getDisplayMetrics().density));
+        retry = new Button(this);
+        retry.setVisibility(View.GONE);
+        retry.setText(R.string.retry);
+        retry.setOnClickListener(v -> web.reload());
+        root.addView(retry, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
+        setContentView(root);
+
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSupportMultipleWindows(false);
+        settings.setUserAgentString(settings.getUserAgentString() + " SmenaAndroid/2");
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+        web.setWebViewClient(new Navigation());
+        web.setWebChromeClient(new Chrome());
+
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+                || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            retry.setText(R.string.update_webview);
+            retry.setVisibility(View.VISIBLE);
+            progress.setVisibility(View.GONE);
+            return;
+        }
+
+        Set<String> origins = Collections.singleton(ORIGIN);
+        WebViewCompat.addWebMessageListener(web, "SmenaGoogle", origins, (view, msg, origin, main, reply) -> {
+            if (main && trusted(origin) && appDocument() && "sign-in".equals(msg.getData())) signIn(reply);
+        });
+        saver = new DocumentSaver(this, web, origins);
+        String route = getIntent().getStringExtra("section");
+        if (state == null || web.restoreState(state) == null)
+            web.loadUrl(ORIGIN + "/" + (route == null ? "" : "#" + Uri.encode(route)));
+    }
+
+    private void signIn(JavaScriptReplyProxy reply) {
+        if (login != null) return;
+        CancellationSignal current = new CancellationSignal();
+        login = current;
+        GetCredentialRequest request = new GetCredentialRequest.Builder()
+            .addCredentialOption(new GetSignInWithGoogleOption.Builder(CLIENT).build()).build();
+        CredentialManager.create(this).getCredentialAsync(this, request, current, this::runOnUiThread,
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override public void onResult(GetCredentialResponse response) {
+                    if (login != current || current.isCanceled()) return;
+                    login = null;
+                    if (!appDocument()) return;
+                    try {
+                        if (!GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(response.getCredential().getType()))
+                            throw new IllegalArgumentException();
+                        GoogleIdTokenCredential account = GoogleIdTokenCredential.createFrom(response.getCredential().getData());
+                        reply.postMessage(account.getIdToken());
+                    } catch (Exception invalid) {
+                        reply.postMessage("");
+                        notice(R.string.signin_error);
+                    }
+                }
+                @Override public void onError(GetCredentialException error) {
+                    if (login != current || current.isCanceled()) return;
+                    login = null;
+                    reply.postMessage("");
+                    if (!(error instanceof GetCredentialCancellationException)) notice(R.string.signin_error);
+                }
+            });
+    }
+
+    private void cancelLogin() {
+        if (login != null) login.cancel();
+        login = null;
+    }
+
+    private final class Navigation extends WebViewClient {
+        @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            if (!request.isForMainFrame()) return false;
+            Uri target = request.getUrl();
+            if (trusted(target)) return false;
+            // Keep the authenticated WebView on the team origin even for target=_blank links.
+            String scheme = target.getScheme();
+            if (request.hasGesture() && ("https".equals(scheme) || "http".equals(scheme) || "mailto".equals(scheme))) {
+                new AlertDialog.Builder(WorkspaceActivity.this).setTitle(R.string.external)
+                    .setMessage(target.toString()).setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.open, (dialog, which) -> {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, target).addCategory(Intent.CATEGORY_BROWSABLE));
+                        } catch (ActivityNotFoundException e) { notice(R.string.no_handler); }
+                    }).show();
+            }
+            return true;
+        }
+
+        @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+            cancelLogin();
+            if (saver != null) saver.cancel();
+            web.setVisibility(View.VISIBLE);
+            retry.setVisibility(View.GONE);
+        }
+
+        @Override public void onPageFinished(WebView view, String url) {
+            CookieManager.getInstance().flush();
+        }
+
+        @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            if (request.isForMainFrame()) showRetry();
+        }
+
+        @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse error) {
+            if (request.isForMainFrame() && error.getStatusCode() >= 500) showRetry();
+        }
+
+        private void showRetry() {
+            web.setVisibility(View.INVISIBLE);
+            retry.setVisibility(View.VISIBLE);
+            progress.setVisibility(View.GONE);
+        }
+    }
+
+    private final class Chrome extends WebChromeClient {
+        @Override public void onProgressChanged(WebView view, int value) {
+            progress.setProgress(value);
+            progress.setVisibility(value >= 100 ? View.GONE : View.VISIBLE);
+        }
+
+        @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result, FileChooserParams params) {
+            if (!appDocument() || picker != null) {
+                result.onReceiveValue(null);
+                return true;
+            }
+            picker = result;
+            Intent select = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            String[] types = params.getAcceptTypes();
+            if (types.length > 0 && java.util.Arrays.stream(types).allMatch(t -> t != null && t.contains("/")))
+                select.putExtra(Intent.EXTRA_MIME_TYPES, types);
+            try { startActivityForResult(select, PICK); }
+            catch (ActivityNotFoundException e) {
+                picker = null;
+                result.onReceiveValue(null);
+                notice(R.string.no_handler);
+            }
+            return true;
+        }
+
+        @Override public void onShowCustomView(View view, CustomViewCallback callback) {
+            if (video != null) { callback.onCustomViewHidden(); return; }
+            video = view;
+            closeVideo = callback;
+            root.addView(video, MATCH, MATCH);
+        }
+
+        @Override public void onHideCustomView() { exitVideo(); }
+    }
+
+    private void exitVideo() {
+        if (video == null) return;
+        root.removeView(video);
+        video = null;
+        closeVideo.onCustomViewHidden();
+        closeVideo = null;
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == DocumentSaver.SAVE && saver != null) {
+            saver.selected(result == RESULT_OK && data != null ? data.getData() : null);
+        } else if (request == PICK && picker != null) {
+            ArrayList<Uri> uris = new ArrayList<>();
+            if (result == RESULT_OK && data != null && appDocument()) {
+                if (data.getClipData() != null) {
+                    for (int i = 0; i < data.getClipData().getItemCount(); i++)
+                        addDocument(uris, data.getClipData().getItemAt(i).getUri());
+                } else addDocument(uris, data.getData());
+            }
+            picker.onReceiveValue(uris.isEmpty() ? null : uris.toArray(new Uri[0]));
+            picker = null;
+        }
+    }
+
+    private void addDocument(ArrayList<Uri> files, Uri uri) {
+        if (uri != null && "content".equals(uri.getScheme()) && !files.contains(uri)) files.add(uri);
+    }
+
+    void notice(int message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
+
+    @Override public void onBackPressed() {
+        if (video != null) { exitVideo(); return; }
+        if (!appDocument()) { finish(); return; }
+        web.evaluateJavascript("(() => { if (!document.querySelector('.modal, .pop, .knowledge-drawer, .drawer, .palette, .sidebar.open')) return false;"
+            + "(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape', bubbles:true}));return true; })()",
+            handled -> {
+                if (!"true".equals(handled)) {
+                    if (web.canGoBack()) web.goBack();
+                    else finish();
+                }
+            });
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        web.saveState(state);
+    }
+
+    @Override protected void onPause() {
+        CookieManager.getInstance().flush();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        cancelLogin();
+        if (saver != null) saver.destroy();
+        if (picker != null) picker.onReceiveValue(null);
+        exitVideo();
+        root.removeView(web);
+        web.destroy();
+        super.onDestroy();
+    }
+}

@@ -4,7 +4,14 @@
     <string name="edit">Изменить</string>
     <string name="choose">Выберите разделы</string>
     <string name="save">Сохранить</string>
-    <string name="missing">Чтобы открыть smena.team, установите браузер.</string>
+    <string name="retry">Нет подключения. Повторить</string>
+    <string name="update_webview">Обновите Android System WebView и откройте приложение снова.</string>
+    <string name="signin_error">Не удалось войти. Проверьте аккаунт Google и сервисы Google Play, затем повторите попытку.</string>
+    <string name="external">Открыть внешнюю ссылку?</string>
+    <string name="open">Открыть</string>
+    <string name="no_handler">Нет приложения для этого действия.</string>
+    <string name="saved">Файл сохранён</string>
+    <string name="save_error">Файл не удалось сохранить полностью. Проверьте связь и свободное место, затем сохраните снова.</string>
     <string name="recent">Недавно открывали</string>
     <string name="hint">Для входа используйте рабочий аккаунт Google.</string>
     <string name="mytasks">Мои задачи</string>

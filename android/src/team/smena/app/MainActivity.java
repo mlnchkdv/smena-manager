@@ -2,7 +2,6 @@ package team.smena.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -10,7 +9,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -20,7 +18,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 public final class MainActivity extends Activity {
     private static final String PREFIX = "team.smena.app.";
@@ -123,24 +120,13 @@ public final class MainActivity extends Activity {
     }
 
     private void launch(Section section) {
-        // Use the browser's own cookie store, Google login and file dialogs.
-        // Never forward caller-supplied URLs, extras or permissions.
-        Uri address = Uri.parse("https://smena.team/" + (section == null ? "" : "#" + section.route));
-        Intent view = new Intent(Intent.ACTION_VIEW, address);
-        Bundle options = new Bundle();
-        options.putBinder("android.support.customtabs.extra.SESSION", null);
-        options.putInt("android.support.customtabs.extra.TOOLBAR_COLOR", getColor(R.color.background));
-        options.putBoolean("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true);
-        view.putExtras(options);
-        try {
-            startActivity(view);
-            if (section != null) {
-                prefs.edit().putString("last", section.route).apply();
-                renderSections();
-            }
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, R.string.missing, Toast.LENGTH_LONG).show();
+        Intent workspace = new Intent(this, WorkspaceActivity.class);
+        if (section != null) {
+            prefs.edit().putString("last", section.route).apply();
+            renderSections();
+            workspace.putExtra("section", section.route);
         }
+        startActivity(workspace);
     }
 
     private void customize() {
