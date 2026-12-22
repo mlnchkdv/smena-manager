@@ -75,6 +75,28 @@ export async function mountGoogleSignIn() {
   const container = document.getElementById('google-signin');
   const config = S.ui.authConfig;
   if (!container || !config?.googleAuthEnabled || !config.googleClientId) return;
+  if (window.SmenaGoogle?.postMessage && window.top === window) {
+    // The Android host exposes this channel only on the production origin.
+    // Account selection happens in Credential Manager, outside the web document.
+    const channel = window.SmenaGoogle;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-secondary btn-lg btn-block';
+    button.textContent = isRussian() ? 'Войти через Google' : 'Sign in with Google';
+    button.onclick = () => {
+      button.disabled = true;
+      channel.onmessage = event => {
+        channel.onmessage = null;
+        button.disabled = false;
+        if (typeof event.data === 'string' && event.data)
+          window.dispatchEvent(new CustomEvent('smena:google-credential', { detail: { credential: event.data } }));
+      };
+      channel.postMessage('sign-in');
+    };
+    container.classList.add('google-ready');
+    container.replaceChildren(button);
+    return;
+  }
 
   try {
     container.dataset.loading = isRussian() ? 'Подключаем Google…' : 'Connecting to Google…';
