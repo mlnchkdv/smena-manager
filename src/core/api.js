@@ -98,6 +98,7 @@ export function setSessionToken(token) {
   sessionBlocked = false;
   revisionCache = null;
   memorySessionToken = token || '';
+  if (typeof window !== 'undefined' && window.top === window) window.SmenaSession?.postMessage?.('flush');
   if (!token) void import('./upload-journal.js').then(module => module.clearUploadJournal()).catch(() => {});
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('smena:upload-scope-change', { detail: { signedOut: !token } }));
   try {

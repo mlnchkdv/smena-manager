@@ -113,6 +113,12 @@ public final class WorkspaceActivity extends Activity {
         }
 
         Set<String> origins = Collections.singleton(ORIGIN);
+        // SPA sign-in and sign-out finish after onPageFinished, and a forced
+        // process stop can skip onPause entirely. Never expose the cookie to JS.
+        WebViewCompat.addWebMessageListener(web, "SmenaSession", origins, (view, msg, origin, main, reply) -> {
+            if (main && trusted(origin) && appDocument() && "flush".equals(msg.getData()))
+                CookieManager.getInstance().flush();
+        });
         if ("https://smena.team".equals(ORIGIN)) {
             WebViewCompat.addWebMessageListener(web, "SmenaGoogle", origins, (view, msg, origin, main, reply) -> {
                 if (main && trusted(origin) && appDocument() && "sign-in".equals(msg.getData())) signIn(reply);
