@@ -704,6 +704,7 @@ test('large folder navigation preserves pinned destinations and move search cont
 
 test('project view chooser exposes every view and retains selection across responsive transitions', async ({ page }) => {
   await signIn(page);
+  const views = ['overview', 'board', 'list', 'table', 'calendar', 'timeline', 'files', 'research', 'activity'];
   const data = (await (await page.request.get('/api/workspace')).json()).data,
     project = data.projects[0];
   for (const language of ['Русский', 'English (US)']) {
@@ -723,7 +724,7 @@ test('project view chooser exposes every view and retains selection across respo
       if (width <= 900) {
         await expect(picker).toBeVisible();
         await expect(picker.locator('select')).toHaveValue('activity');
-        await expect(picker.locator('option')).toHaveCount(8);
+        await expect(picker.locator('option')).toHaveCount(views.length);
       } else {
         await expect(picker).toBeHidden();
         await expect(page.locator('.proj-h .tab.on')).toHaveText(language === 'Русский' ? 'Активность' : 'Activity');
@@ -731,7 +732,7 @@ test('project view chooser exposes every view and retains selection across respo
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     }
     await page.setViewportSize({ width: 390, height: 845 });
-    for (const tab of ['overview', 'board', 'list', 'table', 'calendar', 'timeline', 'files', 'activity']) {
+    for (const tab of views) {
       await page.locator('#project-view-select').selectOption(tab);
       await expect(page.locator('#project-view-select')).toHaveValue(tab);
       await expect(page.locator('.pbody')).toBeVisible();
