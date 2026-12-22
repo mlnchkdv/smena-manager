@@ -18,10 +18,19 @@ def shell(*args):
 
 
 def screen(name, expected):
-    for _ in range(5):
+    data = b""
+    for attempt in range(5):
         time.sleep(0.6)
-        shell("uiautomator", "dump", "/sdcard/window.xml")
-        data = adb("exec-out", "cat", "/sdcard/window.xml")
+        path = f"/sdcard/{name}-{attempt}.xml"
+        try:
+            log = shell("uiautomator", "dump", path)
+            if "dumped" not in log:
+                print("UI dump unavailable", name, log[:120])
+                continue
+            data = adb("exec-out", "cat", path)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            print("Retrying UI dump", name, error)
+            continue
         (OUT / (name + ".xml")).write_bytes(data)
         (OUT / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
         if data.startswith(b"<?xml"):
@@ -45,6 +54,25 @@ def tap(node):
 def launch():
     shell("am", "force-stop", APP)
     print(shell("am", "start", "-W", "-n", APP + "/.MainActivity"))
+
+
+def check_account_prompt(button):
+    """Clean emulator only. Observe the Google sign-in handoff, never add an account."""
+    tap(button)
+    for _ in range(20):
+        time.sleep(0.5)
+        focus = next((line for line in shell("dumpsys", "window").splitlines() if "mCurrentFocus=" in line), "")
+        if any(provider in focus for provider in ("com.google.android.gms/", "com.android.settings/", "com.android.credentialmanager/", "com.google.android.gms.ui/")):
+            print("System sign-in window:", focus)
+            time.sleep(1)
+            (OUT / "google-prompt.png").write_bytes(adb("exec-out", "screencap", "-p"))
+            shell("input", "keyevent", "BACK")
+            break
+    else:
+        # A Google APIs image with no accounts can also reject the request directly.
+        print("No account chooser observed; checking recovery without an account")
+    restored = screen("google-return", "Sign in with Google")
+    assert restored["Sign in with Google"].get("enabled") == "true"
 
 
 assert shell("getprop", "ro.kernel.qemu") == "1"
@@ -76,7 +104,9 @@ for width, height in [(768, 1024), (390, 844), (320, 640)]:
     for lang in ["ru", "en"]:
         language = screen(f"workspace-{width}", lang.upper())
         tap(language[lang.upper()])
-        screen(f"workspace-{lang}-{width}", "Войти через Google" if lang == "ru" else "Sign in with Google")
+        login = screen(f"workspace-{lang}-{width}", "Войти через Google" if lang == "ru" else "Sign in with Google")
+        if width == 390 and lang == "en":
+            check_account_prompt(login["Sign in with Google"])
         focus = shell("dumpsys", "activity", "activities")
         assert any("WorkspaceActivity" in line and "resumedactivity" in line.lower() for line in focus.splitlines()), focus[:1800]
 shell("input", "keyevent", "BACK")

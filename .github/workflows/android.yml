@@ -63,7 +63,7 @@ jobs:
           fi
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx smena
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd smena -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > android/build/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd smena -memory 3072 -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > android/build/emulator.log 2>&1 &
           emulator_pid=$!
           for attempt in {1..120}; do
             kill -0 "$emulator_pid" || { tail -50 android/build/emulator.log; exit 1; }
@@ -73,9 +73,14 @@ jobs:
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb install android/build/outputs/apk/debug/*-debug.apk
-          python3 android/smoke.py
+          public=0
+          python3 android/smoke.py || public=$?
+          adb shell am force-stop team.smena.app
+          adb shell wm density 160
+          adb shell wm size 390x844
           adb install android/build/outputs/apk/sandbox/*-sandbox.apk
           node tests/android/workspace.js
+          exit "$public"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
