@@ -69,8 +69,13 @@ async function login() {
         },
       };
   }, origin);
+  // Simulate an interrupted shutdown that left a local marker but no server cookie.
+  await page.evaluate(() => localStorage.setItem('smena.session.v1', 'cookie'));
   await page.reload();
   const button = page.locator('#google-signin button');
+  await button.waitFor();
+  assert.equal(await page.locator('#l-access').count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('smena.session.v1')), null);
   for (const [value, status] of [
     ['', 0],
     ['expired', 401],

@@ -217,17 +217,21 @@ async function restoreSession(phase, prepareLinkedPdf) {
       bootstrapRead(signal => getAuthConfig({ signal })),
       (async () => {
         phase('session');
-        if (!cookieOnly) await migrateLegacySessionCookie();
         try {
+          if (!cookieOnly) await migrateLegacySessionCookie();
           return await bootstrapRead(signal => getSessionDirectory({ allowCookieOnly: cookieOnly, signal }));
         } catch (error) {
-          if (cookieOnly && error.status === 401) return null;
+          // A stale local marker must not discard the parallel sign-in configuration.
+          if (error.status === 401) return null;
           throw error;
         }
       })(),
     ]);
     S.ui.authConfig = config;
-    if (!session) return null;
+    if (!session) {
+      if (!cookieOnly) clearSession();
+      return null;
+    }
     if (cookieOnly) setSessionToken('cookie');
     const user = await loadWorkspaceFor(session.user, phase, session.workspaces, prepareLinkedPdf);
     S.ui.workspaceDirectoryPartial = session.partial === true;
