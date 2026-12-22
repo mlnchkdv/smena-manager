@@ -267,6 +267,9 @@ export function render(previewOnly) {
   const restorePlayers = preserveFilePlayers();
   applyPrefs();
   document.documentElement.lang = isRussian() ? 'ru' : 'en';
+  const manifest = document.querySelector('link[rel="manifest"]');
+  const manifestPath = `/manifest-${document.documentElement.lang}.json`;
+  if (manifest && manifest.getAttribute('href') !== manifestPath) manifest.setAttribute('href', manifestPath);
   const prevOv = render._ov || {};
   const ov = {
     pop: !!S.ui.pop,

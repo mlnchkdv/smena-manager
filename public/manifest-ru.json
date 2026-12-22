@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "smena.team",
+  "short_name": "smena.team",
+  "lang": "ru",
+  "description": "Задачи, проекты и база знаний вашей команды.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#171715",
+  "background_color": "#171715",
+  "icons": [
+    {
+      "src": "/icons/smena-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/smena-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Мои задачи",
+      "url": "/#mytasks"
+    },
+    {
+      "name": "Файлы",
+      "url": "/#files"
+    },
+    {
+      "name": "База знаний",
+      "url": "/#knowledge"
+    },
+    {
+      "name": "Календарь",
+      "url": "/#calendar"
+    }
+  ]
+}
