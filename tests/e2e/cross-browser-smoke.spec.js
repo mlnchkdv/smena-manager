@@ -213,7 +213,10 @@ test('post audit optional deadlines file preview navigation and collection contr
     }
     await page.goto('/e2e-team/files');
     const gridView = page.locator('[data-k="fileView"][data-v="grid"]');
-    if (!(await gridView.isVisible())) await page.locator('#files-filter-toggle').click();
+    // The toolbar is mounted after session restoration. Before that both controls are hidden.
+    const collapsed = page.locator('.files-filter-options.is-mobile:not([open]) #files-filter-toggle');
+    await expect(gridView.or(collapsed).filter({ visible: true }).first()).toBeVisible();
+    if (await collapsed.isVisible()) await collapsed.click();
     await gridView.click();
     await page.locator('[data-in="fileQ"]').fill(prefix);
     await expect(page.locator('.workspace-file-open')).toHaveCount(2);
