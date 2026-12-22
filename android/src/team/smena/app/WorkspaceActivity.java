@@ -42,7 +42,8 @@ import java.util.Collections;
 import java.util.Set;
 
 public final class WorkspaceActivity extends Activity {
-    private static final String ORIGIN = "https://smena.team";
+    private static final String ORIGIN = BuildConfig.WEB_ORIGIN;
+    private static final Uri BASE = Uri.parse(ORIGIN);
     private static final String CLIENT = "620759260850-7icaj5m76qvehojdlii9fcnmhh0jm4mf.apps.googleusercontent.com";
     private static final int PICK = 42;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -58,7 +59,8 @@ public final class WorkspaceActivity extends Activity {
     private WebChromeClient.CustomViewCallback closeVideo;
 
     static boolean trusted(Uri uri) {
-        return uri != null && "https".equals(uri.getScheme()) && "smena.team".equals(uri.getEncodedAuthority());
+        return uri != null && BASE.getScheme().equals(uri.getScheme())
+            && BASE.getEncodedAuthority().equals(uri.getEncodedAuthority());
     }
 
     private boolean appDocument() {
@@ -111,9 +113,11 @@ public final class WorkspaceActivity extends Activity {
         }
 
         Set<String> origins = Collections.singleton(ORIGIN);
-        WebViewCompat.addWebMessageListener(web, "SmenaGoogle", origins, (view, msg, origin, main, reply) -> {
-            if (main && trusted(origin) && appDocument() && "sign-in".equals(msg.getData())) signIn(reply);
-        });
+        if ("https://smena.team".equals(ORIGIN)) {
+            WebViewCompat.addWebMessageListener(web, "SmenaGoogle", origins, (view, msg, origin, main, reply) -> {
+                if (main && trusted(origin) && appDocument() && "sign-in".equals(msg.getData())) signIn(reply);
+            });
+        }
         saver = new DocumentSaver(this, web, origins);
         String route = getIntent().getStringExtra("section");
         if (state == null || web.restoreState(state) == null)

@@ -1,0 +1,203 @@
+// Standalone integration runner. Never connects a real Google account or production storage.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { OAuth2Client } from 'google-auth-library';
+import { _android, chromium } from 'playwright';
+import { preview } from 'vite';
+import { isolatedApiEnvironment } from '../e2e/environment.js';
+
+const desktop = process.argv.includes('--desktop');
+const pkg = 'team.smena.app.sandbox';
+const origin = 'http://127.0.0.1:5187';
+const dir = resolve('.data/e2e/android-' + randomUUID());
+const credential = randomUUID();
+const audience = 'sandbox.apps.googleusercontent.com';
+Object.assign(process.env, isolatedApiEnvironment, {
+  NODE_ENV: 'test',
+  SMENA_API_PORT: '3187',
+  GOOGLE_CLIENT_ID: audience,
+  GOOGLE_LOCALHOST_ENABLED: 'true',
+  ACCESS_ID_LOGIN_ENABLED: 'false',
+  DATABASE_PATH: dir + '/workspace.json',
+  UPLOADS_PATH: dir + '/uploads',
+  BACKUPS_PATH: dir + '/backups',
+});
+OAuth2Client.prototype.verifyIdToken = async request => {
+  assert.deepEqual(request, { idToken: credential, audience });
+  return { getPayload: () => ({ email: 'e2e@example.test', email_verified: true }) };
+};
+const { app } = await import('../../src/server/app.js');
+const { initWorkspaceStore } = await import('../../src/server/workspace-store.js');
+await initWorkspaceStore();
+const api = app.listen(3187, '127.0.0.1');
+await once(api, 'listening');
+const web = await preview({ preview: { host: '127.0.0.1', port: 5187, strictPort: true } });
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000 }).trim();
+let browser, device, page;
+const errors = [];
+async function open() {
+  if (desktop) {
+    browser ??= await chromium.launch();
+    page ??= await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+    await page.goto(origin + '/#files');
+  } else {
+    assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
+    adb('reverse', 'tcp:5187', 'tcp:5187');
+    adb('shell', 'am', 'force-stop', pkg);
+    adb('shell', 'am', 'start', '-W', '-n', pkg + '/team.smena.app.MainActivity', '-a', 'team.smena.app.files');
+    [device] = await _android.devices();
+    const view = await device.webView({ pkg }, { timeout: 20000 });
+    page = await view.page();
+    await page.waitForURL(origin + '/**', { timeout: 20000 });
+  }
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', r => {
+    if (r.status() >= 500) errors.push(r.status() + ' ' + new URL(r.url()).pathname);
+  });
+}
+async function login() {
+  await page.addInitScript(base => {
+    if (location.origin === base && window === top)
+      window.SmenaGoogle = {
+        postMessage(msg) {
+          if (msg === 'sign-in') this.requested = true;
+        },
+      };
+  }, origin);
+  await page.reload();
+  const button = page.locator('#google-signin button');
+  for (const [value, status] of [
+    ['', 0],
+    ['expired', 401],
+    [credential, 200],
+  ]) {
+    await button.click();
+    assert.ok(await button.isDisabled());
+    const response = status && page.waitForResponse(origin + '/api/auth/google');
+    await page.evaluate(value => {
+      const channel = window.SmenaGoogle;
+      if (!channel.requested) throw Error('Account selection was not requested');
+      channel.requested = false;
+      channel.onmessage({ data: value });
+    }, value);
+    if (status) assert.equal((await response).status(), status);
+    if (status === 401) await page.locator('[role="alert"],.alert.danger').first().waitFor();
+  }
+  console.log('Mock account picker: cancel, 401, retry, server session OK');
+  await page.locator('#o-ws').fill('E2E Team');
+  await page.locator('#o-url').fill('e2e-team');
+  await page.locator('#onb-next').click();
+  await page.locator('#onb-next').click();
+  await page.locator('#o-proj').fill('3DGS');
+  await page.locator('#onb-next').click();
+  await page.locator('[data-a="onbNext"][data-skip="1"]').click();
+  await page.locator('[data-a="onbFinish"]').click();
+  await saved();
+  return await page.evaluate(async () => {
+    const { data } = await (await fetch('/api/workspace')).json();
+    const id = data.projects[0].id;
+    const enabled = await fetch('/api/research/projects/' + id + '/commands', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operationId: crypto.randomUUID(), action: 'enable', enabled: true }),
+    });
+    if (!enabled.ok) throw Error('Research setup ' + enabled.status);
+    return id;
+  });
+}
+async function saved() {
+  await delay(800);
+  await page.locator('#sync-indicator[data-state="saved"]').waitFor({ state: 'attached' });
+}
+async function check(route) {
+  const key = route.split('/')[0];
+  await page.locator('#main-content[data-keep^="c:' + key + ':"]').waitFor();
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#main-content');
+    return el?.innerText.trim().length > 1 && !el.querySelector(':scope > [aria-busy=true]');
+  });
+  assert.equal(await page.locator('#main-content .fullstate .code,#main-content .fullstate .err').count(), 0, route);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), route + ' overflow');
+  assert.equal(new URL(page.url()).origin, origin);
+}
+async function sections(project) {
+  const routes = [
+    'home',
+    'inbox',
+    'mytasks',
+    'favorites',
+    'notifications',
+    'search',
+    'overview',
+    'projects',
+    'files',
+    'tasks',
+    'calendar',
+    'timeline',
+    'knowledge',
+    'bookmarks',
+    'whiteboards',
+    'graph',
+    'members',
+    'teams',
+    'activity',
+    'settings',
+    'archive',
+    'project/' + project + '/board',
+    'project/' + project + '/research',
+  ];
+  for (const [lang, pref] of [
+    ['ru', 'Русский'],
+    ['en', 'English (US)'],
+  ]) {
+    await page.goto(origin + '/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(pref);
+    await saved();
+    for (const width of [320, 390, 768]) {
+      const height = width === 320 ? 640 : width === 390 ? 844 : 1024;
+      if (desktop) await page.setViewportSize({ width, height });
+      else adb('shell', 'wm', 'size', width + 'x' + height);
+      await page.waitForFunction(w => innerWidth === w, width);
+      for (const route of routes) {
+        await page.goto(origin + '/e2e-team/' + route, { waitUntil: 'domcontentloaded' });
+        await check(route);
+        assert.equal(await page.evaluate(() => document.documentElement.lang.slice(0, 2)), lang);
+        if (!desktop && ['files', 'knowledge', 'graph', 'whiteboards'].includes(route))
+          await page.screenshot({ path: 'android/build/test-' + lang + '-' + width + '-' + route + '.png' });
+      }
+      console.log(lang, width, routes.length, 'routes OK');
+    }
+  }
+}
+try {
+  await open();
+  const project = await login();
+  if (!desktop) await device.close();
+  await open();
+  await check('files');
+  console.log('Files shortcut restored a signed-in workspace');
+  await sections(project);
+  assert.deepEqual(errors, []);
+} catch (error) {
+  console.error(
+    page?.url(),
+    errors,
+    await page
+      ?.locator('body')
+      .innerText({ timeout: 2000 })
+      .catch(() => '')
+      .then(s => s.slice(-300)),
+  );
+  if (!desktop) await page?.screenshot({ path: 'android/build/sandbox-error.png', timeout: 3000 }).catch(() => {});
+  throw error;
+} finally {
+  await device?.close();
+  await browser?.close();
+  web.httpServer.close();
+  api.close();
+}

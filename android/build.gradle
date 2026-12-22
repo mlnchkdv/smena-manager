@@ -5,12 +5,14 @@ plugins {
 android {
     namespace 'team.smena.app'
     compileSdk 35
+    buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'team.smena.app'
         minSdk 26
         targetSdk 35
         versionCode 2
         versionName '2.0.0'
+        buildConfigField 'String', 'WEB_ORIGIN', '"https://smena.team"'
     }
     sourceSets {
         main {
@@ -25,6 +27,12 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     buildTypes {
+        sandbox {
+            initWith debug
+            applicationIdSuffix '.sandbox'
+            buildConfigField 'String', 'WEB_ORIGIN', '"http://127.0.0.1:5187"'
+            matchingFallbacks = ['debug']
+        }
         release {
             minifyEnabled false
         }
