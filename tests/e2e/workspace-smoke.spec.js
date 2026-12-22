@@ -1358,7 +1358,7 @@ test('file folders preserve uploads and moves through reload and archive on mobi
   await page.goto('/e2e-team/files');
   const createFolder = async name => {
     await openFileFolderTools(page);
-    await page.locator('[data-a="newFileFolder"]').click();
+    await page.locator('.files-folder-tools[open] [data-a="newFileFolder"]').click();
     await page.locator('#file-folder-name').fill(name);
     await page.locator('[data-a="saveFileFolder"]').click();
     await waitForSaved(page);
@@ -1403,7 +1403,7 @@ test('file folders preserve uploads and moves through reload and archive on mobi
     await showFileFolderTiles(page);
     await expect(page.locator('.topsearch')).toHaveAccessibleName(language === 'Русский' ? /Найти или перейти…/ : /Search or jump to…/);
     await openFileFolderTools(page);
-    await expect(page.locator('[data-a="newFileFolder"]')).toHaveAccessibleName(language === 'Русский' ? 'Новая папка' : 'New folder');
+    await expect(page.locator('.files-folder-tools[open] [data-a="newFileFolder"]')).toHaveAccessibleName(language === 'Русский' ? 'Новая папка' : 'New folder');
     await page.keyboard.press('Escape');
     await page.locator('.files-upload-menu > summary').click();
     await expect(page.locator('.files-page-head [data-a="chooseStoredFiles"][data-picker="workspace-files-upload"]')).toHaveAccessibleName(
