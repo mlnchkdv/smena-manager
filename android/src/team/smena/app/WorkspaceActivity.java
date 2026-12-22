@@ -287,8 +287,13 @@ public final class WorkspaceActivity extends Activity {
             return;
         }
         if (!appDocument()) { finish(); return; }
-        web.evaluateJavascript("(() => { if (!document.querySelector('.modal, .pop, .knowledge-drawer, .drawer, .palette, .side-scrim')) return false;"
-            + "(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape', bubbles:true}));return true; })()",
+        // Let the active page dismiss transient UI before moving through history.
+        // Older overlay handlers close their surface without calling preventDefault.
+        web.evaluateJavascript("(() => { const target = document.activeElement || document.body; if (!target) return false;"
+            + "const overlay = document.querySelector('.modal, .pop, .knowledge-drawer, .drawer, .palette, .side-scrim,"
+            + " .inbox-narrow.has-selection, .graph-page.is-focused');"
+            + "const event = new KeyboardEvent('keydown',{key:'Escape', bubbles:true, cancelable:true});"
+            + "return !target.dispatchEvent(event) || !!overlay; })()",
             handled -> {
                 if (!"true".equals(handled)) {
                     if (web.canGoBack()) web.goBack();

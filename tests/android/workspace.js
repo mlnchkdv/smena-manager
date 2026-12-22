@@ -125,6 +125,16 @@ async function check(route) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), route + ' overflow');
   assert.equal(new URL(page.url()).origin, origin);
 }
+async function backInSection(route, button, overlay) {
+  const url = page.url();
+  await page.locator(button).first().click();
+  await page.locator(overlay).waitFor({ state: 'attached' });
+  if (desktop) await page.keyboard.press('Escape');
+  else adb('shell', 'input', 'keyevent', 'BACK');
+  await page.locator(overlay).waitFor({ state: 'detached' });
+  assert.equal(page.url(), url, route + ' Back should dismiss the panel before navigating');
+  await check(route);
+}
 async function sections(project) {
   const routes = [
     'home',
@@ -167,6 +177,13 @@ async function sections(project) {
         await page.goto(origin + '/e2e-team/' + route, { waitUntil: 'domcontentloaded' });
         await check(route);
         assert.equal(await page.evaluate(() => document.documentElement.lang.slice(0, 2)), lang);
+        if (route === 'files') await backInSection(route, '#files-filter-toggle', '.files-filter-options.is-mobile[open]');
+        if (route === 'knowledge' && width <= 390)
+          await backInSection(route, '.knowledge-content .knowledge-mobile-folder-button', '.knowledge-shell.folders-open');
+        if (route === 'graph') {
+          await backInSection(route, '.graph-filter-toggle', '.graph-toolbar.options-open');
+          await backInSection(route, '[data-a=toggleGraphFocus]', '.graph-page.is-focused');
+        }
         if (!desktop && ['files', 'knowledge', 'graph', 'whiteboards'].includes(route))
           await page.screenshot({ path: 'android/build/test-' + lang + '-' + width + '-' + route + '.png' });
       }
