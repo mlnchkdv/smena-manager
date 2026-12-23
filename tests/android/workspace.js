@@ -50,6 +50,8 @@ async function open(launch = ['-a', 'team.smena.app.files']) {
     adb('shell', 'am', 'force-stop', pkg);
     adb('shell', 'am', 'start', '-W', '-n', pkg + '/team.smena.app.MainActivity', ...launch);
     [device] = await _android.devices();
+    if (!launch.length)
+      await device.tap({ text: /^(Research journal|Журнал исследований)$/ }, { timeout: 15000 });
     const view = await device.webView({ pkg }, { timeout: 20000 });
     page = await view.page();
     await page.waitForURL(origin + '/**', { timeout: 20000 });
@@ -238,7 +240,15 @@ try {
     await page.locator('.research-catalog-tools').waitFor();
     await page.locator('.research-list-menu summary').click();
     await page.locator('[data-a=researchPinAndroid]').click();
-    assert.ok(adb('shell', 'run-as', pkg, 'cat', 'shared_prefs/navigation.xml').includes('name="journal"'));
+    await page.getByText(/Journal pinned in the Android app|Журнал закреплён в приложении Android/).first().waitFor();
+    const pin = new URL(page.url()).pathname;
+    const prefs = adb('shell', 'run-as', pkg, 'cat', 'shared_prefs/navigation.xml');
+    assert.ok(prefs.includes('name="journal">' + pin + '</string>'));
+    await device.close();
+    await open([]);
+    await check('project');
+    await page.locator('.research-catalog-tools').waitFor();
+    assert.equal(new URL(page.url()).pathname, pin);
     console.log('Android material intent restored the research journal');
     await device.close();
     await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/']);

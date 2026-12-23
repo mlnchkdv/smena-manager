@@ -788,7 +788,9 @@ A.researchPinAndroid = () => {
     toast(
       event.data === 'pinned'
         ? rw('Journal pinned in the Android app', 'Журнал закреплён в приложении Android')
-        : rw('Open the project journal to pin it', 'Откройте журнал проекта для закрепления'),
+        : event.data === 'failed'
+          ? rw('Could not save this shortcut. Try again.', 'Не удалось сохранить ярлык. Повторите попытку.')
+          : rw('Open the project journal to pin it', 'Откройте журнал проекта для закрепления'),
     );
   };
   bridge.postMessage('pin');

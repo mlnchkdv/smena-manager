@@ -160,8 +160,16 @@ public final class WorkspaceActivity extends Activity {
                 reply.postMessage("unavailable");
                 return;
             }
-            getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("journal", path).apply();
-            reply.postMessage("pinned");
+            android.content.SharedPreferences prefs = getSharedPreferences("navigation", MODE_PRIVATE);
+            prefs.edit().putString("journal", path).apply();
+            // Wait off the UI thread for pending writes. Never re-add a pin removed by logout.
+            new Thread(() -> {
+                boolean saved = prefs.edit().commit();
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && !rendererGone && !isFinishing())
+                        reply.postMessage(saved && path.equals(prefs.getString("journal", "")) ? "pinned" : "failed");
+                });
+            }, "journal-flush").start();
         });
         WebViewCompat.addWebMessageListener(web, "SmenaInbox", origins, (view, msg, origin, main, reply) -> {
             if (!main || !trusted(origin) || !appDocument() || msg.getData() == null) return;
