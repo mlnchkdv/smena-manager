@@ -50,8 +50,18 @@ async function open(launch = ['-a', 'team.smena.app.files']) {
     adb('shell', 'am', 'force-stop', pkg);
     adb('shell', 'am', 'start', '-W', '-n', pkg + '/team.smena.app.MainActivity', ...launch);
     [device] = await _android.devices();
-    if (!launch.length)
-      await device.tap({ text: /^(Research journal|Журнал исследований)$/ }, { timeout: 15000 });
+    if (!launch.length) {
+      // The workflow ships adb/UI Automator, not the optional Playwright Android driver.
+      let bounds;
+      for (let attempt = 0; attempt < 4 && !bounds; attempt++) {
+        const xml = adb('shell', 'uiautomator', 'dump', '/dev/tty');
+        bounds = xml.match(/text="(?:Research journal|Журнал исследований)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+        if (!bounds) await delay(350);
+      }
+      assert.ok(bounds, 'Pinned journal should survive a cold start');
+      const [, left, top, right, bottom] = bounds.map(Number);
+      adb('shell', 'input', 'tap', String((left + right) >> 1), String((top + bottom) >> 1));
+    }
     const view = await device.webView({ pkg }, { timeout: 20000 });
     page = await view.page();
     await page.waitForURL(origin + '/**', { timeout: 20000 });
