@@ -349,7 +349,9 @@ export function pageKnowledge() {
                   ? empty('history', 'No recently opened notes', 'Open a note to find it here later.')
                   : folderFilter === 'favorites'
                     ? empty('star', 'No favorites yet', 'Star useful notes to keep them close at hand.')
-                    : empty('file-text', 'No notes yet', 'Create a note or import TXT and Markdown files.')
+                    : empty('file-text', 'No notes yet', readOnly ? '' : 'Create a note or import TXT and Markdown files.', readOnly ? '' :
+                      `<div class="knowledge-starter" translate="no"><button class="btn btn-primary" data-a="newKnowledgeNote">${isRussian() ? 'Создать заметку' : 'Create note'}</button>
+                      <button class="btn btn-secondary" data-a="chooseKnowledgeFiles">${isRussian() ? 'Импортировать' : 'Import notes'}</button></div>`)
         }
         ${total > 60 ? `<nav class="knowledge-pagination" aria-label="Note pages"><button class="btn btn-secondary" data-a="knowledgePage" data-offset="${Math.max(0, start - 60)}" ${!start ? 'disabled' : ''}>Previous</button><span class="num">${start + 1}–${start + visible.length} / ${total}</span><button class="btn btn-secondary" data-a="knowledgePage" data-offset="${start + 60}" ${!hasMore ? 'disabled' : ''}>Next</button></nav>` : ''}
       </section>
