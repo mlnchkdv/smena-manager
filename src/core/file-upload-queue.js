@@ -973,3 +973,34 @@ window.addEventListener('storage', event => {
 window.addEventListener('pagehide', () => {
   void persist();
 });
+
+if (window.SmenaSession)
+  window.smenaUploadGuard = {
+    status() {
+      if (!valid() || !engine?.jobs.some(unfinishedUpload)) return 0;
+      return S.ui.filePolicy?.directUploadEnabled && owner?.held && !storageWarning ? 2 : 1;
+    },
+    async pause() {
+      const before = generation;
+      if (this.status() !== 2) return;
+      engine.batch(() => engine.jobs.forEach(job => engine.pause(job)));
+      try {
+        await retryWorkspaceSync();
+        if (!valid() || generation !== before || !workspaceSyncIsClean(S.data) || !owner?.held) throw new Error();
+        await persist();
+        if (
+          storageWarning ||
+          !valid() ||
+          generation !== before ||
+          !owner?.held ||
+          engine.jobs.some(job => unfinishedUpload(job) && !['paused', 'needs-file', 'failed'].includes(job.phase))
+        )
+          throw new Error();
+        window.SmenaSession.postMessage('uploads-paused');
+      } catch {
+        toast(text('Could not confirm upload checkpoints. Keep the app open.', 'Не удалось подтвердить сохранение очереди. Оставьте приложение открытым.'), {
+          kind: 'err',
+        });
+      }
+    },
+  };

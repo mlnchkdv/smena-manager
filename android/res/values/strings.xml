@@ -28,4 +28,9 @@
     <string name="graph">Graph</string>
     <string name="search">Search</string>
     <string name="tree_error">Choose a readable folder with 1–500 files, or select individual files.</string>
+    <string name="pause_info">Pause uploads before leaving? You may need to select the files again.</string>
+    <string name="upload_info">Leaving now may interrupt uploads. You may need to start again.</string>
+    <string name="stay">Stay</string>
+    <string name="leave">Leave anyway</string>
+    <string name="pause_leave">Pause and leave</string>
 </resources>

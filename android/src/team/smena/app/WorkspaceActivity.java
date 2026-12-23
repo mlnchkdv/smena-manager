@@ -124,8 +124,9 @@ public final class WorkspaceActivity extends Activity {
         // SPA sign-in and sign-out finish after onPageFinished, and a forced
         // process stop can skip onPause entirely. Never expose the cookie to JS.
         WebViewCompat.addWebMessageListener(web, "SmenaSession", origins, (view, msg, origin, main, reply) -> {
-            if (main && trusted(origin) && appDocument() && "flush".equals(msg.getData()))
-                CookieManager.getInstance().flush();
+            if (!main || !trusted(origin) || !appDocument()) return;
+            if ("flush".equals(msg.getData())) CookieManager.getInstance().flush();
+            if ("uploads-paused".equals(msg.getData())) finish();
         });
         if ("https://smena.team".equals(ORIGIN)) {
             WebViewCompat.addWebMessageListener(web, "SmenaGoogle", origins, (view, msg, origin, main, reply) -> {
@@ -357,9 +358,24 @@ public final class WorkspaceActivity extends Activity {
             handled -> {
                 if (!"true".equals(handled)) {
                     if (web.canGoBack()) web.goBack();
-                    else finish();
+                    else checkUploads();
                 }
             });
+    }
+
+    private void checkUploads() {
+        web.evaluateJavascript("window.smenaUploadGuard?.status() || 0", status -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (!"1".equals(status) && !"2".equals(status)) { finish(); return; }
+            boolean resumable = "2".equals(status);
+            new AlertDialog.Builder(this)
+                .setMessage(resumable ? R.string.pause_info : R.string.upload_info)
+                .setNegativeButton(R.string.stay, null)
+                .setPositiveButton(resumable ? R.string.pause_leave : R.string.leave, (d, w) -> {
+                    if (resumable) web.evaluateJavascript("window.smenaUploadGuard?.pause()", null);
+                    else finish();
+                }).show();
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

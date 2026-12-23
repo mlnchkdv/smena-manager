@@ -27,4 +27,9 @@
     <string name="graph">Граф</string>
     <string name="search">Поиск</string>
     <string name="tree_error">Выберите доступную папку с 1–500 файлами или отдельные файлы.</string>
+    <string name="pause_info">Приостановить загрузку перед выходом? Может потребоваться повторный выбор файлов.</string>
+    <string name="upload_info">При выходе загрузка может прерваться. Возможно, придётся начать заново.</string>
+    <string name="stay">Остаться</string>
+    <string name="leave">Всё равно выйти</string>
+    <string name="pause_leave">На паузу и выйти</string>
 </resources>
