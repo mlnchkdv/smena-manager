@@ -31,7 +31,6 @@ import { closeModal, openModal } from '../overlays/modals.js';
 
 import { acceptServerConflictVersion, refreshWorkspaceFromServer } from '../core/bootstrap.js';
 import {
-  clearSession,
   getSessionGeneration,
   getSessionToken,
   commitPortableImport,
@@ -1572,7 +1571,6 @@ handlers.A.signOut = () => {
   void import('../core/offline-library.js').then(m => m.forgetOfflineOwner());
   resetSearchSession();
   void revokeCurrentAuthSession().catch(() => undefined);
-  clearSession();
   disableWorkspaceSync();
   S.ui.currentUser = null;
   S.ui.pop = null;

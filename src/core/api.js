@@ -141,7 +141,7 @@ async function request(path, options = {}, authenticated = false) {
     headers.set('X-Smena-Whiteboards', 'demand');
     const token = getSessionToken();
     if (!token && !allowCookieOnly) throw new ApiError('Authentication required.', 401, 'AUTH_REQUIRED');
-    if (token !== 'cookie') headers.set('Authorization', `Bearer ${token}`);
+    if (token && token !== 'cookie') headers.set('Authorization', `Bearer ${token}`);
     addAccountHeader(headers);
   }
 
@@ -223,6 +223,7 @@ export const commitPortableImport = (payload, revision, conflictPolicy, includeD
   request('/api/import/portable', { method: 'POST', body: JSON.stringify({ payload, revision, conflictPolicy, includeDefinitions }) }, true);
 
 export async function loginWithAccessId(accessId) {
+  await finishLogout();
   const result = await request('/api/auth/validate', {
     method: 'POST',
     body: JSON.stringify({ accessId }),
@@ -233,6 +234,7 @@ export async function loginWithAccessId(accessId) {
 }
 
 export async function loginWithGoogle(credential) {
+  await finishLogout();
   const result = await request('/api/auth/google', {
     method: 'POST',
     body: JSON.stringify({ credential }),
@@ -276,9 +278,54 @@ export async function revokeOtherAuthSessions() {
   return request('/api/auth/sessions/others', { method: 'DELETE' }, true);
 }
 
-export async function revokeCurrentAuthSession() {
-  return request('/api/auth/session', { method: 'DELETE' }, true);
+const logoutKey = 'smena.logout.pending';
+let localLogout = false,
+  revoking;
+export function logoutPending() {
+  try {
+    return !!localStorage.getItem(logoutKey) || localLogout;
+  } catch {
+    return localLogout;
+  }
 }
+export function revokeCurrentAuthSession() {
+  try {
+    localStorage.setItem(logoutKey, '1');
+  } catch {
+    localLogout = true;
+  }
+  const token = getSessionToken();
+  clearSession();
+  return finishLogout(token);
+}
+export function finishLogout(token) {
+  if (!logoutPending()) return Promise.resolve();
+  if (revoking) return revoking;
+  const retry = async () => {
+    if (!logoutPending()) return;
+    const headers = token && token !== 'cookie' ? { Authorization: 'Bearer ' + token } : {};
+    try {
+      await request('/api/auth/session', { method: 'DELETE', headers, signal: AbortSignal.timeout(10000) });
+    } catch (error) {
+      if (error.status !== 401) throw error;
+    }
+    localLogout = false;
+    try {
+      localStorage.removeItem(logoutKey);
+    } catch {
+      /* memory only */
+    }
+    if (typeof window !== 'undefined') {
+      window.SmenaSession?.postMessage?.('flush');
+      document.querySelector('[data-pending-logout]')?.remove();
+    }
+  };
+  revoking = (globalThis.navigator?.locks ? navigator.locks.request(logoutKey, retry) : retry()).finally(() => {
+    revoking = null;
+  });
+  return revoking;
+}
+if (typeof window !== 'undefined') window.addEventListener('online', () => void finishLogout().catch(() => {}));
 
 export async function getWorkspace(options = {}) {
   return (await request('/api/workspace', options, true)).data;

@@ -204,6 +204,20 @@ try {
   await check('files');
   console.log('Files shortcut restored a signed-in workspace');
   await sections(project);
+  await page.goto(origin + '/e2e-team/files');
+  await page.locator('#mnav-btn:visible,#bottom-menu-trigger:visible').first().click();
+  await page.locator('.side .account-menu-trigger').click();
+  await page.route('**/api/auth/session', r => r.abort('internetdisconnected'));
+  await page.locator('[data-a=signOut]:visible').first().click();
+  await page.locator('[data-pending-logout]').waitFor();
+  await page.reload();
+  await page.locator('[data-pending-logout]').waitFor();
+  assert.equal(await page.locator('.shell').count(), 0);
+  await page.unroute('**/api/auth/session');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.locator('[data-pending-logout]').waitFor({ state: 'detached' });
+  await page.reload();
+  await page.locator('.auth-card[data-submit=doLogin]').waitFor();
   assert.deepEqual(errors, []);
 } catch (error) {
   console.error(

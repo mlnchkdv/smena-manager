@@ -1,4 +1,5 @@
 /* ---------------- AUTH ---------------- */
+import { logoutPending } from '../core/api.js';
 import { esc } from '../core/utils.js';
 import { LOGO, ic } from '../core/icons.js';
 import { D, S } from '../core/store.js';
@@ -53,7 +54,7 @@ export function renderAuth() {
   if (s === 'login')
     return authShell(
       `<form class="auth-card${S.ui.fx.auth ? ' fx-auth' : ''}" data-submit="doLogin" novalidate>
-    <h1>Team access</h1><p class="sub">Sign in to ${esc(D().ws.name)}</p>
+    <h1>Team access</h1>${logoutPending() ? '<p role="status" data-pending-logout>' + (isRussian() ? 'Доступ на устройстве закрыт. Завершаем выход при подключении к сети.' : 'Access locked on this device. Sign-out will finish when connected.') + '</p>' : ''}<p class="sub">Sign in to ${esc(D().ws.name)}</p>
     <input class="sr" name="username" autocomplete="username" value="${esc(D().ws.url)}" tabindex="-1" aria-hidden="true">
     ${S.ui.authIssue ? `<div class="alert danger" role="alert">${ic('circle-alert', 15)}<span>${esc(S.ui.authIssue)}</span></div>` : ''}
     ${S.ui.authConfig?.configurationIssues?.length ? `<div class="alert info" role="status">${ic('info', 15)}<span>Deployment setup required: ${esc(S.ui.authConfig.configurationIssues.join(', '))}</span></div>` : ''}

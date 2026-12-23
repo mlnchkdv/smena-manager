@@ -1,6 +1,8 @@
 import { resetSearchSession } from './search-history.js';
 import {
   clearSession,
+  finishLogout,
+  logoutPending,
   getAuthConfig,
   getSessionDirectory,
   getCurrentUser,
@@ -217,6 +219,10 @@ async function restoreSession(phase, prepareLinkedPdf) {
       bootstrapRead(signal => getAuthConfig({ signal })),
       (async () => {
         phase('session');
+        if (logoutPending()) {
+          void finishLogout().catch(() => {});
+          return null;
+        }
         try {
           if (!cookieOnly) await migrateLegacySessionCookie();
           return await bootstrapRead(signal => getSessionDirectory({ allowCookieOnly: cookieOnly, signal }));
