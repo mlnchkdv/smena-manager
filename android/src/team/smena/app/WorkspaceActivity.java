@@ -115,6 +115,16 @@ public final class WorkspaceActivity extends Activity {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
                 || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             retry.setText(R.string.update_webview);
+            retry.setOnClickListener(v -> {
+                android.content.pm.PackageInfo info = WebView.getCurrentWebViewPackage();
+                String pkg = info == null ? "com.google.android.webview" : info.packageName;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
+                } catch (ActivityNotFoundException missing) {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))); }
+                    catch (ActivityNotFoundException absent) { notice(R.string.update_webview); }
+                }
+            });
             retry.setVisibility(View.VISIBLE);
             progress.setVisibility(View.GONE);
             return;
@@ -236,14 +246,16 @@ public final class WorkspaceActivity extends Activity {
         }
 
         @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (request.isForMainFrame()) showRetry();
+            if (request.isForMainFrame()) showRetry(request.getUrl(), R.string.retry);
         }
 
         @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse error) {
-            if (request.isForMainFrame() && error.getStatusCode() >= 500) showRetry();
+            if (request.isForMainFrame() && error.getStatusCode() >= 500) showRetry(request.getUrl(), R.string.server_retry);
         }
 
-        private void showRetry() {
+        private void showRetry(Uri url, int label) {
+            retry.setText(label);
+            retry.setOnClickListener(v -> web.loadUrl(trusted(url) ? url.toString() : ORIGIN + "/"));
             web.setVisibility(View.INVISIBLE);
             retry.setVisibility(View.VISIBLE);
             progress.setVisibility(View.GONE);

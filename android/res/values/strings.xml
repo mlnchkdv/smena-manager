@@ -37,4 +37,5 @@
     <string name="alert_denied">Check notification permissions in Android settings.</string>
     <string name="alert_test">Device notifications enabled</string>
     <string name="alert_new">New events in your workspace</string>
+    <string name="server_retry">Server unavailable. Try again</string>
 </resources>
