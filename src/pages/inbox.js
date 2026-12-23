@@ -90,7 +90,7 @@ export function pageInbox() {
   return `<div class="page flush">
     <div class="inbox-grid ${narrow ? 'inbox-narrow' : ''} ${sel ? 'has-selection' : ''} ${preview ? '' : 'preview-hidden'}">
       <div class="inbox-feed ${!hasEvents && !query ? 'without-events' : ''}" ${narrow && sel ? 'inert' : ''} style="border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0">
-        ${notificationModes(cat === 'actionable')}<div class="inbox-heading"><h1>Inbox</h1>${notificationWorkflow('inbox')}<div class="inbox-heading-actions">
+        ${notificationModes(true)}<div class="inbox-heading"><h1>Inbox</h1>${notificationWorkflow('inbox')}<div class="inbox-heading-actions">
           ${segmentedControl({
             label: tr('Notification filter'),
             key: 'inboxUnread',
