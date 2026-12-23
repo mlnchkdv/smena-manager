@@ -29,6 +29,33 @@
     overflow: hidden;
     min-height: 44px;
   }
+  :is(.mytasks-page, .tasks-page) .tlist .trow .c-meta.c-due {
+    flex: 1 1 68px;
+    max-width: 100%;
+  }
+  :is(.mytasks-page, .tasks-page) .c-due .pillbtn {
+    padding-inline: 2px;
+    white-space: normal;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 400px) {
+    :is(.mytasks-page, .tasks-page) .tlist .trow .c-meta.c-assignee {
+      width: 44px;
+    }
+    :is(.mytasks-page, .tasks-page) .c-assignee .pillbtn {
+      width: 44px;
+      justify-content: center;
+    }
+    :is(.mytasks-page, .tasks-page) .c-assignee .pillbtn:not(.empty) .trunc,
+    :is(.mytasks-page, .tasks-page) .c-due .pillbtn > svg {
+      display: none;
+    }
+    :is(.mytasks-page, .tasks-page) .c-assignee .pillbtn.empty {
+      font-size: 0;
+      gap: 0;
+    }
+  }
   .board-column-nav > span {
     position: absolute;
     clip-path: inset(50%);
