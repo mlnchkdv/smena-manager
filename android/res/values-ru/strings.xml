@@ -39,4 +39,5 @@
     <string name="server_retry">Сервер временно недоступен. Повторить</string>
     <string name="resume_section">Продолжить · %1$s</string>
     <string name="resume_hint">Последний раздел. При необходимости войдите снова.</string>
+    <string name="invalid_share">Не удалось открыть ссылку или вложение. Выберите файлы в приложении.</string>
 </resources>

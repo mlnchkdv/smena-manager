@@ -63,6 +63,10 @@ server {
         add_header Cache-Control "no-store" always;
         include /etc/nginx/snippets/smena-manager-security.conf;
     }
+    location = /.well-known/assetlinks.json {
+        default_type application/json;
+        try_files $uri =404;
+    }
     location ~ /\. { deny all; }
     location ~* \.(js|mjs|css|map|json|svg|png|jpe?g|webp|gif|ico|woff2?|ttf|wasm|pdf)$ {
         include /etc/nginx/snippets/smena-manager-static-gzip.conf;

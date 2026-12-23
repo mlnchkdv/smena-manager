@@ -56,6 +56,9 @@ public final class WorkspaceActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private CancellationSignal login;
     private DocumentSaver saver;
+    private ArrayList<Uri> sharedFiles;
+    private String sharedText;
+    private androidx.webkit.ScriptHandler shareScript;
     private View video;
     private WebChromeClient.CustomViewCallback closeVideo;
 
@@ -136,6 +139,7 @@ public final class WorkspaceActivity extends Activity {
         WebViewCompat.addWebMessageListener(web, "SmenaSession", origins, (view, msg, origin, main, reply) -> {
             if (!main || !trusted(origin) || !appDocument()) return;
             if ("logout".equals(msg.getData())) {
+                clearShare();
                 InboxJob.stop(this);
                 pendingAlerts = null;
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("last").apply();
@@ -165,9 +169,33 @@ public final class WorkspaceActivity extends Activity {
         }
         WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.SmenaTree=true;", origins);
         saver = new DocumentSaver(this, web, origins);
+        sharedFiles = getIntent().getParcelableArrayListExtra("sharedFiles");
+        sharedText = getIntent().getStringExtra("sharedText");
+        if (sharedFiles != null || sharedText != null) {
+            WebViewCompat.addWebMessageListener(web, "SmenaShare", origins, (view, msg, origin, main, reply) -> {
+                if (!main || !trusted(origin) || !appDocument()) return;
+                if ("discard".equals(msg.getData())) clearShare();
+                if ("text".equals(msg.getData()) && sharedText != null) {
+                    reply.postMessage(sharedText);
+                    clearShare();
+                }
+            });
+            shareScript = WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.smenaIncoming=" +
+                (sharedText == null ? "'files'" : "'text'") + ";", origins);
+        }
+        String material = getIntent().getStringExtra("materialPath");
         String route = getIntent().getStringExtra("section");
         if (state == null || web.restoreState(state) == null)
-            web.loadUrl(ORIGIN + "/" + (route == null ? "" : "#" + Uri.encode(route)));
+            web.loadUrl(ORIGIN + (material != null ? material : "/" + (route == null ? "" : "#" + Uri.encode(route))));
+    }
+
+    private void clearShare() {
+        if (shareScript != null) { shareScript.remove(); shareScript = null; }
+        sharedFiles = null;
+        sharedText = null;
+        getIntent().removeExtra("sharedFiles");
+        getIntent().removeExtra("sharedText");
+        web.evaluateJavascript("window.smenaIncoming=null", null);
     }
 
     private String[] pendingAlerts;
@@ -279,6 +307,11 @@ public final class WorkspaceActivity extends Activity {
         @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result, FileChooserParams params) {
             if (!appDocument() || picker != null) {
                 result.onReceiveValue(null);
+                return true;
+            }
+            if (java.util.Arrays.asList(params.getAcceptTypes()).contains("application/x-smena-share")) {
+                result.onReceiveValue(sharedFiles != null ? sharedFiles.toArray(new Uri[0]) : null);
+                clearShare();
                 return true;
             }
             picker = result;

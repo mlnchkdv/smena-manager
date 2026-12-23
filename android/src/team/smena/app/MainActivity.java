@@ -128,12 +128,53 @@ public final class MainActivity extends Activity {
 
     private void handleShortcut(Intent intent) {
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            android.net.Uri uri = intent.getData();
+            String path = uri == null ? null : uri.getEncodedPath();
+            if (uri != null && "https".equals(uri.getScheme()) && "smena.team".equals(uri.getEncodedAuthority())
+                && path != null && path.matches("/[A-Za-z0-9_-]+/(file|note|task|project|whiteboard)/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+){0,2}/?")) {
+                startActivity(new Intent(this, WorkspaceActivity.class).putExtra("materialPath", path));
+            } else noticeInvalid();
+            return;
+        }
+        if (Intent.ACTION_SEND.equals(intent.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+            receiveShare(intent);
+            return;
+        }
         for (Section section : SECTIONS) {
             if ((PREFIX + section.route).equals(intent.getAction())) {
                 launch(section);
                 return;
             }
         }
+    }
+
+    private void noticeInvalid() {
+        android.widget.Toast.makeText(this, R.string.invalid_share, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private void receiveShare(Intent source) {
+        android.content.ClipData clip = source.getClipData();
+        java.util.ArrayList<android.net.Uri> files = new java.util.ArrayList<>();
+        if (clip != null) {
+            if (clip.getItemCount() > 500) { noticeInvalid(); return; }
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                android.net.Uri uri = clip.getItemAt(i).getUri();
+                if (uri == null) continue;
+                if (!"content".equals(uri.getScheme()) || checkUriPermission(uri, android.os.Process.myPid(),
+                        android.os.Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    noticeInvalid();
+                    return;
+                }
+                if (!files.contains(uri)) files.add(uri);
+            }
+        }
+        CharSequence text = source.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        Intent target = new Intent(this, WorkspaceActivity.class).putExtra("section", "files");
+        if (!files.isEmpty()) target.putParcelableArrayListExtra("sharedFiles", files);
+        else if (text != null && text.length() > 0 && text.length() <= 65536) target.putExtra("sharedText", text.toString());
+        else { noticeInvalid(); return; }
+        startActivity(target);
     }
 
     private void launch(Section section) {

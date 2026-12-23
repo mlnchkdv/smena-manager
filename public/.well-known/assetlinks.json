@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "team.smena.app",
+      "sha256_cert_fingerprints": ["34:FD:B6:18:FC:91:FC:81:5F:F4:4D:70:A4:B9:3A:70:40:84:3C:E7:FB:D5:C6:29:CC:FB:E9:A7:0F:A3:C4:CB"]
+    }
+  }
+]

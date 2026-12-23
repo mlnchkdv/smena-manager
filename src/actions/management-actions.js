@@ -924,9 +924,35 @@ handlers.A.chooseStoredFiles = async el => {
     };
     // The menu closes when its command is selected. Focus its visible summary before opening the system dialog.
     trigger?.focus({ preventScroll: true });
+    const sharing = input.id === 'android-share' && window.SmenaShare;
+    if (sharing) {
+      if (el.dataset.share === 'discard') {
+        sharing.postMessage('discard');
+        window.smenaIncoming = null;
+        render();
+        return;
+      }
+      if (window.smenaIncoming === 'text') {
+        sharing.onmessage = event => {
+          if (!isCurrent()) return;
+          const file = new File([event.data], /^https?:\/\/\S+$/i.test(event.data.trim()) ? 'link.txt' : 'shared.txt', { type: 'text/plain' });
+          window.smenaIncoming = null;
+          render();
+          void handleFiles([file], { project: input.dataset.project, folderId: input.dataset.folder }, uploadOpener());
+        };
+        sharing.postMessage('text');
+        return;
+      }
+    }
     const androidTree = input.accept === 'application/x-smena-tree';
     if (androidTree) delete window.smenaTreePaths;
-    if (!androidTree && S.ui.filePolicy?.directUploadEnabled && typeof window.showOpenFilePicker === 'function' && !input.hasAttribute('webkitdirectory')) {
+    if (
+      !sharing &&
+      !androidTree &&
+      S.ui.filePolicy?.directUploadEnabled &&
+      typeof window.showOpenFilePicker === 'function' &&
+      !input.hasAttribute('webkitdirectory')
+    ) {
       try {
         const handles = await window.showOpenFilePicker({ multiple: true, id: 'smena-uploads' });
         const pairs = await Promise.all(handles.map(async handle => [await handle.getFile(), handle]));
@@ -962,6 +988,10 @@ handlers.A.chooseStoredFiles = async el => {
           });
         }
         Array.from(input.files).forEach((file, i) => Object.defineProperty(file, 'webkitRelativePath', { value: paths[i] }));
+      }
+      if (sharing) {
+        window.smenaIncoming = null;
+        render();
       }
       uploadPickedFiles(input, uploadOpener());
     };
