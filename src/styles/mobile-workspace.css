@@ -113,3 +113,48 @@
     gap: 2px;
   }
 }
+
+@media (max-width: 900px) {
+  .whiteboard-page .whiteboard-document-heading h1:not(:focus) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.25;
+  }
+  .whiteboard-page .whiteboard-document-heading h1:focus {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-height: 30dvh;
+    overflow: auto;
+    -webkit-line-clamp: unset;
+  }
+  .whiteboard-page .whiteboard-document-heading > [data-r='whiteboards'] {
+    font-size: 0;
+    gap: 0;
+    width: 44px;
+    padding: 0;
+  }
+  .whiteboard-page .whiteboard-help > summary {
+    min-height: 48px;
+    line-height: 24px;
+    padding-block: 12px;
+    box-sizing: border-box;
+  }
+  .whiteboard-page .whiteboard-add[open] > div {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .whiteboard-page .project-whiteboard .whiteboard-toolbar {
+    padding-block: 3px;
+    gap: 4px;
+  }
+}
+@media (max-height: 500px) {
+  .whiteboard-page .whiteboard-document-heading h1:not(:focus) {
+    -webkit-line-clamp: 1;
+  }
+  .whiteboard-page .whiteboard-document-heading {
+    margin-bottom: 0;
+  }
+}
