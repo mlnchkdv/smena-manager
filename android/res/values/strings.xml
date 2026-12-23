@@ -27,4 +27,5 @@
     <string name="whiteboards">Canvases</string>
     <string name="graph">Graph</string>
     <string name="search">Search</string>
+    <string name="tree_error">Choose a readable folder with 1–500 files, or select individual files.</string>
 </resources>

@@ -45,7 +45,7 @@ public final class WorkspaceActivity extends Activity {
     private static final String ORIGIN = BuildConfig.WEB_ORIGIN;
     private static final Uri BASE = Uri.parse(ORIGIN);
     private static final String CLIENT = "620759260850-7icaj5m76qvehojdlii9fcnmhh0jm4mf.apps.googleusercontent.com";
-    private static final int PICK = 42;
+    private static final int PICK = 42, TREE = 44;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private WebView web;
@@ -124,6 +124,7 @@ public final class WorkspaceActivity extends Activity {
                 if (main && trusted(origin) && appDocument() && "sign-in".equals(msg.getData())) signIn(reply);
             });
         }
+        WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.SmenaTree=true;", origins);
         saver = new DocumentSaver(this, web, origins);
         String route = getIntent().getStringExtra("section");
         if (state == null || web.restoreState(state) == null)
@@ -187,6 +188,7 @@ public final class WorkspaceActivity extends Activity {
 
         @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
             cancelLogin();
+            if (picker != null) { picker.onReceiveValue(null); picker = null; }
             if (saver != null) saver.cancel();
             web.setVisibility(View.VISIBLE);
             retry.setVisibility(View.GONE);
@@ -223,6 +225,11 @@ public final class WorkspaceActivity extends Activity {
                 return true;
             }
             picker = result;
+            if (java.util.Arrays.asList(params.getAcceptTypes()).contains("application/x-smena-tree")) {
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE); }
+                catch (ActivityNotFoundException e) { picker = null; result.onReceiveValue(null); notice(R.string.no_handler); }
+                return true;
+            }
             Intent select = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
             String[] types = params.getAcceptTypes();
@@ -259,6 +266,32 @@ public final class WorkspaceActivity extends Activity {
         super.onActivityResult(request, result, data);
         if (request == DocumentSaver.SAVE && saver != null) {
             saver.selected(result == RESULT_OK && data != null ? data.getData() : null);
+        } else if (request == TREE && picker != null) {
+            if (result != RESULT_OK || data == null || data.getData() == null || !appDocument()) {
+                picker.onReceiveValue(null);
+                picker = null;
+                return;
+            }
+            ValueCallback<Uri[]> target = picker;
+            Uri tree = data.getData();
+            new Thread(() -> {
+                FolderSelection selection = new FolderSelection(getContentResolver(), tree);
+                boolean ok = selection.read();
+                runOnUiThread(() -> {
+                    if (isDestroyed() || picker != target) return;
+                    if (!ok || !appDocument()) {
+                        picker = null;
+                        target.onReceiveValue(null);
+                        notice(R.string.tree_error);
+                        return;
+                    }
+                    web.evaluateJavascript("window.smenaTreePaths=" + selection.paths + ";true", ignored -> {
+                        if (isDestroyed() || picker != target) return;
+                        picker = null;
+                        target.onReceiveValue(appDocument() ? selection.files.toArray(new Uri[0]) : null);
+                    });
+                });
+            }, "folder-picker").start();
         } else if (request == PICK && picker != null) {
             ArrayList<Uri> uris = new ArrayList<>();
             if (result == RESULT_OK && data != null && appDocument()) {

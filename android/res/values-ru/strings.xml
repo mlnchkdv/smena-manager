@@ -26,4 +26,5 @@
     <string name="whiteboards">Холсты</string>
     <string name="graph">Граф</string>
     <string name="search">Поиск</string>
+    <string name="tree_error">Выберите доступную папку с 1–500 файлами или отдельные файлы.</string>
 </resources>

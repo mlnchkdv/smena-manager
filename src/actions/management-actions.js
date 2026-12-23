@@ -923,7 +923,9 @@ handlers.A.chooseStoredFiles = async el => {
     };
     // The menu closes when its command is selected. Focus its visible summary before opening the system dialog.
     trigger?.focus({ preventScroll: true });
-    if (S.ui.filePolicy?.directUploadEnabled && typeof window.showOpenFilePicker === 'function' && !input.hasAttribute('webkitdirectory')) {
+    const androidTree = input.accept === 'application/x-smena-tree';
+    if (androidTree) delete window.smenaTreePaths;
+    if (!androidTree && S.ui.filePolicy?.directUploadEnabled && typeof window.showOpenFilePicker === 'function' && !input.hasAttribute('webkitdirectory')) {
       try {
         const handles = await window.showOpenFilePicker({ multiple: true, id: 'smena-uploads' });
         const pairs = await Promise.all(handles.map(async handle => [await handle.getFile(), handle]));
@@ -948,6 +950,17 @@ handlers.A.chooseStoredFiles = async el => {
       if (!isCurrent()) {
         input.value = '';
         return;
+      }
+      if (androidTree) {
+        const paths = window.smenaTreePaths;
+        delete window.smenaTreePaths;
+        if (!paths || paths.length !== input.files.length || Array.from(input.files).some((file, i) => paths[i].split('/').pop() !== file.name)) {
+          input.value = '';
+          return toast(isRussian() ? 'Не удалось проверить пути. Выберите файлы отдельно.' : 'Could not verify paths. Select individual files.', {
+            kind: 'err',
+          });
+        }
+        Array.from(input.files).forEach((file, i) => Object.defineProperty(file, 'webkitRelativePath', { value: paths[i] }));
       }
       uploadPickedFiles(input, uploadOpener());
     };
