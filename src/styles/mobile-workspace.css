@@ -179,3 +179,32 @@
     margin: 0;
   }
 }
+
+@media (max-width: 900px) {
+  .split-title {
+    display: flex;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .split-title > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .split-title > span:last-child {
+    flex: none;
+  }
+  .html-reader-bar #mt-filePreview:focus .split-title,
+  .html-reader-bar #mt-filePreview:focus .split-title > span {
+    display: inline;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .html-reader-bar #mt-filePreview:focus {
+    max-height: 20dvh;
+    overflow: auto;
+    white-space: normal;
+  }
+}
