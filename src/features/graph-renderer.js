@@ -311,7 +311,8 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
             const title = node.data('title');
             if (typeof title !== 'string') return;
             const letters = Array.from(title);
-            node.data('label', letters.length > limit ? letters.slice(0, limit - 1).join('') + '…' : title);
+            const tail = Math.min(7, Math.floor(limit / 3));
+            node.data('label', letters.length > limit ? letters.slice(0, limit - 1 - tail).join('') + '…' + letters.slice(-tail).join('') : title);
           }),
         );
       }
