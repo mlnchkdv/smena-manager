@@ -39,7 +39,7 @@ const web = await preview({ preview: { host: '127.0.0.1', port: 5187, strictPort
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000 }).trim();
 let browser, device, page;
 const errors = [];
-async function open() {
+async function open(launch = ['-a', 'team.smena.app.files']) {
   if (desktop) {
     browser ??= await chromium.launch();
     page ??= await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
@@ -48,7 +48,7 @@ async function open() {
     assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
     adb('reverse', 'tcp:5187', 'tcp:5187');
     adb('shell', 'am', 'force-stop', pkg);
-    adb('shell', 'am', 'start', '-W', '-n', pkg + '/team.smena.app.MainActivity', '-a', 'team.smena.app.files');
+    adb('shell', 'am', 'start', '-W', '-n', pkg + '/team.smena.app.MainActivity', ...launch);
     [device] = await _android.devices();
     const view = await device.webView({ pkg }, { timeout: 20000 });
     page = await view.page();
@@ -205,6 +205,23 @@ try {
   console.log('Files shortcut restored a signed-in workspace');
   assert.deepEqual(await page.evaluate(async () => Object.keys(await (await fetch('/api/notifications/android')).json())), ['latest']);
   await sections(project);
+  if (!desktop) {
+    await device.close();
+    const material = '/e2e-team/project/' + project + '/research';
+    await open(['-a', 'android.intent.action.VIEW', '-d', 'https://smena.team' + material]);
+    await check('project');
+    assert.equal(new URL(page.url()).pathname, material);
+    console.log('Android material intent restored the research journal');
+    await device.close();
+    await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/']);
+    await check('files');
+    assert.match(await page.locator('[data-share-destination]').innerText(), /E2E Team/);
+    await page.locator('[data-share=review]').click();
+    await page.locator('[data-a=confirmUploadReview]').waitFor();
+    await page.locator('.modal-f [data-a=closeModal]:visible').last().click();
+    await page.locator('[data-share=review]').waitFor({ state: 'detached' });
+    console.log('Android shared link reached upload review and was cancelled');
+  }
   await page.goto(origin + '/e2e-team/files');
   await page.locator('#mnav-btn:visible,#bottom-menu-trigger:visible').first().click();
   await page.locator('.side .account-menu-trigger').click();
