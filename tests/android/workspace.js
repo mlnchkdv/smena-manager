@@ -182,7 +182,30 @@ async function sections(project) {
         await page.goto(origin + '/e2e-team/' + route, { waitUntil: 'domcontentloaded' });
         await check(route);
         assert.equal(await page.evaluate(() => document.documentElement.lang.slice(0, 2)), lang);
-        if (route === 'files') await backInSection(route, '#files-filter-toggle', '.files-filter-options.is-mobile[open]');
+        if (route === 'files') {
+          await backInSection(route, '#files-filter-toggle', '.files-filter-options.is-mobile[open]');
+          await page.locator('#file-upload-trigger').click();
+          const panel = page.locator('.files-upload-menu[open] > div').first();
+          await panel.waitFor();
+          assert.ok(
+            await panel.evaluate(el => {
+              const r = el.getBoundingClientRect();
+              for (let x = r.left + 8; x < r.right - 8; x += 10)
+                for (let y = r.top + 8; y < r.bottom - 8; y += 10) if (!el.contains(document.elementFromPoint(x, y))) return false;
+              return true;
+            }),
+            'An element outside the file menu captured a tap',
+          );
+          await page.locator('#file-upload-trigger').click();
+          await panel.waitFor({ state: 'hidden' });
+        }
+        if (!desktop && route === 'settings') {
+          const toggle = page.locator('[data-a=toggleSettingsSearch]');
+          await toggle.click();
+          await page.locator('#settings-find-mobile').waitFor();
+          await toggle.click();
+          await page.locator('#settings-section').waitFor();
+        }
         if (route === 'knowledge' && width <= 390)
           await backInSection(route, '.knowledge-content .knowledge-mobile-folder-button', '.knowledge-shell.folders-open');
         if (route === 'graph') {
