@@ -115,7 +115,7 @@ export function pageArchive() {
               );
             })
             .join('')}</div>`
-        : `<div class="panel">${empty('trash-2', trash.length ? 'No matching items' : 'Trash is empty', trash.length ? 'Change the search or filters.' : 'Deleted tasks, projects, notes, bookmarks, and files will appear here.', '')}</div>`
+        : `<div class="panel">${empty('trash-2', trash.length ? 'No matching items' : 'Trash is empty', trash.length ? 'Change the search or filters.' : isRussian() ? 'Здесь можно восстановить удалённые материалы до их окончательного удаления.' : 'Restore deleted items here before permanent deletion.', '')}</div>`
       : `<div class="panel">${
           ['tasks', 'projects']
             .filter(kind => tab === 'overview' || tab === kind)
@@ -124,7 +124,9 @@ export function pageArchive() {
           empty(
             'archive',
             tab === 'tasks' ? 'No archived tasks' : tab === 'projects' ? 'No archived projects' : isRussian() ? 'Архив пуст' : 'Archive is empty',
-            '',
+            isRussian()
+              ? 'Архив скрывает проекты и задачи из активных списков. Нажмите «Восстановить», чтобы вернуть их.'
+              : 'Archived projects and tasks leave active lists. Choose Restore to return them.',
             '',
           )
         }</div>`;

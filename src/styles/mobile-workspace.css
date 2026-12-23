@@ -286,3 +286,17 @@
   max-width: 100%;
   min-height: 44px;
 }
+
+@media (max-width: 640px) {
+  .fitem button.obj {
+    min-width: 44px;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .activity-event-group > summary {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+}

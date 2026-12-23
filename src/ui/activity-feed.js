@@ -15,10 +15,13 @@ IN.activityGrouping = el => {
 };
 export function activityGroupingControl(id, compact = false) {
   const label = copy('Group similar events', 'Группировать похожие события');
-  return `<label class="activity-grouping" for="${id}" translate="no" title="${label}"><input id="${id}" type="checkbox" data-in="activityGrouping" aria-label="${label}" ${readLayoutPreference('activityGrouping', false) ? 'checked' : ''}><span${compact ? ' class="hide-m"' : ''}>${label}</span>${compact ? `<span class="only-m">${copy('Group similar', 'Группировать')}</span>` : ''}</label>`;
+  return `<label class="activity-grouping" for="${id}" translate="no" title="${label}"><input id="${id}" type="checkbox" data-in="activityGrouping" aria-label="${label}" ${readLayoutPreference('activityGrouping', globalThis.innerWidth <= 640) ? 'checked' : ''}><span${compact ? ' class="hide-m"' : ''}>${label}</span>${compact ? `<span class="only-m">${copy('Group similar', 'Группировать')}</span>` : ''}</label>`;
 }
 export function activityFeed(events, opt = {}) {
-  return activityGroups(events, { enabled: readLayoutPreference('activityGrouping', false), day: event => calendarDate(new Date(event.at), S.prefs.tz) })
+  return activityGroups(events, {
+    enabled: readLayoutPreference('activityGrouping', globalThis.innerWidth <= 640),
+    day: event => calendarDate(new Date(event.at), S.prefs.tz),
+  })
     .map(group => {
       if (group.events.length === 1) return actHtml(group.events[0], opt);
       const first = group.events[0],
