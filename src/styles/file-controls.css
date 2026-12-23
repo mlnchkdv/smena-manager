@@ -820,7 +820,7 @@
     overflow-wrap: anywhere;
   }
 }
-@media (max-width: 440px) {
+@media (max-width: 440px), (max-width: 900px) and (max-height: 450px) {
   .files-page .files-upload-actions > .files-upload-target {
     display: none;
   }
@@ -840,6 +840,29 @@
   .files-upload-menu-target > p {
     margin: 0 0 4px;
   }
+}
+
+@media (max-height: 450px) and (max-width: 900px) {
+  .files-page:has(.workspace-file-search-clear):not(:has(.files-selection-bar)) .files-page-head {
+    display: none;
+  }
+  .files-page .files-filter-summary {
+    margin-block: 0;
+    min-height: 44px;
+  }
+  .files-page .files-search-selection {
+    margin: 0;
+    min-height: 0;
+  }
+  .files-page:has(#workspace-file-q:focus) .files-search-selection {
+    display: none;
+  }
+  .files-page .workspace-files-toolbar {
+    margin-block: 0;
+    padding-block: 0;
+  }
+}
+@media (max-width: 440px) {
   .files-page .workspace-files-toolbar {
     flex-wrap: nowrap;
   }
