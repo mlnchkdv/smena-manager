@@ -361,3 +361,25 @@
     min-height: 44px;
   }
 }
+
+@media (max-width: 640px), (max-height: 450px) {
+  .content .research-page:has(.research-record-head) { padding-top: 2px; }
+  .research-page .research-record-head { margin: 0 0 8px; align-items: flex-start; }
+  .research-record-head > div { flex: 1 1 0; }
+  .research-record-head > div > .hint { margin-block: 0 4px; }
+  .research-record-head h2 { font-size: 18px; line-height: 1.25; margin: 4px 0 8px; }
+  .research-record-head > [data-a="researchEdit"] { width: 44px; padding: 0; gap: 0; font-size: 0; }
+  .research-page [data-a="researchBack"] { padding-inline: 0; }
+}
+@media (max-width: 640px) {
+  .research-page .research-catalog-tools:has(.research-add) { grid-template-columns: minmax(0,1fr) auto; }
+  .research-page .research-catalog-tools .research-toolbar > .research-add {
+    inline-size: auto;
+    max-inline-size: 124px;
+    gap: 3px;
+    font-size: 12px;
+    white-space: normal;
+    line-height: 1.2;
+    padding: 4px 7px;
+  }
+}
