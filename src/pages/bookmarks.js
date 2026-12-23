@@ -92,7 +92,7 @@ function bookmarkCard(link, folders, readOnly) {
   return `<article aria-labelledby="bookmark-title-${esc(link.id)}" class="bookmark-card ${link.is_read ? 'is-read' : 'is-unread'} ${!readOnly && S.ui.bookmarkSelecting ? 'is-selectable' : ''}">${readOnly || !S.ui.bookmarkSelecting ? '' : `<label class="bookmark-select"><input type="checkbox" data-in="bookmarkSelect" data-id="${esc(link.id)}" aria-label="${esc(kc('Select bookmark', 'Выбрать закладку') + ': ' + (link.title || host))}" ${S.ui.bookmarkSelection?.includes(link.id) ? 'checked' : ''}></label>`}
     ${bookmarkThumbnail(link, host)}<div class="bookmark-card-top">
       
-      <div class="grow min0"><button id="bookmark-title-${esc(link.id)}" class="bookmark-title" data-a="viewBookmarkPage" data-id="${esc(link.id)}" translate="no" title="${esc(link.title || host)}">${esc(link.title || host)}</button><span class="bookmark-host trunc" translate="no">${esc(host)}</span></div>
+      <div class="grow min0"><button id="bookmark-title-${esc(link.id)}" class="bookmark-title" ${!readOnly && S.ui.bookmarkSelecting ? `data-a="toggleSelectedBookmark" aria-pressed="${!!S.ui.bookmarkSelection?.includes(link.id)}"` : 'data-a="viewBookmarkPage"'} data-id="${esc(link.id)}" translate="no" title="${esc(link.title || host)}">${esc(link.title || host)}</button><span class="bookmark-host trunc" translate="no">${esc(host)}</span></div>
       ${['high', 'critical'].includes(link.importance) ? `<span class="bookmark-importance tone-${importance.tone}" title="${esc(t(importance.label))}">${prIcon(importance.priority, 13)}<span class="sr">${esc(t(importance.label))}</span></span>` : ''}
     </div>
     ${link.description ? `<p class="bookmark-description" translate="no">${esc(link.description)}</p>` : ''}

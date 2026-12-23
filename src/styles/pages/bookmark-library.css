@@ -480,3 +480,13 @@ button.bookmark-save-state {
   overflow-wrap: anywhere;
   min-height: 44px;
 }
+
+/* An absolutely positioned grid child with explicit grid lines starts inside
+   the content box. Anchor the selector to the card's padding box instead. */
+.bookmark-library .bookmark-grid .bookmark-card.is-selectable {
+  padding-inline-start: 56px;
+}
+.bookmark-library .bookmark-grid .bookmark-card.is-selectable > .bookmark-select {
+  grid-area: auto;
+  inset-inline: 4px auto;
+}
