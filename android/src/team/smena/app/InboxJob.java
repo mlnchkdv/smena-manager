@@ -34,7 +34,7 @@ public final class InboxJob extends JobService {
 
     static String status(Context c, String workspace, String account) {
         JobInfo job = c.getSystemService(JobScheduler.class).getPendingJob(ID);
-        if (!allowed(c)) return "blocked:0";
+        if (!allowed(c)) return job == null ? "blocked:0" : "paused:0";
         if (job == null) return "off:0";
         if (!workspace.equals(job.getExtras().getString("workspace")) ||
                 !account.equals(job.getExtras().getString("account"))) return "other:0";

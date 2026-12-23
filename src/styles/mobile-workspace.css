@@ -454,3 +454,5 @@
   .tlist .trow .task-check-target .check[data-a="selRow"] { border-radius: 4px; }
   .tlist .trow .task-check-target .check[data-a="toggleDone"] { border-radius: 50%; }
 }
+
+[data-inbox-state] ~ [data-a="connectPush"][hidden] { display: none; }

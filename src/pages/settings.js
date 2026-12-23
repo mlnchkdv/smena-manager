@@ -444,7 +444,7 @@ ${srow(
           ) +
           '<div class="col" style="gap:12px">' +
           (globalThis.SmenaInbox
-            ? `<span class="hint" role="status" data-inbox-state></span><button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button>`
+            ? `<span class="hint" role="status" data-inbox-state></span><button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="settings" hidden>${ru ? 'Настройки Android' : 'Android settings'}</button>`
             : ru
               ? 'Обновите приложение для системных уведомлений.'
               : 'Update the app for Android notifications.') +
@@ -572,23 +572,19 @@ function refreshInboxState() {
     if (event.data === 'refresh') return refreshInboxState();
     const [state, at] = event.data.split(':');
     const on = state === 'on';
-    const blocked = state === 'blocked';
+    const paused = state === 'paused';
+    const blocked = state === 'blocked' || paused;
     const label = (en, russian) => ru ? russian : en;
     panel.textContent = (on ? label('Enabled for this workspace', 'Включено для этого пространства')
+      : paused ? label('Checks are scheduled, but Android has blocked notifications', 'Проверка запланирована, но Android заблокировал уведомления')
       : blocked ? label('Notifications not permitted by Android', 'Уведомления не разрешены в Android')
       : state === 'other' ? label('Enabled for another workspace or account', 'Включено для другого пространства или аккаунта')
       : label('Disabled on this device', 'Отключено на устройстве'))
       + (Number(at) ? label(' · Last checked ', ' · Проверено ') + new Date(Number(at)).toLocaleString(ru ? 'ru' : 'en') : '');
     const buttons = panel.parentElement.querySelectorAll('[data-a="connectPush"]');
-    buttons[0].hidden = on;
-    buttons[1].hidden = !on && !blocked;
-    if (blocked) {
-      buttons[1].dataset.mode = 'settings';
-      buttons[1].textContent = label('Android settings', 'Настройки Android');
-    } else {
-      buttons[1].dataset.mode = 'off';
-      buttons[1].textContent = label('Disable on device', 'Отключить на устройстве');
-    }
+    buttons[0].hidden = on || paused;
+    buttons[1].hidden = !on && !paused && state !== 'other';
+    buttons[2].hidden = !blocked;
   };
   bridge.postMessage('status:' + scope);
 }
