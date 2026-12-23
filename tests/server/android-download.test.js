@@ -106,3 +106,13 @@ test('An interrupted response cannot report a complete document', async () => {
   link.click();
   assert.deepEqual(await done, ['save:example.txt', 'size:8', 'data:YWJj', 'abort']);
 });
+
+test('Android never finalizes a truncated response', async () => {
+  const { link, done } = device({ fetch: async () => new Response('abc', { headers: { 'content-length': '8' } }) });
+  link.href = 'https://smena.team/api/files/example/content?download=1';
+  link.download = 'short.pdf';
+  link.click();
+  const events = await done;
+  assert.equal(events.at(-1), 'abort');
+  assert.ok(!events.includes('end'));
+});

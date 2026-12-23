@@ -43,4 +43,7 @@
     <string name="research_journal">Журнал исследований</string>
     <string name="unpin">Открепить</string>
     <string name="restore_screen">Экран перестал отвечать. Открыть заново</string>
+    <string name="incomplete_save">Сохранение прервано. В выбранной папке могла остаться неполная копия. Проверьте сеть и свободное место, затем выберите новое место сохранения.</string>
+    <string name="save_again">Сохранить заново</string>
+    <string name="partial_save">Сохранение остановлено. Файл может быть неполным.</string>
 </resources>

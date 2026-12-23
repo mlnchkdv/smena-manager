@@ -18,6 +18,7 @@
   let active = null;
   let pending = null;
   bridge.onmessage = event => {
+    if (event.data === 'retry' && active?.item) queue.unshift(active.item);
     if (event.data !== 'ok') active?.abort();
     pending?.(event.data === 'ok');
     pending = null;
@@ -33,6 +34,7 @@
   async function save(url, name, blob) {
     const controller = new AbortController();
     active = controller;
+    controller.item = [url, name, blob];
     try {
       const options = { signal: controller.signal, redirect: 'error', credentials: 'same-origin' };
       if (!(await send('save:' + name))) return;
@@ -67,7 +69,10 @@
   }
 
   window.addEventListener?.('smena:upload-scope-change', event => {
-    if (event.detail?.signedOut) queue.length = 0;
+    if (event.detail?.signedOut) {
+      queue.length = 0;
+      if (active) active.item = null;
+    }
   });
   function intercept(anchor) {
     if (!anchor?.hasAttribute('download') || !anchor.href) return false;
