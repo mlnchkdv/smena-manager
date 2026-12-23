@@ -42,29 +42,31 @@ export function projectMaterialHub(id) {
         (ru ? 'Связанная заметка' : 'Linked note') +
         '</button></div>'
       : '') +
-    [...materials.values()]
-      .slice(0, 12)
-      .map(
-        n =>
+    Object.entries(ENTITY_LABELS)
+      .map(([kind, label]) => {
+        const group = [...materials.values()].filter(n => n.kind === kind);
+        if (!group.length) return '';
+        const row = n =>
           '<button class="btn btn-ghost knowledge-relation" data-a="openRelatedEntity" data-key="' +
           esc(n.key) +
           '"><span translate="no">' +
           esc(n.title) +
           '</span><small class="faint">' +
           esc(t(ENTITY_LABELS[n.kind])) +
-          '</small></button>',
-      )
+          '</small></button>';
+        return (
+          group.slice(0, 3).map(row).join('') +
+          (group.length > 3
+            ? `<details class="project-group-more"><summary>${esc(t(label))} · ${ru ? 'Ещё' : 'More'} ${group.length - 3}</summary>${group.slice(3).map(row).join('')}</details>`
+            : '')
+        );
+      })
       .join('') +
     (!materials.size && !remote?.loading
       ? '<p class="hint">' +
         (ru
           ? 'Свяжите существующий материал или создайте заметку. Связи из текста и свойств также появятся здесь.'
           : 'Link an existing material or create a note. Text references and property links also appear here.') +
-        '</p>'
-      : '') +
-    (materials.size > 12
-      ? '<p class="hint">' +
-        (ru ? 'Первые 12 материалов; остальные доступны в связях ниже.' : 'First 12 materials; more are available in connections below.') +
         '</p>'
       : '') +
     relationsPanel(key, true) +

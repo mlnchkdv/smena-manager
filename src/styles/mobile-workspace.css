@@ -45,3 +45,22 @@
     padding-top: 4px;
   }
 }
+
+@container workspace (max-width:900px) {
+  .proj-h .t [data-pop='pstatus'] {
+    max-width: min(55%, 220px);
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .proj-h .project-status-label {
+    white-space: normal;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}
+.project-group-more > summary {
+  cursor: pointer;
+  line-height: 24px;
+  padding: 10px 8px;
+  color: var(--text-2);
+}
