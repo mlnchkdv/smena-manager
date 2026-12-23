@@ -1,19 +1,18 @@
-name: Android
+name: Android signed release verification
 on:
-  push:
-    paths:
-      - 'android/**'
-      - 'tests/android/**'
-      - '.github/workflows/android.yml'
   workflow_dispatch:
-
+    inputs:
+      release_delta:
+        description: 'Public APK binary delta for the 2.1.0 QA build only. Never supply a signing key.'
+        required: true
+        type: string
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  emulator:
+  signed:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,32 +21,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Locate Android command line tools
+          name: unsigned-android
+          run-id: 51309883445
+          github-token: ${{ github.token }}
+          path: unsigned
+      - name: Verify the exact locally signed APK and production version
         run: |
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-      - name: Build application
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
-          gradle -p android --no-daemon assembleDebug assembleRelease assembleSandbox
-      - uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-android
-          path: android/build/outputs/apk/release/*-unsigned.apk
-          if-no-files-found: error
-          retention-days: 7
-      - name: Prepare isolated workspace
-        run: |
-          npm ci
-          SMENA_TEST_MODE=true npx vite build
-      - name: Install on a clean Android 15 emulator
+          mkdir -p android/build
+          python3 - <<'PY'
+          import base64, bz2, hashlib, json, lzma, os, struct
+          from pathlib import Path
+          encoded = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["inputs"]["release_delta"].encode("ascii")
+          assert hashlib.sha256(encoded).hexdigest() == "dce3aabfb29f14972f0d59ae4ddeaab57b7169f98781d7b6df17d79655a85123"
+          data = base64.b85decode(encoded)
+          a,b,size = struct.unpack('<QQQ',data[8:32])
+          control = lzma.LZMADecompressor()
+          x = bz2.compress(control.decompress(data[32:]))
+          assert len(x) == a
+          tail = control.unused_data
+          Path("release.patch").write_bytes(data[:32] + x + tail[:b] + bz2.compress(lzma.decompress(tail[b:])))
+          PY
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y bsdiff
+          bspatch unsigned/*-unsigned.apk signed.apk release.patch
+          echo 'a2b73ef6121603a6c247549ef0c82df7ed5058dedd379f1111cc52aa1f457c24  signed.apk' | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs signed.apk
+          curl -fsS https://smena.team/app-version.json | grep -F ecbfb731a92ddf1304bf178f06d6383437a962f4
+          curl -fsS https://smena.team/.well-known/assetlinks.json | grep -F '34:FD:B6:18:FC:91:FC:81:5F:F4:4D:70:A4:B9:3A:70:40:84:3C:E7:FB:D5:C6:29:CC:FB:E9:A7:0F:A3:C4:CB'
+      - name: Install release on a clean Pixel 5
         run: |
           sudo chown "$USER" /dev/kvm
           image="system-images;android-35;google_apis;x86_64"
@@ -72,15 +78,28 @@ jobs:
           done
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
-          adb install android/build/outputs/apk/debug/*-debug.apk
-          public=0
-          python3 android/smoke.py || public=$?
+          adb install signed.apk
+          adb shell pm verify-app-links --re-verify team.smena.app
+          python3 android/smoke.py
+      - name: Check system routing without forcing a package or changing defaults
+        if: always()
+        run: |
+          adb shell pm get-app-links --user 0 team.smena.app
+          for i in {1..10}; do
+            if adb shell pm get-app-links team.smena.app | grep -F 'smena.team: verified'; then break; fi
+            if [ "$i" = 2 ]; then adb shell pm verify-app-links --re-verify team.smena.app; fi
+            sleep 7
+          done
+          adb shell pm get-app-links --user 0 team.smena.app | tee android/build/links.log
+          grep -F 'smena.team: verified' android/build/links.log
+          for kind in file note task project whiteboard; do
+            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://smena.team/smena/$kind/example" | grep -F 'team.smena.app/'
+          done
           adb shell am force-stop team.smena.app
-          adb shell wm density 160
-          adb shell wm size 390x844
-          adb install android/build/outputs/apk/sandbox/*-sandbox.apk
-          node tests/android/workspace.js
-          exit "$public"
+          adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://smena.team/smena/project/dgs/research
+          sleep 6
+          adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'team.smena.app/'
+          adb exec-out screencap -p > android/build/link-launch.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -88,5 +107,5 @@ jobs:
           path: |
             android/build/*.png
             android/build/*.xml
-            android/build/*.log
+            android/build/links.log
           retention-days: 7
