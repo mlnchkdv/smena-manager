@@ -585,3 +585,17 @@
     min-height: 100px;
   }
 }
+
+@media (min-width: 641px) and (max-height: 500px) {
+  .whiteboard-page .whiteboard-document-heading .canvas-toolbar-toggle { display: inline-flex; }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused):not(:has(.whiteboard-outline))[data-has-selection='false']:not([data-connecting='true']) > .whiteboard-toolbar {
+    display: none;
+  }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused)[data-has-selection='false']:not([data-connecting='true']) .whiteboard-viewport {
+    height: max(180px, calc(100dvh - 118px));
+  }
+  .whiteboard-page .whiteboard-navigation { inset: auto auto 4px 4px; padding: 2px; gap: 2px; }
+  .whiteboard-page .whiteboard-document-heading h1 { font-size: 16px; }
+  .whiteboard-page .whiteboard-document-heading p { display: none; }
+  .whiteboard-stage .board-overview-action { max-width: 45%; }
+}
