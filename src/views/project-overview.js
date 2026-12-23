@@ -36,7 +36,7 @@ export function projOverview(p) {
   return `<div class="page" style="max-width:1160px;padding-top:22px">
     <div class="grid2">
       <div class="stack">
-        ${note}${p.desc?.trim() ? `<section class="panel"><div class="panel-h"><h2 translate="no">${isRussian() ? 'О проекте' : 'About the project'}</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="editProject" data-id="${p.id}">${ic('pencil', 13)}Edit</button></div></div><div class="panel-b" style="font-size:14px;line-height:1.6;color:var(--text)">${esc(p.desc)}</div></section>` : canManageMilestones ? `<button class="btn btn-ghost btn-sm" data-a="editProject" data-id="${p.id}" translate="no">${ic('pencil', 14)}${isRussian() ? 'Добавить описание' : 'Add description'}</button>` : ''}
+        ${note}
         <section class="panel"><div class="panel-h"><h2>Progress</h2><div class="acts"><span class="faint" style="font-size:12px">${ts.filter(t => t.status === 'done').length} of ${ts.length} tasks done</span></div></div>
           <div class="panel-b">
             <div class="row" style="align-items:baseline;gap:10px;margin-bottom:10px"><span style="font-size:30px;font-weight:600;letter-spacing:-.03em" class="num">${pr}%</span><span class="muted">${projectDueHtml(p, { icon: true })}</span>${over.length ? `<button class="btn btn-ghost btn-sm bad" data-a="goTasks" data-f="overdue" data-project="${esc(p.id)}">${ic('clock-alert', 11)}${over.length} overdue</button>` : ''}</div>
@@ -56,6 +56,7 @@ export function projOverview(p) {
                 : ''
             }</div>
           </div></section>
+        ${p.desc?.trim() ? `<section class="panel"><div class="panel-h"><h2 translate="no">${isRussian() ? 'О проекте' : 'About the project'}</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="editProject" data-id="${p.id}">${ic('pencil', 13)}Edit</button></div></div><div class="panel-b" style="font-size:14px;line-height:1.6;color:var(--text)">${esc(p.desc)}</div></section>` : canManageMilestones ? `<button class="btn btn-ghost btn-sm" data-a="editProject" data-id="${p.id}" translate="no">${ic('pencil', 14)}${isRussian() ? 'Добавить описание' : 'Add description'}</button>` : ''}
         ${projectCycleSummary(p, ts)}${knowledgeHub('project', p.id)}<section class="panel"><div class="panel-h"><h2>Coming up</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="list">View list</button></div></div>${soon.map(t => miniRow(t, { noProj: true })).join('') || empty('circle-check', 'Nothing scheduled', 'Tasks with due dates will show up here.', '', 'sm')}</section>
       </div>
       <div class="stack">
