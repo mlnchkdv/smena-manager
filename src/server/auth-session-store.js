@@ -33,15 +33,17 @@ export function describeUserAgent(value) {
   const chrome = /(?:Chrome|CriOS)\/([\d.]+)/iu.exec(userAgent);
   const firefox = /(?:Firefox|FxiOS)\/([\d.]+)/iu.exec(userAgent);
   const safari = /Version\/([\d.]+).*Safari/iu.exec(userAgent);
-  const browser = edge
-    ? `Edge${version(edge[1])}`
-    : chrome
-      ? `Chrome${version(chrome[1])}`
-      : firefox
-        ? `Firefox${version(firefox[1])}`
-        : safari
-          ? `Safari${version(safari[1])}`
-          : 'Unknown browser';
+  const browser = /\bSmenaAndroid\/\d+/i.test(userAgent)
+    ? 'smena.team Android'
+    : edge
+      ? `Edge${version(edge[1])}`
+      : chrome
+        ? `Chrome${version(chrome[1])}`
+        : firefox
+          ? `Firefox${version(firefox[1])}`
+          : safari
+            ? `Safari${version(safari[1])}`
+            : 'Unknown browser';
 
   let os = 'Unknown device';
   let mobile = false;

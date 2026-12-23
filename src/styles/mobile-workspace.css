@@ -253,3 +253,24 @@
 .without-events.notifications-page .acts:has(.notification-actions) {
   display: none;
 }
+
+@media (max-width: 480px) {
+  .set:not(.settings-is-searching) .settings-section-nav {
+    grid-template-columns: minmax(0, 1fr);
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .set .settings-section-nav > :is(.settings-search, .settings-section-picker, .select) {
+    width: 100%;
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+  .set .settings-section-picker .trunc {
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .set .settings-section-nav .select-btn {
+    height: auto;
+    min-height: 44px;
+  }
+}
