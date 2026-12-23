@@ -204,13 +204,17 @@ try {
   await check('files');
   console.log('Files shortcut restored a signed-in workspace');
   assert.deepEqual(await page.evaluate(async () => Object.keys(await (await fetch('/api/notifications/android')).json())), ['latest']);
-  await sections(project);
   if (!desktop) {
     await device.close();
     const material = '/e2e-team/project/' + project + '/research';
     await open(['-a', 'android.intent.action.VIEW', '-d', 'https://smena.team' + material]);
     await check('project');
-    assert.equal(new URL(page.url()).pathname, material);
+    // A project UUID is replaced by its human-readable key in the address bar.
+    assert.equal(await page.locator('#main-content').getAttribute('data-keep'), 'c:project:' + project + ':research:');
+    await page.locator('.research-catalog-tools').waitFor();
+    await page.locator('.research-list-menu summary').click();
+    await page.locator('[data-a=researchPinAndroid]').click();
+    assert.ok(adb('shell', 'run-as', pkg, 'cat', 'shared_prefs/navigation.xml').includes('name="journal"'));
     console.log('Android material intent restored the research journal');
     await device.close();
     await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/']);
@@ -222,6 +226,7 @@ try {
     await page.locator('[data-share=review]').waitFor({ state: 'detached' });
     console.log('Android shared link reached upload review and was cancelled');
   }
+  await sections(project);
   await page.goto(origin + '/e2e-team/files');
   await page.locator('#mnav-btn:visible,#bottom-menu-trigger:visible').first().click();
   await page.locator('.side .account-menu-trigger').click();
