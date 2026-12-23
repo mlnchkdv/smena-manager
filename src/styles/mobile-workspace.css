@@ -412,6 +412,11 @@
     overflow-wrap: anywhere;
     white-space: normal;
   }
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .split-title > span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 75%;
+  }
   .files-page .workspace-file-name:has(.split-title) { height: auto; min-height: 44px; }
   .knowledge-preview-head:has(.split-title) { align-items: start; }
 }
