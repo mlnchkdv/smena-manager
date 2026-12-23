@@ -407,3 +407,17 @@
   .files-page .workspace-file-name:has(.split-title) { height: auto; min-height: 44px; }
   .knowledge-preview-head:has(.split-title) { align-items: start; }
 }
+
+.timeline-mobile-new { display: none; }
+@media (max-width: 640px) {
+  .proj-h .timeline-mobile-new { display: inline-flex; min-width: 44px; padding: 0; justify-content: center; }
+  .proj-h:has(.timeline-mobile-new) + .pbody .toolbar [data-a="newTask"] { display: none; }
+  .proj-h:has(.timeline-mobile-new) [data-pop="pstatus"] { max-width: 32%; }
+  .pbody .tlist .trow:has(.task-title-open) { gap: 2px 4px; }
+  .pbody .tlist .trow .c-meta { flex: 0 1 auto; min-width: 0; }
+  .pbody .tlist .trow .c-meta:is(.c-due, .c-status) { order: 1; }
+  .pbody .tlist .trow .c-meta .pillbtn { padding-inline: 5px; max-width: 100%; }
+  .pbody .tlist .trow .c-meta.c-assignee { max-width: 60%; }
+  .pbody .tlist .trow .c-meta.c-status { max-width: 46%; }
+  .pbody .tlist .trow .c-meta.c-status .pillbtn > span { white-space: normal; overflow-wrap: anywhere; }
+}

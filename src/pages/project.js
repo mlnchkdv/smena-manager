@@ -66,6 +66,7 @@ export function pageProject() {
           <button class="ibtn ibtn-sm" data-a="editProject" data-id="${p.id}" data-tip="Project settings" aria-label="Project settings">${ic('settings', 15)}</button>
           <button class="ibtn ibtn-sm" id="project-menu-${esc(p.id)}" data-a="ctxBtn" data-ctx="project" data-id="${p.id}" aria-label="More">${ic('ellipsis', 15)}</button>
         </div>
+        ${tab === 'timeline' ? `<button class="btn btn-primary timeline-mobile-new" data-a="newTask" data-project="${esc(p.id)}" aria-label="New task">${ic('plus', 16)}</button>` : ''}
         <button class="ibtn project-mobile-menu" id="project-mobile-menu-${esc(p.id)}" data-a="ctxBtn" data-ctx="project" data-id="${esc(p.id)}" aria-label="${actionLabel('Project options', p.name)}">${ic('ellipsis', 18)}</button>
       </div>
       ${projectViewPicker(p, tab, views, canEditProject(p, D().me, S.ui.currentUser?.role || 'viewer'))}<nav class="tabs" aria-label="Project views">
