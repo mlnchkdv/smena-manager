@@ -421,3 +421,14 @@
   .pbody .tlist .trow .c-meta.c-status { max-width: 46%; }
   .pbody .tlist .trow .c-meta.c-status .pillbtn > span { white-space: normal; overflow-wrap: anywhere; }
 }
+
+@media (max-width: 900px), (pointer: coarse) {
+  .tlist .trow .task-title-open .key, .kcard .key, .home-page .hint {
+    font-size: max(12px, .75rem);
+    line-height: 1.35;
+  }
+  .tlist .trow .task-title-open .tt { font-size: max(14px, .875rem); line-height: 1.35; }
+  .av.sm { --sz: 24px; font-size: max(11px, .6875rem); }
+  .tlist .trow .task-check-target .check[data-a="selRow"] { border-radius: 4px; }
+  .tlist .trow .task-check-target .check[data-a="toggleDone"] { border-radius: 50%; }
+}
