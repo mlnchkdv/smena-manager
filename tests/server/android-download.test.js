@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const script = readFileSync('android/assets/save.js', 'utf8');
 
-function device({ fetch, cancel = false } = {}) {
+function device({ fetch, cancel = false, retryOnce = false } = {}) {
   const events = [];
   class Anchor {
     hasAttribute(name) {
@@ -26,7 +26,11 @@ function device({ fetch, cancel = false } = {}) {
     SmenaSave: {
       postMessage(value) {
         events.push(value);
-        if (value === 'abort') return done.resolve(events);
+        if (value === 'abort') {
+          if (!retryOnce) return done.resolve(events);
+          retryOnce = false;
+          return queueMicrotask(() => this.onmessage({ data: 'retry' }));
+        }
         queueMicrotask(() => {
           this.onmessage({ data: cancel ? 'cancel' : 'ok' });
           if (cancel || value === 'end') done.resolve(events);
@@ -107,12 +111,18 @@ test('An interrupted response cannot report a complete document', async () => {
   assert.deepEqual(await done, ['save:example.txt', 'size:8', 'data:YWJj', 'abort']);
 });
 
-test('Android never finalizes a truncated response', async () => {
-  const { link, done } = device({ fetch: async () => new Response('abc', { headers: { 'content-length': '8' } }) });
+test('Android retries only on request, starting a fresh document after an incomplete transfer', async () => {
+  let attempts = 0;
+  const { link, done } = device({
+    retryOnce: true,
+    fetch: async () => new Response(++attempts === 1 ? 'abc' : 'abcdefgh', { headers: { 'content-length': '8' } }),
+  });
   link.href = 'https://smena.team/api/files/example/content?download=1';
   link.download = 'short.pdf';
   link.click();
-  const events = await done;
-  assert.equal(events.at(-1), 'abort');
-  assert.ok(!events.includes('end'));
+  assert.deepEqual(await done, [
+    'save:short.pdf', 'size:8', 'data:YWJj', 'abort',
+    'save:short.pdf', 'size:8', 'data:YWJjZGVmZ2g=', 'end',
+  ]);
+  assert.equal(attempts, 2);
 });
