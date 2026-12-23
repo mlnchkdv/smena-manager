@@ -247,6 +247,7 @@ public final class MainActivity extends Activity {
         if (!journal.isEmpty()) {
             LinearLayout pinned = stack(true);
             Button open = button(R.string.research_journal, R.color.surface, false);
+            open.setId(R.id.pinned_journal);
             open.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class).putExtra("materialPath", journal)));
             pinned.addView(open, new LinearLayout.LayoutParams(0, WRAP, 1));
             Button remove = button(R.string.unpin, R.color.background, false);

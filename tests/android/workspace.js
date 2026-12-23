@@ -52,12 +52,18 @@ async function open(launch = ['-a', 'team.smena.app.files']) {
     [device] = await _android.devices();
     if (!launch.length) {
       // The workflow ships adb/UI Automator, not the optional Playwright Android driver.
-      let bounds;
+      let bounds, xml = '';
       for (let attempt = 0; attempt < 4 && !bounds; attempt++) {
-        const xml = adb('shell', 'uiautomator', 'dump', '/dev/tty');
-        bounds = xml.match(/text="(?:Research journal|Журнал исследований)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+        const path = '/sdcard/journal-' + attempt + '.xml';
+        const result = adb('shell', 'uiautomator', 'dump', path);
+        if (result.includes('dumped')) {
+          xml = adb('exec-out', 'cat', path);
+          const node = xml.match(/<node\b[^>]*resource-id="[^"]*\/pinned_journal"[^>]*>/)?.[0];
+          bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+        }
         if (!bounds) await delay(350);
       }
+      if (!bounds) console.log('Launcher IDs', xml.match(/resource-id="[^"]+"/g));
       assert.ok(bounds, 'Pinned journal should survive a cold start');
       const [, left, top, right, bottom] = bounds.map(Number);
       adb('shell', 'input', 'tap', String((left + right) >> 1), String((top + bottom) >> 1));
