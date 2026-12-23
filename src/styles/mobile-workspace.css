@@ -8,3 +8,40 @@
     text-align: start;
   }
 }
+
+@media (max-width: 640px) {
+  :is(.mytasks-page, .tasks-page) .tlist .trow:has(.task-title-open) {
+    gap: 2px 4px;
+    align-items: center;
+  }
+  :is(.mytasks-page, .tasks-page) .tlist .trow:has(.task-title-open) > :is(.c-project, .c-priority, .c-lbl) {
+    display: none;
+  }
+  :is(.mytasks-page, .tasks-page) .tlist .trow:has(.task-title-open) .c-more {
+    order: 3;
+  }
+  :is(.mytasks-page, .tasks-page) .tlist .trow .c-meta {
+    min-width: 0;
+    max-width: calc((100% - 104px) / 2);
+  }
+  :is(.mytasks-page, .tasks-page) .c-meta .pillbtn {
+    max-width: 100%;
+    overflow: hidden;
+    min-height: 44px;
+  }
+  .board-column-nav > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .board-column-nav :is(.select, select, .select-btn) {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  .board-column-nav + .board {
+    padding-top: 4px;
+  }
+}
