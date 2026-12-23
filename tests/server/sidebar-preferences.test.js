@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultSidebar, sidebarPreferences, validSidebar } from '../../src/shared/sidebar-preferences.js';
+import { mobileSlots, defaultSidebar, sidebarPreferences, validSidebar } from '../../src/shared/sidebar-preferences.js';
 import { applyPersonalSettings } from '../../src/shared/personal-settings.js';
 test('sidebar preferences preserve personal order without accepting injected routes or hiding settings', () => {
   const value = defaultSidebar();
@@ -47,4 +47,11 @@ test('mobile pins are distinct and backwards compatible', () => {
   ])
     assert.equal(validSidebar({ ...v, pins }), false);
   assert.ok(validSidebar({ ...v, pins: ['knowledge', 'files'] }));
+});
+
+test('mobile navigation upgrades two pins and accepts four distinct destinations', () => {
+  assert.deepEqual(mobileSlots(defaultSidebar()), ['home', 'mytasks', 'projects', 'inbox']);
+  const pins = ['graph', 'knowledge', 'files', 'whiteboards'];
+  assert.deepEqual(mobileSlots(sidebarPreferences(JSON.stringify({ ...defaultSidebar(), pins }))), pins);
+  assert.equal(validSidebar({ ...defaultSidebar(), pins: [...pins.slice(0, 3), 'graph'] }), false);
 });

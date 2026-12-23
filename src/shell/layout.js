@@ -1,3 +1,4 @@
+import { mobileSlots } from '../shared/sidebar-preferences.js';
 import { inboxCategoryMatches } from '../shared/notification-workflow.js';
 import { shortcut } from '../ui/shortcut.js';
 import { isFavorite } from '../core/favorites.js';
@@ -319,10 +320,10 @@ export function renderBottomNav() {
   const r = S.ui.route;
   const unread = myNotifications().some(n => !n.read && inboxCategoryMatches(n, 'actionable'));
   const b = (route, label, icon, extra = '') =>
-    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'Mine') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
+    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" ${r === route ? 'aria-current="page"' : ''} aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'Mine') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
   return `<nav class="bottomnav" aria-label="Primary">
-    ${b('home', 'Home', 'house')}${b('mytasks', 'My Tasks', 'circle-check')}${sidebarPreferences(S.prefs.sidebar)
-      .pins.map(k => {
+    ${mobileSlots(sidebarPreferences(S.prefs.sidebar))
+      .map(k => {
         const [, label, icon] = SIDEBAR_ITEMS.find(([key]) => key === k);
         return b(k, label, icon, k === 'inbox' && unread ? '<span class="bdot"></span>' : '');
       })

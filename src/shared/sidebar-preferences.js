@@ -27,7 +27,11 @@ export const NAVIGATION_ITEMS = Object.freeze([
 ]);
 const routes = SIDEBAR_ITEMS.map(item => item[0]);
 const validPins = pins =>
-  Array.isArray(pins) && pins.length === 2 && new Set(pins).size === 2 && pins.every(k => routes.includes(k) && k !== 'home' && k !== 'mytasks');
+  Array.isArray(pins) &&
+  new Set(pins).size === pins.length &&
+  (pins.length === 4 || (pins.length === 2 && !pins.some(k => k === 'home' || k === 'mytasks'))) &&
+  pins.every(k => routes.includes(k));
+export const mobileSlots = menu => (menu.pins.length === 2 ? ['home', 'mytasks', ...menu.pins] : [...menu.pins]);
 export const defaultSidebar = () => ({ pins: ['projects', 'inbox'], version: 1, order: [...routes], hidden: [], counts: true, projects: true, teams: true });
 export function validSidebar(value) {
   return Boolean(

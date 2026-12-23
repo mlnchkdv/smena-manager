@@ -1,3 +1,4 @@
+import { mobileSlots } from '../shared/sidebar-preferences.js';
 import { A, IN } from '../actions/actions.js';
 import { D, S, save } from '../core/store.js';
 import { getSessionGeneration } from '../core/api.js';
@@ -18,14 +19,14 @@ function form(m, H) {
         return `<div class="sidebar-custom-row"><label><input type="checkbox" data-in="sidebarVisibility" data-id="${id}" ${!m.config.hidden.includes(id) ? 'checked' : ''}>${ic(icon, 15)}<span>${esc(name)}</span></label><div><button class="ibtn" data-a="sidebarMove" data-id="${id}" data-step="-1" aria-label="${esc(T('Move up', 'Выше') + ': ' + name)}" ${i === 0 ? 'disabled' : ''}>${ic('arrow-up', 15)}</button><button class="ibtn" data-a="sidebarMove" data-id="${id}" data-step="1" aria-label="${esc(T('Move down', 'Ниже') + ': ' + name)}" ${i === ids.length - 1 ? 'disabled' : ''}>${ic('arrow-down', 15)}</button></div></div>`;
       })
       .join('')}</section>`;
-  return `${H(T('Customize menu', 'Настроить меню'))}<div class="modal-b" translate="no"><p class="hint">${T('Your sidebar and mobile navigation drawer. These settings sync only for you in this workspace. Settings and quick navigation remain available.', 'Ваше боковое меню и мобильная панель навигации. Настройки синхронизируются только для вас в этом пространстве. Настройки и быстрый доступ остаются доступны.')}</p><section class="sidebar-custom-group"><h3>${T('Mobile shortcuts', 'Нижнее меню телефона')}</h3>${m.config.pins
+  return `${H(T('Customize menu', 'Настроить меню'))}<div class="modal-b" translate="no"><p class="hint">${T('Your sidebar and mobile navigation drawer. These settings sync only for you in this workspace. Settings and quick navigation remain available.', 'Ваше боковое меню и мобильная панель навигации. Настройки синхронизируются только для вас в этом пространстве. Настройки и быстрый доступ остаются доступны.')}</p><section class="sidebar-custom-group"><h3>${T('Mobile shortcuts', 'Нижнее меню телефона')}</h3>${mobileSlots(
+    m.config,
+  )
     .map(
       (id, i) =>
-        `<label class="sidebar-custom-option">${i + 1}<select class="input" data-in="mobilePin" data-index="${i}">${SIDEBAR_ITEMS.filter(
-          ([k]) => !['home', 'mytasks'].includes(k),
-        )
-          .map(([k, label]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(t(label))}</option>`)
-          .join('')}</select></label>`,
+        `<label class="sidebar-custom-option">${i + 1}<select class="input" data-in="mobilePin" data-index="${i}">${SIDEBAR_ITEMS.map(
+          ([k, label]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(t(label))}</option>`,
+        ).join('')}</select></label>`,
     )
     .join(
       '',
@@ -65,11 +66,12 @@ export function openSidebarCustomization() {
 IN.mobilePin = el => {
   const m = modal();
   if (!m) return;
-  const pins = m.config.pins,
+  const pins = (m.config.pins = mobileSlots(m.config)),
     i = Number(el.dataset.index);
-  if (pins[1 - i] === el.value) {
-    pins[1 - i] = pins[i];
-    el.closest('section').querySelectorAll('select')[1 - i].value = pins[i];
+  const other = pins.indexOf(el.value);
+  if (other !== -1 && other !== i) {
+    pins[other] = pins[i];
+    el.closest('section').querySelectorAll('select')[other].value = pins[i];
   }
   pins[i] = el.value;
 };
