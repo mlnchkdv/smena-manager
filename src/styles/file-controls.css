@@ -913,3 +913,17 @@
   gap: 3px;
   min-height: 44px;
 }
+
+.files-page-head .ui-menu[open] {
+  z-index: 20;
+}
+@media (max-width: 440px) {
+  .files-page .files-upload-actions .files-upload-menu-target .files-upload-target > .select {
+    width: 100%;
+    min-width: 0;
+  }
+  .files-page .files-upload-menu-target .files-upload-target {
+    grid-template-columns: minmax(0, 1fr);
+    grid-area: auto;
+  }
+}
