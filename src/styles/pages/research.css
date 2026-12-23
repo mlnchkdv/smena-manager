@@ -450,7 +450,7 @@
     grid-column: 1/-1;
     flex-wrap: wrap;
   }
-  .research-catalog-tools .research-toolbar > :is(.ui-menu, .research-add) {
+  .research-catalog-tools .research-toolbar > .ui-menu {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-self: start;
