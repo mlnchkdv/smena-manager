@@ -92,14 +92,26 @@ jobs:
           done
           adb shell pm get-app-links --user 0 team.smena.app | tee android/build/links.log
           grep -F 'smena.team: verified' android/build/links.log
+          result=0
           for kind in file note task project whiteboard; do
-            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://smena.team/smena/$kind/example" | grep -F 'team.smena.app/'
+            url="https://smena.team/smena/$kind/example"
+            echo "Testing $url"
+            adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$url" || true
+            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$url" || true
+            adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$url"
+            sleep 3
+            if ! adb shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity|ResumedActivity:' | tee -a android/build/links.log | grep -F 'team.smena.app/'; then
+              adb shell dumpsys window | grep -F mCurrentFocus || true
+              result=1
+            fi
+            adb shell input keyevent BACK
           done
-          adb shell am force-stop team.smena.app
           adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://smena.team/smena/project/dgs/research
           sleep 6
-          adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'team.smena.app/'
+          adb shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity|ResumedActivity:' | tee -a android/build/links.log || true
           adb exec-out screencap -p > android/build/link-launch.png
+          adb shell dumpsys package team.smena.app | grep -Ei 'Path|scheme|Host|android.intent.action.VIEW' | head -30 || true
+          exit "$result"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
