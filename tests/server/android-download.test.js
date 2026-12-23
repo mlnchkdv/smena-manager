@@ -59,6 +59,7 @@ test('Android saves a detached ZIP anchor in chunks even after immediate URL rev
   LocalURL.revokeObjectURL(link.href);
   const events = await done;
   assert.equal(events.shift(), 'save:Отчёт.zip');
+  assert.equal(events.shift(), 'size:512000');
   assert.equal(events.pop(), 'end');
   assert.ok(events.length > 1);
   assert.ok(events.every(chunk => chunk.startsWith('data:') && chunk.length <= 180000));
@@ -95,5 +96,13 @@ test('Android keeps the second local file after both URLs are revoked', async ()
   }
   const events = await done;
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(events, ['save:1.zip', 'data:MS56aXA=', 'end', 'save:2.zip', 'data:Mi56aXA=', 'end']);
+  assert.deepEqual(events, ['save:1.zip', 'size:5', 'data:MS56aXA=', 'end', 'save:2.zip', 'size:5', 'data:Mi56aXA=', 'end']);
+});
+
+test('An interrupted response cannot report a complete document', async () => {
+  const { link, done } = device({ fetch: async () => new Response('abc', { headers: { 'content-length': '8' } }) });
+  link.href = 'https://smena.team/api/files/example/content?download=1';
+  link.download = 'example.txt';
+  link.click();
+  assert.deepEqual(await done, ['save:example.txt', 'size:8', 'data:YWJj', 'abort']);
 });

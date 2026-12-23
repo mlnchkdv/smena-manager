@@ -25,6 +25,8 @@ final class DocumentSaver {
     private JavaScriptReplyProxy client;
     private OutputStream output; // Only accessed on the disk executor.
     private boolean picking, writing;
+    private String currentName;
+    private long written, total, lastUpdate;
 
     DocumentSaver(WorkspaceActivity activity, WebView web, Set<String> origins) {
         host = activity;
@@ -34,6 +36,9 @@ final class DocumentSaver {
             if (value.startsWith("save:") && client == null && !picking) {
                 String name = value.substring(5).replaceAll("[/\\\\\\p{Cntrl}]", "_").trim();
                 if (name.length() > 200) name = name.substring(name.length() - 200);
+                currentName = name;
+                written = lastUpdate = 0;
+                total = -1;
                 client = reply;
                 picking = true;
                 try {
@@ -45,7 +50,10 @@ final class DocumentSaver {
                     fail(reply);
                 }
             } else if (client == reply && !picking && !writing) {
-                if ("end".equals(value)) write(reply, null, null);
+                if (value.matches("size:[0-9]{1,16}") && written == 0) {
+                    total = Long.parseLong(value.substring(5));
+                    reply.postMessage("ok");
+                } else if ("end".equals(value) && (total < 0 || written == total)) write(reply, null, null);
                 else if (value.startsWith("data:") && value.length() <= 180000) write(reply, null, value.substring(5));
                 else fail(reply);
             } else if (client != reply) reply.postMessage("cancel");
@@ -75,16 +83,28 @@ final class DocumentSaver {
         boolean end = uri == null && payload == null;
         disk.execute(() -> {
             try {
+                int count = 0;
                 if (uri != null) {
                     output = host.getContentResolver().openOutputStream(uri, "wt");
                     if (output == null) throw new IOException();
                 } else if (end) {
                     output.close();
                     output = null;
-                } else output.write(Base64.decode(payload, Base64.NO_WRAP));
+                } else {
+                    byte[] data = Base64.decode(payload, Base64.NO_WRAP);
+                    output.write(data);
+                    count = data.length;
+                }
+                final int accepted = count;
                 host.runOnUiThread(() -> {
                     if (client != reply) return;
                     writing = false;
+                    written += accepted;
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (!end && now - lastUpdate >= 250) {
+                        host.showBytes(currentName, written, total);
+                        lastUpdate = now;
+                    }
                     if (end) {
                         client = null;
                         host.saving(false);

@@ -13,7 +13,7 @@
     <string name="saved">Файл сохранён</string>
     <string name="stop_save">Остановить сохранение? Файл может остаться неполным.</string>
     <string name="stop">Остановить сохранение</string>
-    <string name="save_error">Файл не удалось сохранить полностью. Проверьте связь и свободное место, затем сохраните снова.</string>
+    <string name="save_error">Файл может быть неполным. Файл не удалось сохранить полностью. Проверьте связь и свободное место, затем сохраните снова.</string>
     <string name="recent">Недавно открывали</string>
     <string name="hint">Для входа используйте рабочий аккаунт Google.</string>
     <string name="mytasks">Мои задачи</string>

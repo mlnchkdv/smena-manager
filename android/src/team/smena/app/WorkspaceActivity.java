@@ -52,6 +52,7 @@ public final class WorkspaceActivity extends Activity {
     private FrameLayout root;
     private ProgressBar progress;
     private Button retry;
+    private android.widget.TextView transfer;
     private ValueCallback<Uri[]> picker;
     private CancellationSignal login;
     private DocumentSaver saver;
@@ -85,6 +86,13 @@ public final class WorkspaceActivity extends Activity {
         root.addView(web, MATCH, MATCH);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         root.addView(progress, MATCH, (int) (3 * getResources().getDisplayMetrics().density));
+        transfer = new android.widget.TextView(this);
+        transfer.setVisibility(View.GONE);
+        transfer.setBackgroundColor(0xff333648);
+        transfer.setTextColor(0xffffffff);
+        transfer.setPadding(16, 10, 16, 10);
+        transfer.setGravity(Gravity.CENTER);
+        root.addView(transfer, new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM));
         retry = new Button(this);
         retry.setVisibility(View.GONE);
         retry.setText(R.string.retry);
@@ -311,7 +319,20 @@ public final class WorkspaceActivity extends Activity {
 
     void notice(int message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
+    void showBytes(String name, long bytes, long total) {
+        String amount = android.text.format.Formatter.formatShortFileSize(this, bytes);
+        if (total > 0) {
+            int pct = (int) Math.min(99, 100.0 * bytes / total);
+            progress.setIndeterminate(false);
+            progress.setProgress(pct);
+            amount += " / " + android.text.format.Formatter.formatShortFileSize(this, total) + " · " + pct + "%";
+        }
+        transfer.setText((name.length() > 36 ? "…" + name.substring(name.length() - 34) : name) + " · " + amount);
+        transfer.setVisibility(View.VISIBLE);
+    }
+
     void saving(boolean active) {
+        if (!active && transfer != null) transfer.setVisibility(View.GONE);
         progress.setIndeterminate(active);
         progress.setVisibility(active ? View.VISIBLE : View.GONE);
         web.setKeepScreenOn(active);

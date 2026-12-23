@@ -38,10 +38,16 @@
       if (!(await send('save:' + name))) return;
       const response = blob ? new Response(blob) : await fetch(url, options);
       if (!response?.ok || !response.body) throw Error();
+      const expected =
+        blob?.size ??
+        (!response.headers.get('content-encoding') && response.headers.has('content-length') ? Number(response.headers.get('content-length')) : null);
+      if (Number.isSafeInteger(expected) && expected >= 0 && !(await send('size:' + expected))) return;
+      let received = 0;
       const reader = response.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        received += value.length;
         for (let i = 0; i < value.length; i += 98304) {
           const chunk = value.subarray(i, i + 98304);
           let binary = '';
@@ -49,6 +55,7 @@
           if (!(await send('data:' + btoa(binary)))) return;
         }
       }
+      if (Number.isSafeInteger(expected) && expected >= 0 && received !== expected) throw Error('Incomplete file');
       await send('end');
     } catch {
       if (!controller.signal.aborted) await send('abort');
