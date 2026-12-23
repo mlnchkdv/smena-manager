@@ -51,6 +51,21 @@ public final class MainActivity extends Activity {
     private LinearLayout grid;
     private Button home;
     private TextView hint;
+    private String appearance;
+
+    @Override protected void attachBaseContext(android.content.Context base) {
+        appearance = base.getSharedPreferences("navigation", MODE_PRIVATE).getString("appearance", "");
+        if (!appearance.isEmpty()) {
+            android.content.res.Configuration config = new android.content.res.Configuration(base.getResources().getConfiguration());
+            config.setLocale(java.util.Locale.forLanguageTag(appearance.substring(0, 2)));
+            if (!appearance.endsWith("system")) {
+                config.uiMode = (config.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    | (appearance.endsWith("dark") ? android.content.res.Configuration.UI_MODE_NIGHT_YES : android.content.res.Configuration.UI_MODE_NIGHT_NO);
+            }
+            base = base.createConfigurationContext(config);
+        }
+        super.attachBaseContext(base);
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -133,6 +148,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!appearance.equals(prefs.getString("appearance", ""))) { recreate(); return; }
         String route = prefs.getString("confirmed", "");
         home.setText(R.string.home);
         home.setOnClickListener(v -> launch(null));

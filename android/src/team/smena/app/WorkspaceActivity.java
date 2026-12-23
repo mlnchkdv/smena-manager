@@ -140,6 +140,8 @@ public final class WorkspaceActivity extends Activity {
                 pendingAlerts = null;
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("last").apply();
             }
+            if (msg.getData() != null && msg.getData().matches("appearance:(ru|en):(light|dark|system)"))
+                getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("appearance", msg.getData().substring(11)).apply();
             if (msg.getData() != null && msg.getData().matches("section:[a-z]{3,30}"))
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("confirmed", msg.getData().substring(8)).apply();
             if ("flush".equals(msg.getData())) CookieManager.getInstance().flush();

@@ -155,8 +155,10 @@ export function sItem(route, label, icon, opt = {}) {
 }
 let lastAndroidRoute;
 export function renderSidebar() {
-  if (globalThis.SmenaSession && S.ui.currentUser && lastAndroidRoute !== S.ui.route) {
-    lastAndroidRoute = S.ui.route;
+  const appearance = (isRussian() ? 'ru' : 'en') + ':' + (S.prefs.theme === 'dark' || S.prefs.theme === 'light' ? S.prefs.theme : 'system');
+  if (globalThis.SmenaSession && S.ui.currentUser && lastAndroidRoute !== S.ui.route + appearance) {
+    lastAndroidRoute = S.ui.route + appearance;
+    globalThis.SmenaSession.postMessage('appearance:' + appearance);
     globalThis.SmenaSession.postMessage('section:' + S.ui.route);
   }
   const u = S.ui,

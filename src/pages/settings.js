@@ -287,7 +287,13 @@ ${srow(
       );
     case 'language':
       return (
-        H('Language and regional formats.') +
+        H(
+          globalThis.SmenaSession
+            ? isRussian()
+              ? 'Язык рабочего пространства и стартового экрана приложения.'
+              : 'Language for the workspace and app start screen.'
+            : 'Language and regional formats.',
+        ) +
         autoSave +
         srow('Language', 'The language used throughout the interface.', sel('lang', LANGUAGES, P.lang === 'Русский' ? 'Русский' : 'English (US)')) +
         srow('Spellcheck', 'Check spelling in descriptions and comments.', tog('spell', P.spell !== false))
