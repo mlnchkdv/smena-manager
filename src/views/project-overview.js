@@ -49,7 +49,7 @@ export function projOverview(p) {
               .map(statusButton)
               .join('')}${
               cnt.some(c => !c.n)
-                ? `<details><summary translate="no">${isRussian() ? 'Пустые статусы' : 'Empty statuses'}</summary>${cnt
+                ? `<details class="project-empty-statuses"><summary translate="no">${isRussian() ? 'Пустые статусы' : 'Empty statuses'}</summary>${cnt
                     .filter(c => !c.n)
                     .map(statusButton)
                     .join('')}</details>`

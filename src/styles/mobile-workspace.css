@@ -351,3 +351,15 @@
 .set .settings-section-nav:has([data-a='toggleSettingsSearch']):has(.settings-search) .settings-section-picker {
   display: none;
 }
+
+@media (max-width: 900px), (pointer: coarse) {
+  :is(.portfolio-totals, .project-empty-statuses, .research-technical, .graph-page .graph-context-fold) > summary {
+    min-height: 44px;
+    align-content: center;
+  }
+  .integration-settings a[href^='/mcp-setup'] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
