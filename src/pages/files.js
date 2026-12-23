@@ -266,7 +266,7 @@ export function pageFiles(projectId = null) {
 
     ${filterCriteria(criteria, 'clearFileCriterion')}
     ${folderMatches ? `<button class="btn btn-secondary btn-sm file-folder-results-jump" data-a="focusFileFolderResults" aria-controls="file-folder-search-results" translate="no">${ic('folder', 16)}${isRussian() ? 'Папки' : 'Folders'} · ${folderMatches.count}</button>` : ''}
-    ${filtered && (!projectId || query || typeFilter !== 'all' || currentFolder) ? `<div class="files-filter-summary"><span role="status" aria-live="polite">${remote?.loading ? 'Loading files…' : `<span>Files found</span>: <b>${window.total}</b> / ${allTotal}`}</span>${currentFolder ? '<button class="btn btn-ghost btn-sm" data-a="searchAllFiles">Search all folders</button>' : ''}<button class="btn btn-ghost btn-sm" data-a="clearFileFilters">${ic('x', 13)}Clear filters</button></div>` : ''}
+    ${filtered && (!projectId || query || typeFilter !== 'all' || currentFolder) ? `<div class="files-filter-summary"><span role="status" aria-live="polite">${remote?.loading ? 'Loading files…' : `<span>Files found</span>: <b>${window.total}</b> / ${allTotal}`}</span>${currentFolder ? '<button class="btn btn-ghost btn-sm" data-a="searchAllFiles">Search all folders</button>' : ''}<button class="btn btn-ghost btn-sm" data-a="clearFileFilters">${ic('x', 13)}<span>Clear filters</span></button>${query && !S.ui.fileSelecting && window.items.length ? `<div class="files-search-selection"><button class="btn btn-ghost btn-sm" data-a="startFileSelection" aria-label="${tr('Select files')}">${ic('list-checks', 16)}<span>${tr('Select files')}</span></button></div>` : ''}</div>` : ''}
 
     ${
       readOnly || !projects.length
@@ -274,7 +274,6 @@ export function pageFiles(projectId = null) {
         : `<label class="dropzone workspace-files-dropzone" data-dropzone="${uploadProject}" data-folder="${currentFolder?.id || ''}">${ic('upload-cloud', 18)}<span>Drop files here or <span class="link">browse</span> — up to ${maxSize} each</span><input type="file" multiple hidden data-in="uploadFiles" data-project="${uploadProject}" data-folder="${currentFolder?.id || ''}"></label>`
     }
     ${query || emptySearch ? '' : fileFolderBrowser(projects, projectFilter, currentFolder, files.length > 0, index, !!(remote?.countsLoading || remote?.loading) && !remote.error, !S.ui.fileSelecting && window.items.length > 0)}
-    ${query && !S.ui.fileSelecting && window.items.length ? `<div class="files-search-selection"><button class="btn btn-ghost btn-sm" data-a="startFileSelection">${ic('list-checks', 16)}${tr('Select files')}</button></div>` : ''}
     ${remote?.countsError ? `<p class="hint" role="alert">${tr('File counts are unavailable.')} <button class="btn btn-ghost btn-sm" data-a="retryFileCatalog">${tr('Try again')}</button></p>` : ''}
     <section class="files-operations" aria-label="File operations">
     ${fileDownloadProgress()}
