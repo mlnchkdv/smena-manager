@@ -207,6 +207,18 @@ document.addEventListener('keydown', e => {
       A.toggleGraphFocus();
       return;
     }
+    if (S.ui.route === 'bookmarks' && S.ui.bookmarkSelecting) {
+      e.preventDefault();
+      A.clearBookmarkSelection();
+      document.querySelector('[data-a="startBookmarkSelection"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (S.ui.route === 'knowledge' && S.ui.knowledgeSelecting) {
+      e.preventDefault();
+      A.clearKnowledgeSelection();
+      document.querySelector('[data-a="startKnowledgeSelection"]')?.focus({ preventScroll: true });
+      return;
+    }
     if (S.ui.fileSelecting && document.querySelector('.files-selection-bar')) {
       e.preventDefault();
       A.clearFileSelection();
