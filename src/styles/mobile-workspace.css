@@ -320,3 +320,21 @@
     padding-block: 10px;
   }
 }
+
+.set .settings-section-nav:has([data-a='toggleSettingsSearch']) {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+.set .settings-section-nav [data-a='toggleSettingsSearch'] {
+  flex: 0 0 44px;
+  min-height: 44px;
+  order: 2;
+}
+.set .settings-section-nav:has([data-a='toggleSettingsSearch']) > :is(.settings-section-picker, .settings-search) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.set .settings-section-nav:has([data-a='toggleSettingsSearch']):has(.settings-search) .settings-section-picker {
+  display: none;
+}

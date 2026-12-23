@@ -9,6 +9,11 @@ IN.settingsQuery = el => {
   S.ui.settingsQuery = el.value.slice(0, 120);
   render();
 };
+A.toggleSettingsSearch = () => {
+  S.ui.settingsSearchOpen = !S.ui.settingsSearchOpen;
+  render();
+  document.querySelector(S.ui.settingsSearchOpen ? '#settings-find-mobile' : '[data-a=toggleSettingsSearch]')?.focus({ preventScroll: true });
+};
 A.clearSettingsQuery = el => {
   const inputId = el.closest('.settings-search')?.querySelector('input')?.id;
   S.ui.settingsQuery = '';
@@ -16,6 +21,7 @@ A.clearSettingsQuery = el => {
   if (inputId) document.getElementById(inputId)?.focus({ preventScroll: true });
 };
 A.findSetting = el => {
+  S.ui.settingsSearchOpen = false;
   S.ui.settingsQuery = '';
   go('settings', { sec: el.dataset.sec });
   requestAnimationFrame(() => document.querySelector('.set-in h1')?.focus({ preventScroll: true }));
