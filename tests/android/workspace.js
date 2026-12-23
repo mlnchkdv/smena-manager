@@ -181,6 +181,7 @@ async function sections(project) {
       for (const route of routes) {
         await page.goto(origin + '/e2e-team/' + route, { waitUntil: 'domcontentloaded' });
         await check(route);
+        if (route.endsWith('/research')) await page.locator('.research-catalog-tools').waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.lang.slice(0, 2)), lang);
         if (route === 'files') {
           await backInSection(route, '#files-filter-toggle', '.files-filter-options.is-mobile[open]');

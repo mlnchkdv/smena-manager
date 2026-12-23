@@ -42,4 +42,5 @@
     <string name="invalid_share">Не удалось открыть ссылку или вложение. Выберите файлы в приложении.</string>
     <string name="research_journal">Журнал исследований</string>
     <string name="unpin">Открепить</string>
+    <string name="restore_screen">Экран перестал отвечать. Открыть заново</string>
 </resources>

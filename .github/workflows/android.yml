@@ -79,7 +79,14 @@ jobs:
           adb shell wm density 160
           adb shell wm size 390x844
           adb install android/build/outputs/apk/sandbox/*-sandbox.apk
-          node tests/android/workspace.js
+          if ! node tests/android/workspace.js; then
+            {
+              adb shell pidof team.smena.app.sandbox || true
+              adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' || true
+              adb logcat -d -t 350 -s SmenaWebView:W AndroidRuntime:E ActivityManager:W lmkd:I || true
+            } > android/build/session.log
+            exit 1
+          fi
           exit "$public"
       - uses: actions/upload-artifact@v4
         if: always()

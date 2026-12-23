@@ -49,6 +49,8 @@ public final class WorkspaceActivity extends Activity {
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private WebView web;
+    private String lastPage;
+    private boolean rendererGone;
     private FrameLayout root;
     private ProgressBar progress;
     private Button retry;
@@ -261,6 +263,35 @@ public final class WorkspaceActivity extends Activity {
     }
 
     private final class Navigation extends WebViewClient {
+        @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
+            Uri uri = Uri.parse(url);
+            String path = uri.getEncodedPath();
+            lastPage = trusted(uri) && path != null && !path.startsWith("/api/")
+                && path.matches("/[A-Za-z0-9_/-]*") ? path : null;
+        }
+
+        @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+            if (view != web || rendererGone) return true;
+            rendererGone = true;
+            android.util.Log.w("SmenaWebView", "Renderer lost, crash=" + detail.didCrash());
+            cancelLogin();
+            if (saver != null) { saver.destroy(); saver = null; }
+            picker = null;
+            exitVideo();
+            root.removeView(view);
+            view.destroy();
+            progress.setVisibility(View.GONE);
+            retry.setText(R.string.restore_screen);
+            retry.setOnClickListener(v -> {
+                Intent restart = new Intent(WorkspaceActivity.this, WorkspaceActivity.class);
+                if (lastPage != null) restart.putExtra("materialPath", lastPage);
+                startActivity(restart);
+                finish();
+            });
+            retry.setVisibility(View.VISIBLE);
+            return true;
+        }
+
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (!request.isForMainFrame()) return false;
             Uri target = request.getUrl();
@@ -427,7 +458,7 @@ public final class WorkspaceActivity extends Activity {
         if (!active && transfer != null) transfer.setVisibility(View.GONE);
         progress.setIndeterminate(active);
         progress.setVisibility(active ? View.VISIBLE : View.GONE);
-        web.setKeepScreenOn(active);
+        if (!rendererGone) web.setKeepScreenOn(active);
     }
 
     @Override public void onBackPressed() {
@@ -438,7 +469,7 @@ public final class WorkspaceActivity extends Activity {
                 .setPositiveButton(R.string.stop, (dialog, which) -> saver.stop()).show();
             return;
         }
-        if (!appDocument()) { finish(); return; }
+        if (rendererGone || !appDocument()) { finish(); return; }
         // Let the active page dismiss transient UI before moving through history.
         // Older overlay handlers close their surface without calling preventDefault.
         web.evaluateJavascript("(() => { const target = document.activeElement || document.body; if (!target) return false;"
@@ -471,7 +502,7 @@ public final class WorkspaceActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        web.saveState(state);
+        if (!rendererGone) web.saveState(state);
     }
 
     @Override protected void onPause() {
@@ -484,8 +515,10 @@ public final class WorkspaceActivity extends Activity {
         if (saver != null) saver.destroy();
         if (picker != null) picker.onReceiveValue(null);
         exitVideo();
-        root.removeView(web);
-        web.destroy();
+        if (!rendererGone) {
+            root.removeView(web);
+            web.destroy();
+        }
         super.onDestroy();
     }
 }

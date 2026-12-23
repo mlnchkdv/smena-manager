@@ -43,4 +43,5 @@
     <string name="invalid_share">Unable to open this link or attachment. Select the files in the app.</string>
     <string name="research_journal">Research journal</string>
     <string name="unpin">Unpin</string>
+    <string name="restore_screen">This screen stopped responding. Reopen it</string>
 </resources>
