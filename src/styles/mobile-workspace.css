@@ -56,6 +56,19 @@
       gap: 0;
     }
   }
+  :is(.mytasks-page, .tasks-page) .tlist .trow .c-meta.c-status {
+    max-width: min(45%, 148px);
+  }
+  :is(.mytasks-page, .tasks-page) .c-status .pillbtn {
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  :is(.mytasks-page, .tasks-page) .c-status .pillbtn > span {
+    white-space: normal;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
   .board-column-nav > span {
     position: absolute;
     clip-path: inset(50%);
