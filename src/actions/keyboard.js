@@ -207,6 +207,11 @@ document.addEventListener('keydown', e => {
       A.toggleGraphFocus();
       return;
     }
+    if (S.ui.route === 'settings' && globalThis.SmenaSession && document.getElementById('settings-find-mobile')?.getClientRects().length) {
+      e.preventDefault();
+      A.closeSettingsSearch();
+      return;
+    }
     if (S.ui.route === 'bookmarks' && S.ui.bookmarkSelecting) {
       e.preventDefault();
       A.clearBookmarkSelection();

@@ -14,6 +14,12 @@ A.toggleSettingsSearch = () => {
   render();
   document.querySelector(S.ui.settingsSearchOpen ? '#settings-find-mobile' : '[data-a=toggleSettingsSearch]')?.focus({ preventScroll: true });
 };
+A.closeSettingsSearch = () => {
+  S.ui.settingsSearchOpen = false;
+  S.ui.settingsQuery = '';
+  render();
+  requestAnimationFrame(() => document.querySelector('[data-a="toggleSettingsSearch"]')?.focus({ preventScroll: true }));
+};
 A.clearSettingsQuery = el => {
   const inputId = el.closest('.settings-search')?.querySelector('input')?.id;
   S.ui.settingsQuery = '';
@@ -38,5 +44,5 @@ export function settingsSearch(navigation, id, compact = false) {
         : key === 'projects'
           ? copy('Personal and shared', 'Личное и общее')
           : copy('Personal', 'Личное');
-  return `<div class="settings-search"><label class="sr" for="${id}">${copy('Search settings', 'Поиск по настройкам')}</label><input id="${id}" class="input" type="search" data-in="settingsQuery" value="${esc(query)}" placeholder="${placeholder}" ${query ? `aria-controls="${id}-results"` : ''}>${query ? `<button class="btn btn-ghost btn-sm" data-a="clearSettingsQuery" translate="no">${copy('Clear search', 'Очистить поиск')}</button><div id="${id}-results" class="settings-search-results" role="region" aria-label="${copy('Settings results', 'Найденные настройки')}"><p class="hint" role="status" translate="no">${rows.length ? copy('Results', 'Найдено') + ': ' + rows.length : copy('No settings found. Try another word.', 'Настройки не найдены. Попробуйте другое слово.')}</p>${rows.map(row => `<button class="settings-search-result" data-a="findSetting" data-sec="${row.key}"><strong>${esc(t(row.name))}</strong><span translate="no">${esc(t(row.group))} · ${scope(row.key)}</span></button>`).join('')}</div>` : ''}</div>`;
+  return `<div class="settings-search"><label class="sr" for="${id}">${copy('Search settings', 'Поиск по настройкам')}</label><input id="${id}" class="input" type="search" data-in="settingsQuery" value="${esc(query)}" placeholder="${placeholder}" ${query ? `aria-controls="${id}-results"` : ''}>${query ? `${compact && globalThis.SmenaSession ? '<div class="row">' : ''}<button class="btn btn-ghost btn-sm" data-a="clearSettingsQuery" translate="no">${copy('Clear search', 'Очистить поиск')}</button>${compact && globalThis.SmenaSession ? `<button class="btn btn-secondary btn-sm" data-a="closeSettingsSearch" translate="no">${copy('Done', 'Готово')}</button></div>` : ''}<div id="${id}-results" class="settings-search-results" role="region" aria-label="${copy('Settings results', 'Найденные настройки')}"><p class="hint" role="status" translate="no">${rows.length ? copy('Results', 'Найдено') + ': ' + rows.length : copy('No settings found. Try another word.', 'Настройки не найдены. Попробуйте другое слово.')}</p>${rows.map(row => `<button class="settings-search-result" data-a="findSetting" data-sec="${row.key}"><strong>${esc(t(row.name))}</strong><span translate="no">${esc(t(row.group))} · ${scope(row.key)}</span></button>`).join('')}</div>` : ''}</div>`;
 }
