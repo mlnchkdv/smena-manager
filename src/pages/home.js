@@ -50,9 +50,10 @@ export function pageHome() {
   const nextTask =
     personal &&
     sortTasks(
-      mineAll.filter(t => t.status !== 'done' && t.due),
+      mineAll.filter(t => t.status !== 'done' && t.due && !isOver(t)),
       { f: 'due', dir: 1 },
     )[0];
+  const late = sortTasks(lists.overdue, { f: 'due', dir: 1 })[0];
   const dl = (lab, a, b) => {
     const ts = sortTasks(
       open.filter(t => t.due && diffD(parse(t.due), TODAY) >= a && diffD(parse(t.due), TODAY) <= b),
@@ -67,6 +68,7 @@ export function pageHome() {
     <div class="ph"><div><h1>${greet}, ${esc(S.prefs.name.split(' ')[0])}</h1><p><span class="num">${fmtFullDate(TODAY)}</span><span class="home-greeting-context"> · Here's what's happening across your workspace.</span></p></div>
       ${S.ui.currentUser?.role === 'viewer' ? '' : `<div class="acts"><button class="btn btn-secondary hide-m" data-a="invite">${ic('user-plus', 14)}Invite member</button><button class="btn btn-secondary hide-m" data-a="newProject">${ic('folder-plus', 14)}New project</button><button class="btn btn-primary" data-a="newTask" aria-label="New task">${ic('circle-check', 16)}<span class="hide-m">New task</span></button></div>`}</div>
     <div class="seg home-view-switch" role="group" aria-label="Home view"><button data-a="setHomeView" data-view="personal" aria-pressed="${personal}" class="${personal ? 'on' : ''}">My work</button><button data-a="setHomeView" data-view="team" aria-pressed="${!personal}" class="${!personal ? 'on' : ''}">Team overview</button></div>
+    ${late ? `<section class="card home-next-task"><h2>${isRussian() ? 'Просрочено' : 'Overdue'} · ${lists.overdue.length}</h2>${deadlineRow(late)}<small translate="no">${isRussian() ? 'Дней просрочки' : 'Days overdue'} · ${diffD(TODAY, parse(late.due))}</small></section>` : ''}
     ${nextTask ? `<section class="card home-next-task"><h2>${isRussian() ? 'Ближайшая личная задача' : 'Your next task'}</h2>${deadlineRow(nextTask)}<small>${esc(fmtFullDate(parse(nextTask.due)))}</small></section>` : ''}
     <details class="home-team-summary" ${disclosureAttributes('home:workspace-summary')}><summary>Workspace summary</summary><div class="stats" style="margin-bottom:16px">
       <button class="stat" data-a="go" data-r="projects"><span class="k">${ic('folder-kanban', 14)}Active projects</span><span class="v">${activeP.length}</span><span class="d">${activeP.filter(p => p.status === 'risk').length} at risk</span></button>

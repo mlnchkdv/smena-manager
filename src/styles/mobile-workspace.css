@@ -1,0 +1,10 @@
+@media (max-width: 900px) {
+  .home-page .home-next-task .home-deadline-task .trunc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+}
