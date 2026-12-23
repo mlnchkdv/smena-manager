@@ -33,4 +33,8 @@
     <string name="stay">Stay</string>
     <string name="leave">Leave anyway</string>
     <string name="pause_leave">Pause and leave</string>
+    <string name="alert_off">Device alerts disabled</string>
+    <string name="alert_denied">Check notification permissions in Android settings.</string>
+    <string name="alert_test">Device notifications enabled</string>
+    <string name="alert_new">New events in your workspace</string>
 </resources>

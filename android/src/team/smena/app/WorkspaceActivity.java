@@ -125,8 +125,20 @@ public final class WorkspaceActivity extends Activity {
         // process stop can skip onPause entirely. Never expose the cookie to JS.
         WebViewCompat.addWebMessageListener(web, "SmenaSession", origins, (view, msg, origin, main, reply) -> {
             if (!main || !trusted(origin) || !appDocument()) return;
+            if ("logout".equals(msg.getData())) InboxJob.stop(this);
             if ("flush".equals(msg.getData())) CookieManager.getInstance().flush();
             if ("uploads-paused".equals(msg.getData())) finish();
+        });
+        WebViewCompat.addWebMessageListener(web, "SmenaInbox", origins, (view, msg, origin, main, reply) -> {
+            if (!main || !trusted(origin) || !appDocument() || msg.getData() == null) return;
+            String[] fields = msg.getData().split(":");
+            if ("off".equals(fields[0])) { InboxJob.stop(this); notice(R.string.alert_off); }
+            else if (fields.length == 3 && "enable".equals(fields[0])) {
+                pendingAlerts = fields;
+                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 57);
+                else enableAlerts();
+            }
         });
         if ("https://smena.team".equals(ORIGIN)) {
             WebViewCompat.addWebMessageListener(web, "SmenaGoogle", origins, (view, msg, origin, main, reply) -> {
@@ -138,6 +150,22 @@ public final class WorkspaceActivity extends Activity {
         String route = getIntent().getStringExtra("section");
         if (state == null || web.restoreState(state) == null)
             web.loadUrl(ORIGIN + "/" + (route == null ? "" : "#" + Uri.encode(route)));
+    }
+
+    private String[] pendingAlerts;
+    private void enableAlerts() {
+        String[] fields = pendingAlerts;
+        pendingAlerts = null;
+        if (fields == null || !appDocument()) return;
+        if (InboxJob.start(this, fields[1], fields[2])) {
+            InboxJob.show(this, true);
+            notice(R.string.alert_test);
+        } else notice(R.string.alert_denied);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code == 57) enableAlerts();
     }
 
     private void signIn(JavaScriptReplyProxy reply) {

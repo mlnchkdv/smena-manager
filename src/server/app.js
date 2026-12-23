@@ -68,7 +68,7 @@ import {
   recordNotificationCronRun,
 } from './notification-delivery.js';
 import { runNotificationCleanup } from './notification-cleanup.js';
-import { notificationRecipient } from '../shared/notification-model.js';
+import { notificationRecipient, notificationsForMember } from '../shared/notification-model.js';
 import { DOCUMENT_NAMES, WORKSPACE_DOCUMENTS, workspaceCoreData } from '../shared/workspace-documents.js';
 import { getWorkspaceDocument, replaceWorkspaceDocument } from './workspace-document-store.js';
 import { listAuthSessions, revokeAuthSession, revokeOtherAuthSessions } from './auth-session-store.js';
@@ -406,6 +406,15 @@ app.get('/api/push/config', (_request, response) => {
   response.json(publicPushConfig());
 });
 
+app.get('/api/notifications/android', async (request, response, next) => {
+  try {
+    const data = projectWorkspace(bindAccessProfiles(request.workspaceSnapshot || (await getWorkspaceDatabase()), getAccessProfiles()), request.user);
+    const latest = notificationsForMember(data, data.me).reduce((time, n) => (!n.read && Number.isSafeInteger(n.at) ? Math.max(time, n.at) : time), 0);
+    response.set('Cache-Control', 'private, no-store').json({ latest });
+  } catch (error) {
+    next(error);
+  }
+});
 app.get('/api/notifications/delivery-status', requireRole('admin'), async (_request, response, next) => {
   try {
     const [notifications, workspace] = await Promise.all([notificationDeliveryStatus(), getWorkspaceStatus()]);

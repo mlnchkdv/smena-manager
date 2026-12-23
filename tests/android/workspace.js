@@ -203,6 +203,7 @@ try {
   await open();
   await check('files');
   console.log('Files shortcut restored a signed-in workspace');
+  assert.deepEqual(await page.evaluate(async () => Object.keys(await (await fetch('/api/notifications/android')).json())), ['latest']);
   await sections(project);
   await page.goto(origin + '/e2e-team/files');
   await page.locator('#mnav-btn:visible,#bottom-menu-trigger:visible').first().click();

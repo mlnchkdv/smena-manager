@@ -32,4 +32,8 @@
     <string name="stay">Остаться</string>
     <string name="leave">Всё равно выйти</string>
     <string name="pause_leave">На паузу и выйти</string>
+    <string name="alert_off">Уведомления отключены</string>
+    <string name="alert_denied">Проверьте разрешение на уведомления в настройках Android.</string>
+    <string name="alert_test">Уведомления на этом устройстве включены</string>
+    <string name="alert_new">Новые события в рабочем пространстве</string>
 </resources>

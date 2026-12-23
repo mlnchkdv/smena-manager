@@ -60,7 +60,11 @@ export const SET_NAV = [
       ['notif-mentions', 'Mentions', 'at-sign'],
       ['notif-assign', 'Task assignments', 'user-check'],
       ['notif-email', 'Email', 'mail'],
-      ['notif-push', 'Browser notifications', 'monitor-smartphone'],
+      [
+        'notif-push',
+        /SmenaAndroid/.test(globalThis.navigator?.userAgent) ? (isRussian() ? 'Уведомления Android' : 'Android notifications') : 'Browser notifications',
+        'monitor-smartphone',
+      ],
       ['notif-delivery', 'Delivery diagnostics', 'activity'],
     ],
   ],
@@ -422,6 +426,23 @@ ${srow(
         )
       );
     case 'notif-push': {
+      if (/SmenaAndroid/.test(globalThis.navigator?.userAgent)) {
+        const ru = isRussian();
+        return (
+          H(
+            ru
+              ? 'Проверка новых непрочитанных событий в выбранном пространстве. Android определяет время проверки, возможна задержка от 15 минут. После перезагрузки телефона включите заново.'
+              : 'Checks for new unread events in this workspace. Android schedules checks, which may take 15 minutes or more. Enable again after reboot.',
+          ) +
+          '<div class="col" style="gap:12px">' +
+          (globalThis.SmenaInbox
+            ? `<button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button>`
+            : ru
+              ? 'Обновите приложение для системных уведомлений.'
+              : 'Update the app for Android notifications.') +
+          '<button class="btn btn-secondary" data-a="go" data-r="inbox">Inbox</button><button class="btn btn-secondary" data-a="go" data-r="settings" data-sec="notif-email">Email</button></div>'
+        );
+      }
       const permission = browserNotificationState();
       const pushState = pushDeviceState(permission, S.ui.pushState, webPushSupport());
       const state = {

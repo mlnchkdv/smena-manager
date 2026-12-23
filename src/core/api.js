@@ -295,6 +295,7 @@ export function revokeCurrentAuthSession() {
     localLogout = true;
   }
   const token = getSessionToken();
+  globalThis.SmenaSession?.postMessage?.('logout');
   clearSession();
   return finishLogout(token);
 }

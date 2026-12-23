@@ -32,6 +32,7 @@ import { closeModal, openModal } from '../overlays/modals.js';
 import { acceptServerConflictVersion, refreshWorkspaceFromServer } from '../core/bootstrap.js';
 import {
   getSessionGeneration,
+  getActiveWorkspace,
   getSessionToken,
   commitPortableImport,
   createWorkspaceBackup,
@@ -1798,7 +1799,11 @@ handlers.IN.npToggle = async el => {
   render();
   toast('Notification preferences saved', { ms: 1500 });
 };
-handlers.A.connectPush = async () => {
+handlers.A.connectPush = async el => {
+  if (window.SmenaInbox) {
+    window.SmenaInbox.postMessage(el?.dataset.mode === 'off' ? 'off' : 'enable:' + getActiveWorkspace() + ':' + encodeURIComponent(S.ui.currentUser.id));
+    return;
+  }
   if (S.ui.pushState === 'checking' || !hasEnabledPushPreferences(myNotificationPreferences())) return;
   S.ui.pushState = 'checking';
   render();
