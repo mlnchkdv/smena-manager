@@ -32,6 +32,15 @@ public final class InboxJob extends JobService {
         return m.areNotificationsEnabled() && m.getNotificationChannel(CHANNEL).getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
+    static String status(Context c, String workspace, String account) {
+        JobInfo job = c.getSystemService(JobScheduler.class).getPendingJob(ID);
+        if (!allowed(c)) return "blocked:0";
+        if (job == null) return "off:0";
+        if (!workspace.equals(job.getExtras().getString("workspace")) ||
+                !account.equals(job.getExtras().getString("account"))) return "other:0";
+        return "on:" + c.getSharedPreferences(CHANNEL, MODE_PRIVATE).getLong("checked", 0);
+    }
+
     static void stop(Context c) {
         c.getSystemService(JobScheduler.class).cancel(ID);
         c.getSystemService(NotificationManager.class).cancel(ID);
@@ -47,7 +56,7 @@ public final class InboxJob extends JobService {
         String key = java.util.UUID.randomUUID().toString();
         data.putString("key", key);
         JobInfo job = new JobInfo.Builder(ID, new ComponentName(c, InboxJob.class))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(900000L).setExtras(data).build();
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).setPeriodic(900000L).setExtras(data).build();
         if (c.getSystemService(JobScheduler.class).schedule(job) != JobScheduler.RESULT_SUCCESS) return false;
         c.getSharedPreferences(CHANNEL, MODE_PRIVATE).edit().putString("key", key).putLong("since", System.currentTimeMillis()).apply();
         return true;
@@ -69,7 +78,7 @@ public final class InboxJob extends JobService {
         running = params;
         new Thread(() -> {
             HttpURLConnection connection = null;
-            long newest = 0;
+            long newest = -1;
             try {
                 connection = (HttpURLConnection) new URL(BuildConfig.WEB_ORIGIN + "/api/notifications/android").openConnection();
                 connection.setInstanceFollowRedirects(false);
@@ -94,7 +103,9 @@ public final class InboxJob extends JobService {
                 if (running != params) return;
                 running = null;
                 SharedPreferences prefs = getSharedPreferences(CHANNEL, MODE_PRIVATE);
-                if (params.getExtras().getString("key").equals(prefs.getString("key","")) && latest > prefs.getLong("since",0)) {
+                boolean current = params.getExtras().getString("key").equals(prefs.getString("key",""));
+                if (current && latest >= 0) prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
+                if (current && latest > prefs.getLong("since",0)) {
                     show(this, false);
                     prefs.edit().putLong("since", latest).apply();
                 }

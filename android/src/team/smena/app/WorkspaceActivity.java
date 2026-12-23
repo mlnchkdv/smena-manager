@@ -174,8 +174,15 @@ public final class WorkspaceActivity extends Activity {
         WebViewCompat.addWebMessageListener(web, "SmenaInbox", origins, (view, msg, origin, main, reply) -> {
             if (!main || !trusted(origin) || !appDocument() || msg.getData() == null) return;
             String[] fields = msg.getData().split(":");
-            if ("off".equals(fields[0])) { InboxJob.stop(this); notice(R.string.alert_off); }
+            if (fields.length == 0) return;
+            if (fields.length == 3 && "status".equals(fields[0])) {
+                reply.postMessage(InboxJob.status(this, fields[1], fields[2]));
+            } else if ("settings".equals(fields[0])) {
+                startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            } else if ("off".equals(fields[0])) { InboxJob.stop(this); notice(R.string.alert_off); reply.postMessage("refresh"); }
             else if (fields.length == 3 && "enable".equals(fields[0])) {
+                pendingAlertReply = reply;
                 pendingAlerts = fields;
                 if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
                     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 57);
@@ -219,6 +226,7 @@ public final class WorkspaceActivity extends Activity {
     }
 
     private String[] pendingAlerts;
+    private androidx.webkit.JavaScriptReplyProxy pendingAlertReply;
     private void enableAlerts() {
         String[] fields = pendingAlerts;
         pendingAlerts = null;
@@ -227,6 +235,8 @@ public final class WorkspaceActivity extends Activity {
             InboxJob.show(this, true);
             notice(R.string.alert_test);
         } else notice(R.string.alert_denied);
+        if (pendingAlertReply != null) pendingAlertReply.postMessage("refresh");
+        pendingAlertReply = null;
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {

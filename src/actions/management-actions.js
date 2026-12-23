@@ -1831,6 +1831,7 @@ handlers.IN.npToggle = async el => {
 };
 handlers.A.connectPush = async el => {
   if (window.SmenaInbox) {
+    if (el?.dataset.mode === 'settings') return window.SmenaInbox.postMessage('settings');
     window.SmenaInbox.postMessage(el?.dataset.mode === 'off' ? 'off' : 'enable:' + getActiveWorkspace() + ':' + encodeURIComponent(S.ui.currentUser.id));
     return;
   }

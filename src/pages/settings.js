@@ -1,3 +1,4 @@
+import { getActiveWorkspace } from '../core/api.js';
 import { settingsSearch } from '../ui/settings-search.js';
 import { integrationsPanel } from '../ui/integrations.js';
 import { notificationOverview } from '../ui/notification-overview.js';
@@ -432,17 +433,18 @@ ${srow(
         )
       );
     case 'notif-push': {
+      if (globalThis.SmenaInbox) requestAnimationFrame(refreshInboxState);
       if (/SmenaAndroid/.test(globalThis.navigator?.userAgent)) {
         const ru = isRussian();
         return (
           H(
             ru
-              ? 'Проверка новых непрочитанных событий в выбранном пространстве. Android определяет время проверки, возможна задержка от 15 минут. После перезагрузки телефона включите заново.'
-              : 'Checks for new unread events in this workspace. Android schedules checks, which may take 15 minutes or more. Enable again after reboot.',
+              ? 'Проверка новых непрочитанных событий в выбранном пространстве. Android определяет время проверки, возможна задержка от 15 минут. После перезагрузки проверьте состояние ниже.'
+              : 'Checks for new unread events in this workspace. Android schedules checks, which may take 15 minutes or more. Check the status below after reboot.',
           ) +
           '<div class="col" style="gap:12px">' +
           (globalThis.SmenaInbox
-            ? `<button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button>`
+            ? `<span class="hint" role="status" data-inbox-state></span><button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button>`
             : ru
               ? 'Обновите приложение для системных уведомлений.'
               : 'Update the app for Android notifications.') +
@@ -558,3 +560,36 @@ ${srow(
   }
   return page404();
 }
+
+function refreshInboxState() {
+  const panel = document.querySelector('[data-inbox-state]');
+  const bridge = globalThis.SmenaInbox;
+  if (!panel || !bridge || !S.ui.currentUser) return;
+  const scope = getActiveWorkspace() + ':' + encodeURIComponent(S.ui.currentUser.id);
+  const ru = isRussian();
+  bridge.onmessage = event => {
+    if (!panel.isConnected) return;
+    if (event.data === 'refresh') return refreshInboxState();
+    const [state, at] = event.data.split(':');
+    const on = state === 'on';
+    const blocked = state === 'blocked';
+    const label = (en, russian) => ru ? russian : en;
+    panel.textContent = (on ? label('Enabled for this workspace', 'Включено для этого пространства')
+      : blocked ? label('Notifications not permitted by Android', 'Уведомления не разрешены в Android')
+      : state === 'other' ? label('Enabled for another workspace or account', 'Включено для другого пространства или аккаунта')
+      : label('Disabled on this device', 'Отключено на устройстве'))
+      + (Number(at) ? label(' · Last checked ', ' · Проверено ') + new Date(Number(at)).toLocaleString(ru ? 'ru' : 'en') : '');
+    const buttons = panel.parentElement.querySelectorAll('[data-a="connectPush"]');
+    buttons[0].hidden = on;
+    buttons[1].hidden = !on && !blocked;
+    if (blocked) {
+      buttons[1].dataset.mode = 'settings';
+      buttons[1].textContent = label('Android settings', 'Настройки Android');
+    } else {
+      buttons[1].dataset.mode = 'off';
+      buttons[1].textContent = label('Disable on device', 'Отключить на устройстве');
+    }
+  };
+  bridge.postMessage('status:' + scope);
+}
+globalThis.addEventListener?.('focus', refreshInboxState);
