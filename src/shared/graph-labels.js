@@ -22,6 +22,22 @@ export function graphOverviewLabels(
         (degree.get(b.key) || 0) - (degree.get(a.key) || 0) ||
         a.key.localeCompare(b.key),
     );
+  // Spatial buckets avoid scanning every node for every label during pinch zoom.
+  const cells = new Map();
+  for (const [key, p] of points) {
+    const cell = Math.floor(p.x / 64) + ':' + Math.floor(p.y / 64);
+    if (!cells.has(cell)) cells.set(cell, []);
+    cells.get(cell).push({ key, ...p });
+  }
+  function coversNode(box, key) {
+    for (let x = Math.floor((box.left - 10) / 64); x <= Math.floor((box.right + 10) / 64); x++) {
+      for (let y = Math.floor((box.top - 10) / 64); y <= Math.floor((box.bottom + 10) / 64); y++) {
+        if (cells.get(x + ':' + y)?.some(p => p.key !== key && p.x >= box.left - 10 && p.x <= box.right + 10 && p.y >= box.top - 10 && p.y <= box.bottom + 10))
+          return true;
+      }
+    }
+    return false;
+  }
   const boxes = [],
     keys = new Set();
   for (const node of candidates) {
@@ -30,7 +46,8 @@ export function graphOverviewLabels(
     const box = { left: point.x - 58, right: point.x + 58, top: point.y + 18, bottom: point.y + 70 };
     if (
       node.key !== selected &&
-      (box.left < 6 ||
+      (coversNode(box, node.key) ||
+        box.left < 6 ||
         box.right > width - 6 ||
         box.top < 6 ||
         box.bottom > height - 6 ||

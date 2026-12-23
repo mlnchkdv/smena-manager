@@ -54,3 +54,12 @@ test('label density scales with available screen area for large collections', ()
     assert.ok(desktop.size > phone.size && desktop.size <= 18);
   }
 });
+
+test('mobile overview avoids a neighboring node inside a label', () => {
+  const graph = { nodes: [{ key: 'a' }, { key: 'b' }], edges: [] };
+  const points = new Map([
+    ['a', { x: 120, y: 84 }],
+    ['b', { x: 146, y: 112 }],
+  ]);
+  assert.deepEqual([...graphOverviewLabels(graph, points, { width: 320, height: 400 })], ['b']);
+});

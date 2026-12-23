@@ -158,3 +158,24 @@
     margin-bottom: 0;
   }
 }
+
+@media (min-width: 720px) and (max-height: 500px) {
+  .graph-page:not(.is-focused):not(:has(.options-open)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(204px, 1fr);
+    gap: 4px;
+    padding-block: 4px;
+  }
+  .graph-page:not(.is-focused) > .graph-layout,
+  .graph-page:not(.is-focused) > :is(.graph-context-fold, .graph-active-context, .graph-pending) {
+    grid-column: 1/-1;
+  }
+  .graph-page:not(.is-focused) > .graph-layout:not(:has(.graph-list)) {
+    min-height: 204px;
+  }
+  .graph-page .graph-head {
+    gap: 4px;
+    margin: 0;
+  }
+}
