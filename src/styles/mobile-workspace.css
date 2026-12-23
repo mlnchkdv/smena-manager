@@ -248,18 +248,11 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .knowledge-content .knowledge-preview-head .split-title {
-    white-space: normal;
-    display: inline;
-  }
-  .knowledge-content .knowledge-preview-head .split-title > span:first-child {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    overflow: hidden;
-  }
   .knowledge-content .knowledge-preview-head .split-title > span:last-child {
-    color: var(--text-2);
+    white-space: pre;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
