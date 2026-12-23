@@ -81,9 +81,7 @@
     max-width: 100%;
     min-height: 44px;
   }
-  .board-column-nav + .board {
-    padding-top: 4px;
-  }
+
 }
 
 @container workspace (max-width:900px) {

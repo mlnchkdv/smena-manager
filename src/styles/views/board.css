@@ -364,3 +364,19 @@
 .bcol-b::-webkit-scrollbar {
   display: none;
 }
+
+.board-status-caption { display: contents; }
+@media (max-width: 640px) {
+  .board-status-caption { display: none; }
+  .bcol .bcol-h { padding: 4px; gap: 4px; }
+  .bcol-h .board-column-nav { flex: 1; min-width: 0; padding: 0; }
+  .bcol-h .board-column-nav select { max-width: 100%; width: 100%; padding-inline: 5px; }
+  .bcol-h .board-column-nav > span { position: absolute; clip-path: inset(50%); }
+  .bcol-h .acts { opacity: 1; }
+  .pbody .board { padding-top: 4px; }
+}
+@media (max-height: 450px) and (max-width: 900px) {
+  .pbody .board { padding-block: 0; }
+  .board .bcol-h { padding-block: 0; }
+  .board .bcol-b { padding-top: 0; }
+}

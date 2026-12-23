@@ -61,7 +61,11 @@ export function kcard(t, opt = {}) {
     <div class="hacts"><button class="ibtn ibtn-xs" data-a="toggleDone" data-id="${t.id}" data-tip="${t.status === 'done' ? 'Reopen' : 'Mark complete'}" aria-label="${t.status === 'done' ? 'Reopen' : 'Mark complete'}">${ic(t.status === 'done' ? 'rotate-ccw' : 'check', 13)}</button><button class="ibtn ibtn-xs" data-a="editTask" data-id="${t.id}" data-tip="Quick edit" aria-label="Quick edit">${ic('pencil', 12)}</button><button class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="task" data-id="${t.id}" aria-label="${actionLabel('Task options', t.title, t.key)}">${ic('ellipsis', 13)}</button></div>
   </article>`;
 }
-IN.boardColumnChoice = el => A.focusBoardColumn({ dataset: { key: el.dataset.key, status: el.value } });
+IN.boardColumnChoice = el => {
+  const status = el.value;
+  el.value = el.closest('[data-drop-col]').dataset.dropCol;
+  A.focusBoardColumn({ dataset: { key: el.dataset.key, status } });
+};
 export function boardEmptyOption(key) {
   const compactEmpty = readLayoutPreference(`board-empty:${key}`, false);
   const emptyLabel = isRussian() ? 'Сворачивать пустые колонки' : 'Collapse empty columns';
@@ -72,8 +76,8 @@ export function boardHtml(ts, key, opt = {}) {
   const commentCounts = new Map();
   for (const comment of D().comments) commentCounts.set(comment.task, (commentCounts.get(comment.task) || 0) + 1);
   const firstColumn = readLayoutPreference(`board-column:${key}`, STATUSES.find(s => ts.some(task => task.status === s.id))?.id || STATUSES[0].id);
-  const navigation = `<label class="board-column-nav"><span>${tr('Board columns')}</span><select class="input" data-in="boardColumnChoice" data-key="${esc(key)}">${STATUSES.map(status => `<option value="${status.id}" ${status.id === firstColumn ? 'selected' : ''}>${esc(tr(status.name))} · ${ts.filter(task => task.status === status.id).length}</option>`).join('')}</select></label>`;
-  return `${navigation}<div class="board" data-initial-column="${esc(firstColumn)}" data-board-key="${esc(key)}" data-keep="board:${key}">${STATUSES.map(s => {
+  const navigation = current => `<label class="board-column-nav"><span>${tr('Board columns')}</span><select class="input" data-in="boardColumnChoice" data-key="${esc(key)}">${STATUSES.map(status => `<option value="${status.id}" ${status.id === current ? 'selected' : ''}>${esc(tr(status.name))} · ${ts.filter(task => task.status === status.id).length}</option>`).join('')}</select></label>`;
+  return `<div class="board" data-initial-column="${esc(firstColumn)}" data-board-key="${esc(key)}" data-keep="board:${key}">${STATUSES.map(s => {
     const col = ts.filter(t => t.status === s.id).sort((a, b) => a.order - b.order);
     const ck = key + ':' + s.id;
     const pageKey = `board:${ck}`;
@@ -84,7 +88,7 @@ export function boardHtml(ts, key, opt = {}) {
       return `<div class="bcol collapsed" data-a="toggleCol" data-ck="${ck}" data-drop-col="${s.id}" data-key="${key}" role="button" aria-label="Expand ${s.name}" title="Expand">${stIcon(s.id)}<span class="vname">${s.name}<span class="faint">${col.length}</span></span></div>`;
     const comp = S.ui.composer && S.ui.composer.ctx === key && S.ui.composer.group === s.id;
     return `<section class="bcol" data-ck="${esc(ck)}" data-drop-col="${s.id}" data-key="${key}" aria-label="${s.name}">
-      <div class="bcol-h">${stIcon(s.id)}<span>${s.name}</span><span class="cnt">${col.length}</span>
+      <div class="bcol-h">${navigation(s.id)}<span class="board-status-caption">${stIcon(s.id)}<span>${s.name}</span><span class="cnt">${col.length}</span></span>
         <span class="acts"><button class="ibtn ibtn-xs" data-a="startComposer" data-ctx="${key}" data-group="${s.id}" data-gb='${JSON.stringify({ status: s.id, ...(opt.project ? { project: opt.project } : {}) })}' data-tip="Add task" aria-label="Add task to ${s.name}">${ic('plus', 14)}</button><button class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="column" data-id="${s.id}" data-key="${key}" aria-label="Column options">${ic('ellipsis', 14)}</button></span></div>
       <div class="bcol-b" data-col-body="${s.id}">
         ${window.items.map(t => kcard(t, { showProj: !opt.project, commentCounts })).join('')}
