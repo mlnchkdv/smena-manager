@@ -41,4 +41,6 @@
     <string name="resume_section">Continue · %1$s</string>
     <string name="resume_hint">Last section. Sign in if prompted.</string>
     <string name="invalid_share">Unable to open this link or attachment. Select the files in the app.</string>
+    <string name="research_journal">Research journal</string>
+    <string name="unpin">Unpin</string>
 </resources>

@@ -229,6 +229,20 @@ public final class MainActivity extends Activity {
 
     private void renderSections() {
         grid.removeAllViews();
+        String journal = prefs.getString("journal", "");
+        if (!journal.isEmpty()) {
+            LinearLayout pinned = stack(true);
+            Button open = button(R.string.research_journal, R.color.surface, false);
+            open.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class).putExtra("materialPath", journal)));
+            pinned.addView(open, new LinearLayout.LayoutParams(0, WRAP, 1));
+            Button remove = button(R.string.unpin, R.color.background, false);
+            remove.setOnClickListener(v -> {
+                prefs.edit().remove("journal").apply();
+                renderSections();
+            });
+            pinned.addView(remove);
+            grid.addView(pinned, MATCH, WRAP);
+        }
         int width = getResources().getConfiguration().screenWidthDp;
         float scale = getResources().getConfiguration().fontScale;
         int columns = width / scale >= 600 ? 3 : width / scale >= 310 ? 2 : 1;

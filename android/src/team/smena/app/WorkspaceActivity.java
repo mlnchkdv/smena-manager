@@ -142,7 +142,7 @@ public final class WorkspaceActivity extends Activity {
                 clearShare();
                 InboxJob.stop(this);
                 pendingAlerts = null;
-                getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("last").apply();
+                getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("journal").remove("last").apply();
             }
             if (msg.getData() != null && msg.getData().matches("appearance:(ru|en):(light|dark|system)"))
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("appearance", msg.getData().substring(11)).apply();
@@ -150,6 +150,16 @@ public final class WorkspaceActivity extends Activity {
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("confirmed", msg.getData().substring(8)).apply();
             if ("flush".equals(msg.getData())) CookieManager.getInstance().flush();
             if ("uploads-paused".equals(msg.getData())) finish();
+        });
+        WebViewCompat.addWebMessageListener(web, "SmenaResearchPin", origins, (view, msg, origin, main, reply) -> {
+            if (!main || !trusted(origin) || !appDocument() || !"pin".equals(msg.getData())) return;
+            String path = Uri.parse(view.getUrl()).getEncodedPath();
+            if (path == null || !path.matches("/[A-Za-z0-9_-]+/project/[A-Za-z0-9_-]+/research/?")) {
+                reply.postMessage("unavailable");
+                return;
+            }
+            getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("journal", path).apply();
+            reply.postMessage("pinned");
         });
         WebViewCompat.addWebMessageListener(web, "SmenaInbox", origins, (view, msg, origin, main, reply) -> {
             if (!main || !trusted(origin) || !appDocument() || msg.getData() == null) return;
