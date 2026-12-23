@@ -193,6 +193,24 @@ export function renderSidebar() {
       .map(([id, label, icon]) => sItem(id, label, icon, { ct: menu.counts ? counts[id] || '' : '', dot: id === 'inbox' }))
       .join('');
   const workspaceItems = items('workspace');
+  let recent = '';
+  if (globalThis.SmenaSession) {
+    const scope = JSON.stringify([u.currentUser?.id, d.ws.id || d.ws.url]);
+    if (u.recentSectionScope !== scope) {
+      u.recentSections = [];
+      u.recentSectionScope = scope;
+    }
+    const route = u.route === 'whiteboard' ? 'whiteboards' : u.route;
+    if (menu.order.includes(route)) u.recentSections = [route, ...u.recentSections.filter(id => id !== route)].slice(0, 8);
+    const pins = mobileSlots(menu);
+    recent = u.recentSections
+      .filter(id => id !== route && !pins.includes(id) && !menu.hidden.includes(id))
+      .slice(0, 2)
+      .map(id => SIDEBAR_ITEMS.find(item => item[0] === id))
+      .filter(Boolean)
+      .map(([id, label, icon]) => sItem(id, label, icon))
+      .join('');
+  }
   const inProj = u.route === 'project' ? u.params.id : null;
   return `<nav class="side" id="workspace-navigation" aria-label="Main">
     <div class="side-top">
@@ -208,6 +226,7 @@ export function renderSidebar() {
     </div>
     <div class="side-scroll" data-keep="side">
       ${u.collapsed ? `<button class="sitem" data-a="toggleSide" data-tip="Expand sidebar" data-tip-pos="right" aria-label="Expand sidebar">${ic('panel-left', 16)}</button>` : ''}
+      ${recent && u.mnav ? `<div class="sgroup"><div class="sgroup-h" translate="no">${isRussian() ? 'Недавние разделы' : 'Recent sections'}</div>${recent}</div>` : ''}
       ${items('personal')}
       ${workspaceItems ? `<div class="sgroup"><div class="sgroup-h"><span>Workspace</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="customizeSidebar" aria-label="Customize menu" title="Customize menu">${ic('sliders-horizontal', 12)}</button></div>${workspaceItems}</div>` : ''}
       <div class="sgroup" id="side-projects">
