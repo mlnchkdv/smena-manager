@@ -189,6 +189,8 @@
 }
 @media (min-width: 641px) {
   .files-page .files-details > summary {
+    width: max-content;
+    gap: 6px;
     padding-inline: 8px;
   }
   .files-actions-label {

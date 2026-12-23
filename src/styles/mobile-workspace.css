@@ -436,6 +436,15 @@
 }
 
 @media (max-width: 900px), (pointer: coarse) {
+  .tlist .grp {
+    height: auto;
+    min-height: 44px;
+    padding-inline: 4px;
+    gap: 6px;
+  }
+  .tlist .grp > span:not(.cnt) { overflow-wrap: anywhere; min-width: 0; }
+  .tlist .grp > .ibtn, .tlist .grp > .cnt { flex-shrink: 0; }
+  .proj-h .t [data-pop='pstatus'] { height: auto; min-height: 44px; }
   .tlist .trow .task-title-open .key, .kcard .key, .home-page .hint {
     font-size: max(12px, .75rem);
     line-height: 1.35;
