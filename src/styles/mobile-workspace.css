@@ -248,3 +248,8 @@
     padding-block: 10px;
   }
 }
+
+.without-events.inbox-feed :is(.inbox-heading-actions, .inbox-search, .inbox-search + div:has(select)),
+.without-events.notifications-page .acts:has(.notification-actions) {
+  display: none;
+}

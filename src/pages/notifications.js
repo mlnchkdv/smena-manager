@@ -31,7 +31,7 @@ export function pageNotifications() {
   if (f === 'unread') ns = ns.filter(n => !n.read);
   const buckets = {};
   inboxEventGroups(ns).forEach(group => (buckets[dayBucket(group.notification.at)] ||= []).push(group));
-  return `<div class="page notifications-page layout-reading">${notificationModes(false)}
+  return `<div class="page notifications-page layout-reading ${!unread && !read ? 'without-events' : ''}">${notificationModes(false)}
     <div class="ph compact-page-head"><div><div class="notification-heading"><h1 class="row" style="gap:10px">Notifications ${unread ? `<span class="badge accent"><span class="sr">${esc(tr('Unread'))}: </span>${unread}</span>` : ''}</h1>${notificationWorkflow('notifications')}</div><p class="page-description" translate="no">${isRussian() ? 'Обзор событий. Для ответов на комментарии откройте «Входящие».' : 'Event overview. Open Inbox to reply to comments.'}</p></div>
       <div class="acts">${segmentedControl({
         label: 'Notification filter',
@@ -59,7 +59,7 @@ export function pageNotifications() {
                   .join('')}</div>`,
             )
             .join('')
-        : `<div class="panel">${empty('bell-off', "You're all caught up.", "No unread notifications. We'll let you know when something needs you.", `<button class="btn btn-secondary btn-sm" data-a="set" data-k="notifFilter" data-v="all">Show all</button>`)}</div>`
+        : `<div class="panel">${empty('bell-off', "You're all caught up.", "No unread notifications. We'll let you know when something needs you.", f === 'unread' && read ? `<button class="btn btn-secondary btn-sm" data-a="set" data-k="notifFilter" data-v="all">Show all</button>` : `<button class="btn btn-secondary btn-sm" data-a="go" data-r="settings" data-sec="notif-mentions">Notification preferences</button>`)}</div>`
     }
   </div>`;
 }
