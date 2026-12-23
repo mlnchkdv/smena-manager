@@ -373,6 +373,14 @@
 }
 @media (max-width: 640px) {
   .research-page .research-catalog-tools:has(.research-add) { grid-template-columns: minmax(0,1fr) auto; }
+  @media (max-width: 380px) {
+    .research-page .research-catalog-tools:has(#research-query:focus, #research-query:not(:placeholder-shown)) .research-toolbar > .research-add {
+      inline-size: 44px;
+      padding: 0;
+      gap: 0;
+      font-size: 0;
+    }
+  }
   .research-page .research-catalog-tools .research-toolbar > .research-add {
     inline-size: auto;
     max-inline-size: 124px;
