@@ -76,7 +76,8 @@ export function boardHtml(ts, key, opt = {}) {
   const commentCounts = new Map();
   for (const comment of D().comments) commentCounts.set(comment.task, (commentCounts.get(comment.task) || 0) + 1);
   const firstColumn = readLayoutPreference(`board-column:${key}`, STATUSES.find(s => ts.some(task => task.status === s.id))?.id || STATUSES[0].id);
-  const navigation = current => `<label class="board-column-nav"><span>${tr('Board columns')}</span><select class="input" data-in="boardColumnChoice" data-key="${esc(key)}">${STATUSES.map(status => `<option value="${status.id}" ${status.id === current ? 'selected' : ''}>${esc(tr(status.name))} · ${ts.filter(task => task.status === status.id).length}</option>`).join('')}</select></label>`;
+  const navigation = current =>
+    `<label class="board-column-nav"><span>${tr('Board columns')}</span><select class="input" data-in="boardColumnChoice" data-key="${esc(key)}">${STATUSES.map(status => `<option value="${status.id}" ${status.id === current ? 'selected' : ''}>${esc(tr(status.name))} · ${ts.filter(task => task.status === status.id).length}</option>`).join('')}</select></label>`;
   return `<div class="board" data-initial-column="${esc(firstColumn)}" data-board-key="${esc(key)}" data-keep="board:${key}">${STATUSES.map(s => {
     const col = ts.filter(t => t.status === s.id).sort((a, b) => a.order - b.order);
     const ck = key + ':' + s.id;

@@ -1419,12 +1419,25 @@
   }
 }
 
-.graph-selection-title { min-width: 0; overflow-wrap: anywhere; }
-.graph-selection-title small { color: var(--text-2); }
-.graph-building { position: absolute; inset: 45% 0 auto; text-align: center; pointer-events: none; }
-#knowledge-graph-canvas:not(:empty) + .graph-building { display: none; }
+.graph-selection-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.graph-selection-title small {
+  color: var(--text-2);
+}
+.graph-building {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+  pointer-events: none;
+}
+#knowledge-graph-canvas:not(:empty) + .graph-building {
+  display: none;
+}
 @media (max-width: 900px) {
-  .graph-page .graph-selection-title h2, .graph-page .graph-hit-choices button > span {
+  .graph-page .graph-selection-title h2,
+  .graph-page .graph-hit-choices button > span {
     display: block;
     overflow: visible;
     white-space: normal;

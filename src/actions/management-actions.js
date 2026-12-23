@@ -950,7 +950,12 @@ handlers.A.chooseStoredFiles = async el => {
             if (!isCurrent()) return;
             window.smenaIncoming = null;
             if (el.dataset.share === 'note') {
-              const title = event.data.trim().split(/\r?\n/)[0].replace(/[^\p{L}\p{N} -]/gu, '').slice(0, 64).trim();
+              const title = event.data
+                .trim()
+                .split(/\r?\n/)[0]
+                .replace(/[^\p{L}\p{N} -]/gu, '')
+                .slice(0, 64)
+                .trim();
               await material.importKnowledgeFiles([new File([event.data], (title || 'Android') + '.txt', { type: 'text/plain' })], null);
             } else {
               A.newBookmark();

@@ -2338,11 +2338,29 @@
   display: none;
 }
 
-.knowledge-starter { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.knowledge-starter .btn { min-height: 44px; }
+.knowledge-starter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.knowledge-starter .btn {
+  min-height: 44px;
+}
 @media (min-width: 641px) and (max-width: 900px) {
-  .knowledge-preview-card .knowledge-card-tag-list { margin-inline: 16px; }
-  .knowledge-content-head > div:has(h1) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
-  .knowledge-content-head > div > h1 { flex-basis: 100%; }
-  .knowledge-content-head > div > p { margin: 0; }
+  .knowledge-preview-card .knowledge-card-tag-list {
+    margin-inline: 16px;
+  }
+  .knowledge-content-head > div:has(h1) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .knowledge-content-head > div > h1 {
+    flex-basis: 100%;
+  }
+  .knowledge-content-head > div > p {
+    margin: 0;
+  }
 }

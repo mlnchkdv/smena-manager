@@ -1005,9 +1005,13 @@
 }
 
 @media (max-width: 900px) {
-  .set-in:is([data-panel="language"],[data-panel="data-transfer"]) > :is(h1, .lead, .settings-scope) { margin-block: 4px; }
-  .set-in[data-panel="language"] > .srow:has([data-k="lang"]) { padding-block: 6px; }
-  .set-in[data-panel="language"] > .srow:has([data-k="lang"]) > div:first-child {
+  .set-in:is([data-panel='language'], [data-panel='data-transfer']) > :is(h1, .lead, .settings-scope) {
+    margin-block: 4px;
+  }
+  .set-in[data-panel='language'] > .srow:has([data-k='lang']) {
+    padding-block: 6px;
+  }
+  .set-in[data-panel='language'] > .srow:has([data-k='lang']) > div:first-child {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;

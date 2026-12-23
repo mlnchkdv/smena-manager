@@ -120,9 +120,6 @@ test('Android retries only on request, starting a fresh document after an incomp
   link.href = 'https://smena.team/api/files/example/content?download=1';
   link.download = 'short.pdf';
   link.click();
-  assert.deepEqual(await done, [
-    'save:short.pdf', 'size:8', 'data:YWJj', 'abort',
-    'save:short.pdf', 'size:8', 'data:YWJjZGVmZ2g=', 'end',
-  ]);
+  assert.deepEqual(await done, ['save:short.pdf', 'size:8', 'data:YWJj', 'abort', 'save:short.pdf', 'size:8', 'data:YWJjZGVmZ2g=', 'end']);
   assert.equal(attempts, 2);
 });

@@ -362,7 +362,7 @@ ${srow(
     case 'data-transfer':
       return (
         H(isRussian() ? 'Резервные копии, восстановление и перенос данных.' : 'Back up, restore and transfer workspace data.') +
-        `<div class="sblock settings-backups"><div class="row between settings-backup-head"><h2 translate="no">${isRussian() ? 'Копии и восстановление' : 'Backups and restore'}</h2><div class="row settings-backup-actions"><button class="btn btn-secondary" data-a="loadWorkspaceBackups">${ic('refresh-cw', 14)}Refresh</button><button class="btn btn-primary" data-a="createWorkspaceBackup">${ic('database-backup', 14)}Create backup</button></div></div>${!S.ui.backupsLoading && !S.ui.backupsError && S.ui.backups?.length ? `<p class="hint" translate="no">${isRussian() ? 'Последняя доступная копия' : 'Latest available backup'} · ${settingsTimestamp([...S.ui.backups].sort((a,b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0].createdAt)}</p>` : ''}<p class="muted settings-backup-description">Automatic backups require a working daily schedule. Check the copies below to confirm successful runs. The latest 30 automatic copies are retained; manual copies are not removed automatically.</p>
+        `<div class="sblock settings-backups"><div class="row between settings-backup-head"><h2 translate="no">${isRussian() ? 'Копии и восстановление' : 'Backups and restore'}</h2><div class="row settings-backup-actions"><button class="btn btn-secondary" data-a="loadWorkspaceBackups">${ic('refresh-cw', 14)}Refresh</button><button class="btn btn-primary" data-a="createWorkspaceBackup">${ic('database-backup', 14)}Create backup</button></div></div>${!S.ui.backupsLoading && !S.ui.backupsError && S.ui.backups?.length ? `<p class="hint" translate="no">${isRussian() ? 'Последняя доступная копия' : 'Latest available backup'} · ${settingsTimestamp([...S.ui.backups].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0].createdAt)}</p>` : ''}<p class="muted settings-backup-description">Automatic backups require a working daily schedule. Check the copies below to confirm successful runs. The latest 30 automatic copies are retained; manual copies are not removed automatically.</p>
         ${S.ui.backupsLoading ? `<div class="muted" style="padding:18px 0">${ic('loader', 14)} Loading…</div>` : S.ui.backupsError ? `<div class="alert warn" role="alert" style="margin-top:14px">${ic('triangle-alert', 15)}<span>${esc(tr(S.ui.backupsError))}</span></div>` : Array.isArray(S.ui.backups) ? (S.ui.backups.length ? `<div style="margin-top:14px">${S.ui.backups.map(backup => srow(esc(backupDisplayLabel(backup.label)), `${settingsTimestamp(backup.createdAt)} · ${fsize(backup.size || 0)}`, `<button class="btn btn-secondary btn-sm" data-a="restoreWorkspaceBackup" data-id="${esc(backup.id)}">${ic('history', 13)}Restore</button>`)).join('')}</div>` : '<p class="faint" style="padding:16px 0 0">No backups yet.</p>') : '<p class="faint" style="padding:16px 0 0">Select Refresh to show available backups.</p>'}
         </div>
         ${`<details class="sblock settings-data-option" ${disclosureAttributes('settings-storage-inspection')}><summary><strong translate="no">${isRussian() ? 'Проверка хранилища знаний' : 'Knowledge storage check'}</strong><small translate="no">${isRussian() ? 'Тексты, версии и резервные копии' : 'Note bodies, versions and backups'}</small></summary><div class="settings-data-option-body" translate="no"><p class="lead">${isRussian() ? 'Проверяем ссылки и целостность объектов небольшими порциями, без изменения заметок и файлов.' : 'Inspect references and object integrity in bounded steps without changing notes or files.'}</p><button class="btn btn-secondary" data-a="knowledgeStorageInspection">${ic('database', 14)}${isRussian() ? 'Открыть проверку' : 'Open check'}</button></div></details>`}
@@ -574,13 +574,18 @@ function refreshInboxState() {
     const on = state === 'on';
     const paused = state === 'paused';
     const blocked = state === 'blocked' || paused;
-    const label = (en, russian) => ru ? russian : en;
-    panel.textContent = (on ? label('Enabled for this workspace', 'Включено для этого пространства')
-      : paused ? label('Checks are scheduled, but Android has blocked notifications', 'Проверка запланирована, но Android заблокировал уведомления')
-      : blocked ? label('Notifications not permitted by Android', 'Уведомления не разрешены в Android')
-      : state === 'other' ? label('Enabled for another workspace or account', 'Включено для другого пространства или аккаунта')
-      : label('Disabled on this device', 'Отключено на устройстве'))
-      + (Number(at) ? label(' · Last checked ', ' · Проверено ') + new Date(Number(at)).toLocaleString(ru ? 'ru' : 'en') : '');
+    const label = (en, russian) => (ru ? russian : en);
+    panel.textContent =
+      (on
+        ? label('Enabled for this workspace', 'Включено для этого пространства')
+        : paused
+          ? label('Checks are scheduled, but Android has blocked notifications', 'Проверка запланирована, но Android заблокировал уведомления')
+          : blocked
+            ? label('Notifications not permitted by Android', 'Уведомления не разрешены в Android')
+            : state === 'other'
+              ? label('Enabled for another workspace or account', 'Включено для другого пространства или аккаунта')
+              : label('Disabled on this device', 'Отключено на устройстве')) +
+      (Number(at) ? label(' · Last checked ', ' · Проверено ') + new Date(Number(at)).toLocaleString(ru ? 'ru' : 'en') : '');
     const buttons = panel.parentElement.querySelectorAll('[data-a="connectPush"]');
     buttons[0].hidden = on || paused;
     buttons[1].hidden = !on && !paused && state !== 'other';

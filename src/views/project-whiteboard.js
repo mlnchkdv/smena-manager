@@ -159,9 +159,7 @@ export function projectWhiteboard(project) {
   const selectedIds = expandWhiteboardSelection(board, state.selected ? (state.selection?.length ? state.selection : [state.selected]) : []);
   state.selection = selectedIds;
   if (!selectedIds.includes(state.selected)) state.selected = selectedIds[0] || '';
-  const overviewNode = selectedIds.length === 1
-    ? board.nodes.find(n => n.id === state.selected)
-    : board.nodes.length === 1 ? board.nodes[0] : null;
+  const overviewNode = selectedIds.length === 1 ? board.nodes.find(n => n.id === state.selected) : board.nodes.length === 1 ? board.nodes[0] : null;
   const overviewTools = state.presentationId
     ? ''
     : state.overviewCamera

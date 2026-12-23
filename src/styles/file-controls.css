@@ -857,14 +857,16 @@
     min-height: 0;
   }
   /* Keep the same geometry after pointerdown blurs the input. */
-  .files-filter-summary:has(.files-search-selection) > [role="status"] { margin-inline-end: auto; }
-  .files-filter-summary:has(.files-search-selection) :is([data-a="clearFileFilters"], [data-a="startFileSelection"]) {
+  .files-filter-summary:has(.files-search-selection) > [role='status'] {
+    margin-inline-end: auto;
+  }
+  .files-filter-summary:has(.files-search-selection) :is([data-a='clearFileFilters'], [data-a='startFileSelection']) {
     width: 44px;
     min-height: 44px;
     padding: 0;
     justify-content: center;
   }
-  .files-filter-summary:has(.files-search-selection) :is([data-a="clearFileFilters"], [data-a="startFileSelection"]) > span {
+  .files-filter-summary:has(.files-search-selection) :is([data-a='clearFileFilters'], [data-a='startFileSelection']) > span {
     position: absolute;
     width: 1px;
     height: 1px;

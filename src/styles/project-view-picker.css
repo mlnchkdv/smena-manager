@@ -85,5 +85,7 @@
     align-items: center;
     padding-block: 2px;
   }
-  .proj-h .project-view-picker { padding: 0; }
+  .proj-h .project-view-picker {
+    padding: 0;
+  }
 }

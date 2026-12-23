@@ -52,7 +52,8 @@ async function open(launch = ['-a', 'team.smena.app.files']) {
     [device] = await _android.devices();
     if (!launch.length) {
       // The workflow ships adb/UI Automator, not the optional Playwright Android driver.
-      let bounds, xml = '';
+      let bounds,
+        xml = '';
       for (let attempt = 0; attempt < 4 && !bounds; attempt++) {
         const path = '/sdcard/journal-' + attempt + '.xml';
         const result = adb('shell', 'uiautomator', 'dump', path);
@@ -256,7 +257,10 @@ try {
     await page.locator('.research-catalog-tools').waitFor();
     await page.locator('.research-list-menu summary').click();
     await page.locator('[data-a=researchPinAndroid]').click();
-    await page.getByText(/Journal pinned in the Android app|Журнал закреплён в приложении Android/).first().waitFor();
+    await page
+      .getByText(/Journal pinned in the Android app|Журнал закреплён в приложении Android/)
+      .first()
+      .waitFor();
     const pin = new URL(page.url()).pathname;
     const prefs = adb('shell', 'run-as', pkg, 'cat', 'shared_prefs/navigation.xml');
     assert.ok(prefs.includes('name="journal">' + pin + '</string>'));

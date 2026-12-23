@@ -58,7 +58,7 @@ export function taskRow(t, cols, tpl, opt = {}) {
     <div class="handle" role="cell" draggable="${editable && opt.drag !== false}" data-drag-row="${t.id}" aria-hidden="true">${editable && opt.drag !== false ? ic('grip-vertical', 14) : ''}</div>
     <div class="c-check" role="cell"><label class="task-check-target">${
       opt.complete
-        ? `<input type="checkbox" class="check round" ${t.status === 'done' ? 'checked' : ''} ${editable ? '' : 'disabled'} data-a="toggleDone" data-id="${t.id}" aria-label="${isRussian() ? (t.status === 'done' ? 'Вернуть в работу' : 'Завершить задачу') : (t.status === 'done' ? 'Reopen task' : 'Complete task')} · ${esc(t.title)}">`
+        ? `<input type="checkbox" class="check round" ${t.status === 'done' ? 'checked' : ''} ${editable ? '' : 'disabled'} data-a="toggleDone" data-id="${t.id}" aria-label="${isRussian() ? (t.status === 'done' ? 'Вернуть в работу' : 'Завершить задачу') : t.status === 'done' ? 'Reopen task' : 'Complete task'} · ${esc(t.title)}">`
         : `<input type="checkbox" class="check" ${sel ? 'checked' : ''} ${editable ? '' : 'disabled'} data-a="selRow" data-id="${t.id}" aria-label="${isRussian() ? 'Выбрать задачу' : 'Select task'} · ${esc(t.title)}">`
     }</label></div>
     <div class="ttl" role="cell" data-id="${t.id}" ${editable ? 'data-dbl="editTitle"' : ''}>
