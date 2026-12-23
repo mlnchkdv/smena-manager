@@ -29,13 +29,12 @@
     });
   }
 
-  async function save(url, name) {
-    if (active) return;
+  const queue = [];
+  async function save(url, name, blob) {
     const controller = new AbortController();
     active = controller;
     try {
       const options = { signal: controller.signal, redirect: 'error', credentials: 'same-origin' };
-      const blob = blobs.get(url.href);
       if (!(await send('save:' + name))) return;
       const response = blob ? new Response(blob) : await fetch(url, options);
       if (!response?.ok || !response.body) throw Error();
@@ -52,18 +51,24 @@
       }
       await send('end');
     } catch {
-      if (!controller.signal.aborted) bridge.postMessage('abort');
+      if (!controller.signal.aborted) await send('abort');
     } finally {
       controller.abort();
       active = null;
+      if (queue.length) void save(...queue.shift());
     }
   }
 
+  window.addEventListener?.('smena:upload-scope-change', event => {
+    if (event.detail?.signedOut) queue.length = 0;
+  });
   function intercept(anchor) {
     if (!anchor?.hasAttribute('download') || !anchor.href) return false;
     const url = new URL(anchor.href);
     if (url.origin !== location.origin || !['https:', 'blob:'].includes(url.protocol)) return false;
-    void save(url, anchor.download || (url.pathname.endsWith('/download') ? 'smena.zip' : 'smena'));
+    const item = [url, anchor.download || (url.pathname.endsWith('/download') ? 'smena.zip' : 'smena'), blobs.get(url.href)];
+    if (active) queue.push(item);
+    else void save(...item);
     return true;
   }
   // Programmatic downloads can use anchors that were never inserted into the DOM.

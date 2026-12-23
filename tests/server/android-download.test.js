@@ -84,3 +84,16 @@ test('Android does not fetch files after picker cancellation and never writes an
     assert.equal(count, cancel ? 0 : 1);
   }
 });
+
+test('Android keeps the second local file after both URLs are revoked', async () => {
+  const { link, LocalURL, done } = device();
+  for (const name of ['1.zip', '2.zip']) {
+    link.href = LocalURL.createObjectURL(new Blob([name]));
+    link.download = name;
+    link.click();
+    LocalURL.revokeObjectURL(link.href);
+  }
+  const events = await done;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, ['save:1.zip', 'data:MS56aXA=', 'end', 'save:2.zip', 'data:Mi56aXA=', 'end']);
+});
