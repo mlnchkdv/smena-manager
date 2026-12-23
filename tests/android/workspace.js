@@ -270,6 +270,13 @@ try {
     await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/']);
     await check('files');
     assert.match(await page.locator('[data-share-destination]').innerText(), /E2E Team/);
+    await page.locator('[data-share=bookmark]').click();
+    await page.locator('#bookmark-url').waitFor();
+    assert.equal(await page.locator('#bookmark-url').inputValue(), 'https://example.test/');
+    console.log('Android shared link prefilled a bookmark from Files');
+    await device.close();
+    await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/']);
+    await check('files');
     await page.locator('[data-share=review]').click();
     await page.locator('[data-a=confirmUploadReview]').waitFor();
     await page.locator('.modal-f [data-a=closeModal]:visible').last().click();

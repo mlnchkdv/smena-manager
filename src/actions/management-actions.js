@@ -936,6 +936,12 @@ handlers.A.chooseStoredFiles = async el => {
         if (el.dataset.share === 'bookmark' && deviceDraft('bookmark', '')) {
           return toast(isRussian() ? 'Сначала завершите черновик закладки.' : 'Finish your bookmark draft first.');
         }
+        // Files can be the first screen of a cold launch. Register the modal
+        // before consuming the one-shot Android share.
+        if (el.dataset.share === 'bookmark') {
+          await import('../pages/bookmarks.js');
+          if (!isCurrent() || !el.isConnected || path !== location.pathname) return;
+        }
         sharing.onmessage = async event => {
           if (!isCurrent()) return;
           sharing.onmessage = null;
