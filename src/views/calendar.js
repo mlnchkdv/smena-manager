@@ -54,9 +54,10 @@ export function calendarHtml(ts, opt = {}) {
       iso(new Date(cur.getFullYear(), cur.getMonth(), i + 1)),
     );
     const scheduled = dates.filter(ds => itemsOn(ds).length);
-    const target = S.ui.calAgendaAnchor ? scheduled.find(ds => ds >= S.ui.calAgendaAnchor) || scheduled.at(-1) : null;
+    const anchor = S.ui.calAgendaAnchor || (dates.includes(iso(TODAY)) ? iso(TODAY) : null);
+    const target = anchor ? scheduled.find(ds => ds >= anchor) || scheduled.at(-1) : null;
     const day = ds =>
-      `<section data-cal-date="${ds}" ${target === ds ? 'data-calendar-anchor tabindex="-1"' : ''}>${target === ds && ds !== S.ui.calAgendaAnchor ? `<p class="hint" role="status">${ds > S.ui.calAgendaAnchor ? 'Next scheduled day' : 'No later items. Showing the nearest earlier items.'}</p>` : ''}<h3>${fmtDate(ds, true)}</h3>${itemsOn(ds).map(chip).join('')}</section>`;
+      `<section data-cal-date="${ds}" ${target === ds ? 'data-calendar-anchor tabindex="-1"' : ''}>${target === ds && ds !== anchor ? `<p class="hint" role="status">${ds > anchor ? 'Next scheduled day' : 'No later items. Showing the nearest earlier items.'}</p>` : ''}<h3>${fmtDate(ds, true)}</h3>${itemsOn(ds).map(chip).join('')}</section>`;
     const earlier = target ? scheduled.filter(ds => ds < target) : [];
     body = `<div class="cal-agenda">${earlier.length ? `<details class="cal-agenda-earlier" ${disclosureAttributes('calendar-earlier:' + S.ui.calDate)}><summary><span>Earlier days</span> · ${earlier.length}</summary>${earlier.map(day).join('')}</details>` : ''}${(target ? scheduled.filter(ds => ds >= target) : scheduled).map(day).join('') || emptyAgenda(ts, opt, dates[0])}</div>`;
   } else if (mode === 'month') {

@@ -85,7 +85,7 @@ export function timelineHtml(ts, key, p) {
           const project = m?.p || proj(item.task?.project);
           const focused = i === focusIndex ? ' data-tl-focus tabindex="-1"' : '';
           const groupStart = i === 0 || page.items[i - 1].date !== item.date;
-          return `${groupStart ? `<h3 class="hint"${focused}>${fmtDate(item.date, true)}</h3>` : ''}<button class="tl-agenda-item"${groupStart ? '' : focused} ${m ? `data-a="go" data-r="project" data-id="${project?.id || ''}" data-tab="overview"` : `data-a="openTask" data-id="${item.task.id}"`}><span>${m ? ic('diamond', 15) : stIcon(item.task.status, 15)}</span><span class="grow min0"><strong translate="no">${esc(m?.name || item.task.title)}</strong><span class="hint" translate="no">${esc(project?.name || '')}</span></span>${m ? '' : av(item.task.assignee, 'sm', false)}</button>`;
+          return `${groupStart ? `<h3 class="hint"${focused}>${fmtDate(item.date, true)}</h3>` : ''}<button class="tl-agenda-item"${groupStart ? '' : focused} ${m ? `data-a="go" data-r="project" data-id="${project?.id || ''}" data-tab="overview"` : `data-a="openTask" data-id="${item.task.id}"`}><span>${m ? ic('diamond', 15) : stIcon(item.task.status, 15)}</span><span class="grow min0"><strong translate="no">${esc(m?.name || item.task.title)}</strong><span class="hint" translate="no">${esc(project?.name || '')}${item.task?.start && item.task.start < item.date ? ' · ' + fmtDate(item.task.start, true) + ' → ' + fmtDate(item.date, true) : m ? ' · ' + (isRussian() ? 'Этап' : 'Milestone') : ''}</span></span>${m ? '' : av(item.task.assignee, 'sm', false)}</button>`;
         })
         .join('') || empty('calendar', 'Nothing on the timeline', missingDates())
     }${paginationHtml(page, 'timeline')}</div>`;

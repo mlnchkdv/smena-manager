@@ -235,3 +235,16 @@
     color: var(--text-2);
   }
 }
+
+@media (max-width: 900px) {
+  .tl-agenda .tl-agenda-item .hint {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cal-agenda .cal-agenda-earlier > summary {
+    min-height: 44px;
+    line-height: 24px;
+    padding-block: 10px;
+  }
+}
