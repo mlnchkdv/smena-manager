@@ -435,3 +435,31 @@ button.bookmark-save-state {
     min-height: var(--control-target);
   }
 }
+@media (max-width: 640px) {
+  .bookmark-library .bookmark-summary {
+    display: none;
+  }
+  .bookmark-library .bookmark-grid:not(.is-list) .bookmark-card {
+    padding: 10px 12px;
+    gap: 4px;
+    min-height: auto;
+  }
+  .bookmark-library .bookmark-card .bookmark-card-foot {
+    padding-top: 2px;
+    margin-top: 0;
+  }
+  .bookmark-library .bookmark-card .bookmark-preview-row {
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+  }
+  .bookmark-library .bookmark-grid .bookmark-card .bookmark-tags:empty {
+    display: none;
+  }
+  .bookmark-library .bookmark-card .bookmark-title {
+    font-weight: 600;
+  }
+  .bookmark-library .bookmark-grid.is-compact .bookmark-card .bookmark-tags {
+    display: none;
+  }
+}

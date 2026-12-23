@@ -495,6 +495,7 @@ function archiveSearchDialog(m, heading) {
       <button type="button" data-a="searchBookmarkCatalog">${words('Bookmarks', 'Закладки')}</button>
       <button type="button" class="on" aria-pressed="true" data-a="focusBookmarkArchiveQuery">${words('Saved copies', 'Сохранённые копии')}</button>
     </div>
+    ${!m.scanned && !m.query && !D().links.some(link => link.pageSnapshots?.length) ? `<p class="hint" role="status">${words('No saved copies yet. Return to Bookmarks and choose Save copy.', 'Копий пока нет. Вернитесь в закладки и нажмите «Сохранить копию».')}</p>` : ''}
     <form data-submit="runBookmarkArchiveSearch" class="bookmark-archive-search-form"><label class="field">${words('Words in saved pages', 'Слова в сохранённых страницах')}<input id="bookmark-archive-search-query" class="input" type="search" autofocus data-in="bookmarkArchiveSearchQuery" value="${esc(m.query)}" maxlength="200" ${m.busy ? 'readonly' : ''}></label><button class="btn btn-primary" ${m.busy ? 'disabled' : ''}>${words('Search', 'Найти')}</button></form>
     <p class="hint">${words('Searches the text in saved copies, including versions removed from the active list.', 'Поиск по тексту сохранённых копий, включая версии, убранные из активных.')}</p>
     ${results.length ? `<ul class="bookmark-archive-search-results">${results.join('')}</ul>` : ''}
