@@ -383,3 +383,27 @@
     padding: 4px 7px;
   }
 }
+
+.file-row-details .file-full-name { overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 900px) {
+  :is(.workspace-file-name, .workspace-file-grid .fn, .knowledge-content .knowledge-preview-head strong) .split-title {
+    align-items: flex-end;
+    white-space: normal;
+    line-height: 1.3;
+    text-align: start;
+  }
+  :is(.workspace-file-name, .workspace-file-grid .fn, .knowledge-content .knowledge-preview-head strong) .split-title > span:first-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  :is(.workspace-file-name, .workspace-file-grid .fn, .knowledge-content .knowledge-preview-head strong) .split-title > span:last-child {
+    max-width: 52%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .files-page .workspace-file-name:has(.split-title) { height: auto; min-height: 44px; }
+  .knowledge-preview-head:has(.split-title) { align-items: start; }
+}
