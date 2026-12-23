@@ -274,3 +274,15 @@
     min-height: 44px;
   }
 }
+
+.search-recents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 4px;
+  margin-block: 12px;
+}
+.search-recents > .btn {
+  max-width: 100%;
+  min-height: 44px;
+}

@@ -1,3 +1,4 @@
+import { knowledgePreferences, saveKnowledgePreferences } from '../core/knowledge-preferences.js';
 import { researchSearchSummary } from '../ui/research-copy.js';
 import { sourceSearchStatus, sourceSearchIncomplete } from '../ui/search-source-status.js';
 /* ---------- SEARCH RESULTS ---------- */
@@ -34,6 +35,26 @@ KEY.rememberSearch = () => {
 };
 const hl = highlightKnowledge;
 
+A.clearRecentNotes = () => {
+  knowledgePreferences();
+  S.ui.knowledgeRecent = [];
+  saveKnowledgePreferences();
+  render();
+};
+function recentNotes() {
+  knowledgePreferences();
+  const ids = new Set((S.ui.knowledgeRecent || []).slice(0, 50));
+  const notes = new Map(
+    D()
+      .knowledgeNotes.filter(note => ids.has(note.id) && !note.is_archived && !note.archived)
+      .map(note => [note.id, note]),
+  );
+  const shown = [...ids]
+    .map(id => notes.get(id))
+    .filter(Boolean)
+    .slice(0, 3);
+  return `<section class="search-recents"><button class="btn btn-ghost" data-a="go" data-r="favorites">${ic('star', 15)}Favorites</button>${shown.length ? `<h2 class="hint" translate="no">${isRussian() ? 'Недавние заметки' : 'Recent notes'}</h2>${shown.map(note => `<button class="btn btn-ghost" data-a="goKnowledgeNote" data-id="${esc(note.id)}"><span class="trunc" translate="no">${esc(note.title)}</span></button>`).join('')}<button class="btn btn-ghost" data-a="clearRecentNotes" translate="no">${isRussian() ? 'Очистить список заметок' : 'Clear recent notes'}</button>` : ''}</section>`;
+}
 export function pageSearch() {
   const inputQuery = String(S.ui.searchQ || '');
   const q = inputQuery.trim();
@@ -85,7 +106,7 @@ export function pageSearch() {
     <div class="search-navigation"><div class="tabs search-category-tabs" role="group" aria-label="Search categories">${cats.map(([k, n]) => `<button class="tab ${cat === k ? 'on' : ''}" aria-pressed="${cat === k}" data-a="set" data-k="searchCat" data-v="${k}">${n}${q ? `<span class="cnt">${categoryCount(k)}</span>` : ''}</button>`).join('')}</div>
     <div class="search-category-picker"><label class="sr" for="search-category">Search categories</label><select class="select" id="search-category" data-in="searchCategory" aria-label="Search categories">${cats.map(([k, n]) => `<option value="${k}" ${cat === k ? 'selected' : ''} translate="no">${esc(t(n))}${q ? ' · ' + categoryCount(k) : ''}</option>`).join('')}</select></div>
     ${q ? `<details class="ui-menu search-tools" ${disclosureAttributes('search:tools')}><summary id="search-tools-summary" aria-label="Search tools" title="Search tools">${ic('ellipsis', 18)}</summary><div class="ui-menu-content"><button class="btn btn-ghost btn-sm" data-a="searchInGraph">Search in graph</button><p class="hint">Search results are paged. File results continue in Files.</p></div></details>` : ''}</div>
-    ${q ? sourceSearchStatus(r, cat) : ''}
+    ${q ? sourceSearchStatus(r, cat) : recentNotes()}
     ${
       !q && !recentSearches().length
         ? `<p class="hint" translate="no">${isRussian() ? 'Например, введите название проекта или имя файла.' : 'Try a project name or a filename.'}</p>`
