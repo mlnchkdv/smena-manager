@@ -157,8 +157,9 @@ export function sItem(route, label, icon, opt = {}) {
 let lastAndroidRoute;
 export function renderSidebar() {
   const appearance = (isRussian() ? 'ru' : 'en') + ':' + (S.prefs.theme === 'dark' || S.prefs.theme === 'light' ? S.prefs.theme : 'system');
-  if (globalThis.SmenaSession && S.ui.currentUser && lastAndroidRoute !== S.ui.route + appearance) {
-    lastAndroidRoute = S.ui.route + appearance;
+  if (globalThis.SmenaSession && S.ui.currentUser && lastAndroidRoute !== S.ui.route + appearance + location.pathname) {
+    lastAndroidRoute = S.ui.route + appearance + location.pathname;
+    globalThis.SmenaSession.postMessage('resume:' + location.pathname);
     globalThis.SmenaSession.postMessage('appearance:' + appearance);
     globalThis.SmenaSession.postMessage('section:' + S.ui.route);
   }

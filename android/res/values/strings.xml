@@ -47,4 +47,5 @@
     <string name="incomplete_save">Save interrupted. The destination may contain an incomplete file. Check your connection and free space, then choose a new destination.</string>
     <string name="save_again">Save again</string>
     <string name="partial_save">Stopped. The selected file may be incomplete.</string>
+    <string name="last_material">Last open item · %1$s</string>
 </resources>

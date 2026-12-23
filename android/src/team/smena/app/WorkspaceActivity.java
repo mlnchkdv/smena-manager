@@ -144,7 +144,14 @@ public final class WorkspaceActivity extends Activity {
                 clearShare();
                 InboxJob.stop(this);
                 pendingAlerts = null;
-                getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("journal").remove("last").apply();
+                getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("resume").remove("journal").remove("last").apply();
+            }
+            if (msg.getData() != null && msg.getData().startsWith("resume:")) {
+                String path = msg.getData().substring(7);
+                android.content.SharedPreferences prefs = getSharedPreferences("navigation", MODE_PRIVATE);
+                if (path.matches("/[A-Za-z0-9_-]+/(file|note|task|project|whiteboard)/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+){0,2}/?"))
+                    prefs.edit().putString("resume", path).apply();
+                else prefs.edit().remove("resume").apply();
             }
             if (msg.getData() != null && msg.getData().matches("appearance:(ru|en):(light|dark|system)"))
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("appearance", msg.getData().substring(11)).apply();

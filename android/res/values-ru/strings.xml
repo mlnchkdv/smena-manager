@@ -46,4 +46,5 @@
     <string name="incomplete_save">Сохранение прервано. В выбранной папке могла остаться неполная копия. Проверьте сеть и свободное место, затем выберите новое место сохранения.</string>
     <string name="save_again">Сохранить заново</string>
     <string name="partial_save">Сохранение остановлено. Файл может быть неполным.</string>
+    <string name="last_material">Последний открытый материал · %1$s</string>
 </resources>

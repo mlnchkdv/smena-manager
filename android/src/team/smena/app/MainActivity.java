@@ -202,6 +202,20 @@ public final class MainActivity extends Activity {
                 break;
             }
         }
+        String resume = prefs.getString("resume", "");
+        if (!resume.isEmpty()) {
+            String[] parts = resume.split("/");
+            int label = switch (parts[2]) {
+                case "note" -> R.string.knowledge;
+                case "task" -> R.string.mytasks;
+                case "project" -> parts.length > 4 && "research".equals(parts[4]) ? R.string.research_journal : R.string.projects;
+                case "whiteboard" -> R.string.whiteboards;
+                default -> R.string.files;
+            };
+            home.setText(getString(R.string.resume_section, getString(label)));
+            hint.setText(getString(R.string.last_material, parts[1]));
+            home.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class).putExtra("materialPath", resume)));
+        }
         renderSections();
     }
 
