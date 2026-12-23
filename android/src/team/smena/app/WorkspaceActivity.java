@@ -135,7 +135,13 @@ public final class WorkspaceActivity extends Activity {
         // process stop can skip onPause entirely. Never expose the cookie to JS.
         WebViewCompat.addWebMessageListener(web, "SmenaSession", origins, (view, msg, origin, main, reply) -> {
             if (!main || !trusted(origin) || !appDocument()) return;
-            if ("logout".equals(msg.getData())) InboxJob.stop(this);
+            if ("logout".equals(msg.getData())) {
+                InboxJob.stop(this);
+                pendingAlerts = null;
+                getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("last").apply();
+            }
+            if (msg.getData() != null && msg.getData().matches("section:[a-z]{3,30}"))
+                getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("confirmed", msg.getData().substring(8)).apply();
             if ("flush".equals(msg.getData())) CookieManager.getInstance().flush();
             if ("uploads-paused".equals(msg.getData())) finish();
         });

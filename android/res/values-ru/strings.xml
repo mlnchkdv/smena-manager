@@ -15,7 +15,7 @@
     <string name="stop">Остановить сохранение</string>
     <string name="save_error">Файл может быть неполным. Файл не удалось сохранить полностью. Проверьте связь и свободное место, затем сохраните снова.</string>
     <string name="recent">Недавно открывали</string>
-    <string name="hint">Для входа используйте рабочий аккаунт Google.</string>
+    <string name="hint">Выберите раздел. При необходимости войдите через Google.</string>
     <string name="mytasks">Мои задачи</string>
     <string name="files">Файлы</string>
     <string name="knowledge">База знаний</string>
@@ -37,4 +37,6 @@
     <string name="alert_test">Уведомления на этом устройстве включены</string>
     <string name="alert_new">Новые события в рабочем пространстве</string>
     <string name="server_retry">Сервер временно недоступен. Повторить</string>
+    <string name="resume_section">Продолжить · %1$s</string>
+    <string name="resume_hint">Последний раздел. При необходимости войдите снова.</string>
 </resources>

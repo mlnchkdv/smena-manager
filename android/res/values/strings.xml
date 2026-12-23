@@ -16,7 +16,7 @@
     <string name="stop">Stop saving</string>
     <string name="save_error">The file may be incomplete. Unable to finish saving. Check your connection and free space, then save again.</string>
     <string name="recent">Last opened</string>
-    <string name="hint">Sign in with Google using your team account.</string>
+    <string name="hint">Choose a section. Sign in with Google if prompted.</string>
     <string name="mytasks">My tasks</string>
     <string name="files">Files</string>
     <string name="knowledge">Knowledge base</string>
@@ -38,4 +38,6 @@
     <string name="alert_test">Device notifications enabled</string>
     <string name="alert_new">New events in your workspace</string>
     <string name="server_retry">Server unavailable. Try again</string>
+    <string name="resume_section">Continue · %1$s</string>
+    <string name="resume_hint">Last section. Sign in if prompted.</string>
 </resources>

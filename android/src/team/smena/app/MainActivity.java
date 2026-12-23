@@ -49,6 +49,8 @@ public final class MainActivity extends Activity {
 
     private SharedPreferences prefs;
     private LinearLayout grid;
+    private Button home;
+    private TextView hint;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -80,12 +82,12 @@ public final class MainActivity extends Activity {
         title.setPadding(dp(12), 0, 0, 0);
         header.addView(title);
         content.addView(header);
-        Button home = button(R.string.home, R.color.action, true);
+        home = button(R.string.home, R.color.action, true);
         home.setOnClickListener(v -> launch(null));
         LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(MATCH, WRAP);
         action.topMargin = dp(compact ? 14 : 24);
         content.addView(home, action);
-        TextView hint = label(R.string.hint, 14, R.color.muted);
+        hint = label(R.string.hint, 14, R.color.muted);
         hint.setPadding(0, dp(10), 0, dp(compact ? 6 : 16));
         content.addView(hint);
         LinearLayout bar = stack(true);
@@ -127,6 +129,23 @@ public final class MainActivity extends Activity {
             workspace.putExtra("section", section.route);
         }
         startActivity(workspace);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        String route = prefs.getString("confirmed", "");
+        home.setText(R.string.home);
+        home.setOnClickListener(v -> launch(null));
+        hint.setText(R.string.hint);
+        for (Section section : SECTIONS) {
+            if (section.route.equals(route)) {
+                home.setText(getString(R.string.resume_section, getString(section.label)));
+                home.setOnClickListener(v -> launch(section));
+                hint.setText(R.string.resume_hint);
+                break;
+            }
+        }
+        renderSections();
     }
 
     private void customize() {

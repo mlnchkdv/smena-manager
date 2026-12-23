@@ -153,7 +153,12 @@ export function sItem(route, label, icon, opt = {}) {
   }[route];
   return `<button ${purpose ? `title="${esc(tr(purpose))}" aria-description="${esc(tr(purpose))}"` : ''} class="sitem ${on ? 'on' : ''}" ${opt.userText ? 'translate="no"' : ''} data-a="${opt.act || 'go'}" data-r="${route}" ${opt.id ? `data-id="${opt.id}"` : ''} ${S.ui.collapsed ? `data-tip="${esc(label)}" data-tip-pos="right"` : ''} ${on ? 'aria-current="page"' : ''}>${ic(icon, 16)}<span class="trunc">${esc(label)}</span>${opt.ct ? `<span class="ct ${opt.dot ? 'dotc' : ''}">${opt.ct}</span>` : ''}${opt.kbd ? `<span class="ct hide-m"><kbd>${opt.kbd}</kbd></span>` : ''}</button>`;
 }
+let lastAndroidRoute;
 export function renderSidebar() {
+  if (globalThis.SmenaSession && S.ui.currentUser && lastAndroidRoute !== S.ui.route) {
+    lastAndroidRoute = S.ui.route;
+    globalThis.SmenaSession.postMessage('section:' + S.ui.route);
+  }
   const u = S.ui,
     d = D();
   const menu = sidebarPreferences(S.prefs.sidebar);
