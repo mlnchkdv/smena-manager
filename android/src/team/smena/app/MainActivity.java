@@ -172,8 +172,8 @@ public final class MainActivity extends Activity {
         CharSequence text = source.getCharSequenceExtra(Intent.EXTRA_TEXT);
         Intent target = new Intent(this, WorkspaceActivity.class).putExtra("section", "files");
         if (!files.isEmpty()) target.putParcelableArrayListExtra("sharedFiles", files);
-        else if (text != null && text.length() > 0 && text.length() <= 65536) target.putExtra("sharedText", text.toString());
-        else { noticeInvalid(); return; }
+        if (text != null && text.length() > 0 && text.length() <= 65536) target.putExtra("sharedText", text.toString());
+        else if (files.isEmpty() || (text != null && text.length() > 65536)) { noticeInvalid(); return; }
         startActivity(target);
     }
 

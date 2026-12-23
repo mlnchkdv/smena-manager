@@ -933,8 +933,26 @@ handlers.A.chooseStoredFiles = async el => {
         return;
       }
       if (window.smenaIncoming === 'text') {
-        sharing.onmessage = event => {
+        if (el.dataset.share === 'bookmark' && deviceDraft('bookmark', '')) {
+          return toast(isRussian() ? 'Сначала завершите черновик закладки.' : 'Finish your bookmark draft first.');
+        }
+        sharing.onmessage = async event => {
           if (!isCurrent()) return;
+          sharing.onmessage = null;
+          if (el.dataset.share === 'bookmark' || el.dataset.share === 'note') {
+            const material = await import('./material-actions.js');
+            if (!isCurrent()) return;
+            window.smenaIncoming = null;
+            if (el.dataset.share === 'note') {
+              const title = event.data.trim().split(/\r?\n/)[0].replace(/[^\p{L}\p{N} -]/gu, '').slice(0, 64).trim();
+              await material.importKnowledgeFiles([new File([event.data], (title || 'Android') + '.txt', { type: 'text/plain' })], null);
+            } else {
+              A.newBookmark();
+              S.ui.bookmarkDraft.url = event.data.trim();
+              render();
+            }
+            return;
+          }
           const file = new File([event.data], /^https?:\/\/\S+$/i.test(event.data.trim()) ? 'link.txt' : 'shared.txt', { type: 'text/plain' });
           window.smenaIncoming = null;
           render();
@@ -943,6 +961,16 @@ handlers.A.chooseStoredFiles = async el => {
         sharing.postMessage('text');
         return;
       }
+    }
+    let caption;
+    if (sharing && window.smenaShareKind === 'caption') {
+      caption = new Promise(resolve => {
+        sharing.onmessage = event => {
+          sharing.onmessage = null;
+          resolve(new File([event.data], 'caption.txt', { type: 'text/plain' }));
+        };
+        sharing.postMessage('caption');
+      });
     }
     const androidTree = input.accept === 'application/x-smena-tree';
     if (androidTree) delete window.smenaTreePaths;
@@ -993,7 +1021,13 @@ handlers.A.chooseStoredFiles = async el => {
         window.smenaIncoming = null;
         render();
       }
-      uploadPickedFiles(input, uploadOpener());
+      if (caption) {
+        const picked = Array.from(input.files);
+        input.value = '';
+        void caption.then(file => {
+          if (isCurrent()) void handleFiles([...picked, file], { project: input.dataset.project, folderId: input.dataset.folder }, uploadOpener());
+        });
+      } else uploadPickedFiles(input, uploadOpener());
     };
     input.oncancel = restoreFocus;
     input.click();

@@ -202,13 +202,16 @@ public final class WorkspaceActivity extends Activity {
             WebViewCompat.addWebMessageListener(web, "SmenaShare", origins, (view, msg, origin, main, reply) -> {
                 if (!main || !trusted(origin) || !appDocument()) return;
                 if ("discard".equals(msg.getData())) clearShare();
+                if ("caption".equals(msg.getData()) && sharedText != null) reply.postMessage(sharedText);
                 if ("text".equals(msg.getData()) && sharedText != null) {
                     reply.postMessage(sharedText);
                     clearShare();
                 }
             });
             shareScript = WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.smenaIncoming=" +
-                (sharedText == null ? "'files'" : "'text'") + ";", origins);
+                (sharedFiles != null ? "'files'" : "'text'") + ";if(window===top)window.smenaShareKind='" +
+                    (sharedFiles != null && sharedText != null ? "caption" :
+                     sharedText != null && sharedText.trim().matches("(?i)https?://\\S+") ? "link" : "text") + "';", origins);
         }
         String material = getIntent().getStringExtra("materialPath");
         String route = getIntent().getStringExtra("section");
