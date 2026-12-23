@@ -463,3 +463,20 @@ button.bookmark-save-state {
     display: none;
   }
 }
+
+.bookmark-inline-search > .modal-b,
+.bookmark-inline-search > .modal-f {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  overflow: visible;
+}
+.bookmark-inline-search .bookmark-archive-search-form .input {
+  min-height: 44px;
+}
+.bookmark-inline-search .bookmark-archive-search-results .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}

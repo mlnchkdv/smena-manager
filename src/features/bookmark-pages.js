@@ -466,11 +466,20 @@ for (const field of ['bookmarkArchiveFilter', 'bookmarkCapturedAfter', 'bookmark
     if (filters) filters.open = true;
     render();
   };
+const activeArchive = () => {
+  const m = S.ui.inlineBookmarkSearch;
+  return S.ui.route === 'bookmarks' && m?.generation === getSessionGeneration() && m?.workspace === getActiveWorkspace() ? m : null;
+};
+export function inlineArchiveSearch() {
+  const m = activeArchive();
+  return m ? archiveSearchDialog(m, () => '') : '';
+}
+const currentSearch = m => currentViewer(m) || activeArchive() === m;
 IN.bookmarkArchiveSearchQuery = el => {
-  const m = S.ui.modals.at(-1);
+  const m = S.ui.modals.at(-1) || activeArchive();
   if (m?.type !== 'bookmarkArchiveSearch') return;
   m.query = el.value;
-  const next = el.closest('.modal')?.querySelector('[data-more="true"]');
+  const next = el.closest('.modal, .bookmark-inline-search')?.querySelector('[data-more="true"]');
   if (next) next.disabled = m.busy || m.searched !== m.query.trim();
 };
 function archiveSearchDialog(m, heading) {
@@ -511,14 +520,30 @@ function archiveSearchDialog(m, heading) {
 }
 A.focusBookmarkArchiveQuery = () => document.getElementById('bookmark-archive-search-query')?.focus({ preventScroll: true });
 A.searchBookmarkCatalog = () => {
-  const archive = S.ui.modals.at(-1);
+  const archive = S.ui.modals.at(-1) || activeArchive();
   if (archive?.type === 'bookmarkArchiveSearch') {
     S.ui.bookmarkQuery = archive.query;
-    closeModal();
+    if (archive === activeArchive()) {
+      archive.controller?.abort();
+      S.ui.inlineBookmarkSearch = null;
+      render();
+    } else closeModal();
   }
   document.getElementById('bookmark-search')?.focus({ preventScroll: true });
 };
-A.searchBookmarkArchives = el =>
+A.searchBookmarkArchives = el => {
+  if (globalThis.SmenaSession && S.ui.route === 'bookmarks' && !S.ui.modals.length) {
+    S.ui.inlineBookmarkSearch = {
+      type: 'bookmarkArchiveSearch',
+      generation: getSessionGeneration(),
+      workspace: getActiveWorkspace(),
+      query: S.ui.bookmarkQuery || '',
+      results: [],
+    };
+    render();
+    A.focusBookmarkArchiveQuery();
+    return;
+  }
   openModal(
     {
       type: 'bookmarkArchiveSearch',
@@ -532,8 +557,9 @@ A.searchBookmarkArchives = el =>
     },
     el,
   );
+};
 A.runBookmarkArchiveSearch = async el => {
-  const m = S.ui.modals.at(-1);
+  const m = S.ui.modals.at(-1) || activeArchive();
   if (m?.type !== 'bookmarkArchiveSearch' || m.busy) return;
   const query = m.query.trim();
   if (query.length < 2) {
@@ -565,7 +591,7 @@ A.runBookmarkArchiveSearch = async el => {
       signal: m.controller.signal,
       body: JSON.stringify({ query, ...(more ? { cursor: m.cursor, collectionVersion: m.collectionVersion } : {}) }),
     });
-    if (!currentViewer(m)) return;
+    if (!currentSearch(m)) return;
     m.results.push(...result.matches);
     m.searched = query;
     m.scanned = result.scanned;
@@ -574,7 +600,7 @@ A.runBookmarkArchiveSearch = async el => {
     m.collectionVersion = result.collectionVersion;
     m.unavailable += result.unavailable;
   } catch (error) {
-    if (!currentViewer(m)) return;
+    if (!currentSearch(m)) return;
     if (error.code === 'PAGE_SEARCH_CHANGED') {
       m.results = [];
       m.scanned = m.total = m.cursor = null;
@@ -584,7 +610,7 @@ A.runBookmarkArchiveSearch = async el => {
     } else m.error = words('Search unavailable. Check the connection and retry.', 'Поиск недоступен. Проверьте соединение и повторите.');
   } finally {
     m.busy = false;
-    if (currentViewer(m)) {
+    if (currentSearch(m)) {
       const pagerFocused = document.activeElement?.id === 'bookmark-archive-search-progress';
       render();
       if (pagerFocused) document.getElementById('bookmark-archive-search-page')?.focus({ preventScroll: true });

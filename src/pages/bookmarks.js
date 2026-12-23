@@ -1,4 +1,5 @@
 import '../actions/material-actions.js';
+import { inlineArchiveSearch } from '../features/bookmark-pages.js';
 import { bookmarkDrafts } from '../core/device-drafts.js';
 import '../features/bookmark-batch.js';
 import '../styles/pages/bookmark-thumbnails.css';
@@ -139,6 +140,8 @@ A.resetBookmarkFilters = () => {
   document.getElementById('bookmark-search')?.focus();
 };
 export function pageBookmarks() {
+  const archive = inlineArchiveSearch();
+  if (archive) return `<div class="bookmarks-page bookmark-library layout-catalog bookmark-inline-search"><h1>Bookmarks</h1>${archive}</div>`;
   if (location.hash.startsWith('#capture=')) queueMicrotask(receiveWebCapture);
   const layout = readLayoutPreference('bookmarkLayout:' + (S.ui.bookmarkFolder || 'all'), readLayoutPreference('bookmarkLayout', 'grid'));
   const { links, folders } = bookmarksData();
@@ -222,7 +225,7 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
       links.length || filtersApplied || query || folders.length
         ? `<div class="seg bookmark-search-scope" role="group" aria-label="${kc('Search in', 'Область поиска')}" translate="no">
       <button type="button" class="on" data-a="searchBookmarkCatalog" aria-pressed="true">${kc('Bookmarks', 'Закладки')}</button>
-      <button type="button" data-a="searchBookmarkArchives" id="bookmark-search-saved" aria-haspopup="dialog">${kc('Saved copies', 'Сохранённые копии')}</button>
+      <button type="button" data-a="searchBookmarkArchives" id="bookmark-search-saved" ${globalThis.SmenaSession ? 'aria-pressed="false"' : 'aria-haspopup="dialog"'} >${kc('Saved copies', 'Сохранённые копии')}</button>
     </div>
     ${collectionToolbar(
       `

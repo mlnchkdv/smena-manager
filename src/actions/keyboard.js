@@ -169,6 +169,11 @@ document.addEventListener('keydown', e => {
       closeModal(true);
       return;
     }
+    if (document.querySelector('.bookmark-inline-search') && !S.ui.mnav && !S.ui.drawer) {
+      e.preventDefault();
+      A.searchBookmarkCatalog();
+      return;
+    }
     if (S.ui.subOpen) {
       if (typing) t.blur();
       S.ui.lastSub = S.ui.subOpen.sid;
