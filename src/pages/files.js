@@ -196,7 +196,9 @@ export function pageFiles(projectId = null) {
     .filter(Boolean)
     .join(' / ');
   const uploadTarget = id =>
-    `<label class="files-upload-target" for="${id}"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="${id}" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${esc(project.id)}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`;
+    writable.length === 1
+      ? `<span class="files-fixed-project" id="${id}" data-project="${esc(uploadProject)}" title="${esc(uploadPath)}"><span>Upload to:</span> <strong translate="no">${esc(uploadPath)}</strong></span>`
+      : `<label class="files-upload-target" for="${id}"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="${id}" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${esc(project.id)}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`;
   const actionsScope = esc(JSON.stringify([getSessionGeneration(), D().ws.id || D().ws.url, projectId || '', isRussian()]));
   const statistics = projectId
     ? ''
@@ -325,7 +327,7 @@ export function pageFiles(projectId = null) {
               1,
             )
     }
-    ${window.total > 0 && !provisional ? `<div class="files-pagination"><label class="files-page-size"><span>Files per page</span><select class="select" id="files-page-size" data-in="filePageSize" aria-label="Files per page">${[25, 50, 100].map(size => `<option value="${size}" ${size === pageSize ? 'selected' : ''}>${size}</option>`).join('')}</select></label>${paginationHtml(window, pageKey)}${window.pages > 1 ? `<label class="files-page-size"><span>Go to page</span><input class="input files-page-input" id="files-page-jump" aria-label="Go to file page" type="number" min="1" max="${window.pages}" value="${window.page + 1}" data-key-enter="filePageJump" data-key="${esc(pageKey)}"></label>` : ''}</div>` : ''}
+    ${window.pages > 1 && !provisional ? `<div class="files-pagination"><label class="files-page-size"><span>Files per page</span><select class="select" id="files-page-size" data-in="filePageSize" aria-label="Files per page">${[25, 50, 100].map(size => `<option value="${size}" ${size === pageSize ? 'selected' : ''}>${size}</option>`).join('')}</select></label>${paginationHtml(window, pageKey)}${window.pages > 1 ? `<label class="files-page-size"><span>Go to page</span><input class="input files-page-input" id="files-page-jump" aria-label="Go to file page" type="number" min="1" max="${window.pages}" value="${window.page + 1}" data-key-enter="filePageJump" data-key="${esc(pageKey)}"></label>` : ''}</div>` : ''}
     ${folderMatches?.content || ''}
     ${remote?.refreshing ? `<div class="catalog-context-status" role="status"><span>${tr(remote.error || 'Updating files. The last loaded page remains visible.')}</span>${remote.error ? '<button class="btn btn-secondary btn-sm" data-a="retryFileCatalog">Try again</button>' : ''}</div>` : ''}
   </div>`;
