@@ -119,6 +119,8 @@ export function permsTable() {
     )}</tbody></table></div><p class="muted">Permissions apply to the current workspace. Project visibility, commenting and editing also depend on project access.</p><details class="permission-notes"><summary>About workspace roles</summary><p class="hint">Creating a workspace makes you its owner; it does not change your role here. Guests have read-only project access.</p>${!archivable ? '<p class="hint">The original workspace cannot be archived.</p>' : ''}<p class="hint">Clearing content retains the workspace identity and member access. Archiving retains its content.</p></details>`;
 }
 export function teamsGrid() {
+  const canManage = canManageTeams(S.ui.currentUser?.role);
+  if (!teamsList().length) return `<div class="panel">${empty('users', 'No teams yet', 'An administrator can create a team to group people and projects.', canManage ? `<button class="btn btn-primary btn-sm" data-a="newTeam">${ic('plus', 14)}New team</button>` : '')}</div>`;
   return `<div class="pgrid">${teamsList()
     .map(t => {
       const ms = D().members.filter(m => m.team === t.id);
@@ -132,7 +134,7 @@ export function teamsGrid() {
 }
 export function pageTeams() {
   const canManage = canManageTeams(S.ui.currentUser?.role);
-  return `<div class="page teams-page"><div class="ph compact-page-head"><div><div class="row" style="gap:8px"><h1>Teams</h1>${pageIntroduction('Groups of people who work on projects together.')}</div><p class="page-description">Groups of people who work on projects together.</p></div>${canManage ? `<div class="acts"><button class="btn btn-primary" data-a="newTeam" aria-label="New team">${ic('plus', 14)}<span class="hide-m">New team</span></button></div>` : ''}</div>${teamsList().length ? teamsGrid() : `<div class="panel">${empty('users', 'No teams yet', 'An administrator can create a team to group people and projects.', canManage ? `<button class="btn btn-primary btn-sm" data-a="newTeam">${ic('plus', 14)}New team</button>` : '')}</div>`}</div>`;
+  return `<div class="page teams-page"><div class="ph compact-page-head"><div><div class="row" style="gap:8px"><h1>Teams</h1>${pageIntroduction('Groups of people who work on projects together.')}</div><p class="page-description">Groups of people who work on projects together.</p></div>${canManage ? `<div class="acts"><button class="btn btn-primary" data-a="newTeam" aria-label="New team">${ic('plus', 14)}<span class="hide-m">New team</span></button></div>` : ''}</div>${teamsGrid()}</div>`;
 }
 export function pageTeam() {
   const t = team(S.ui.params.id);
