@@ -308,15 +308,35 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
       const limit = compact ? 13 : cy.width() < 800 ? (zoom < 0.85 ? 14 : zoom < 1.5 ? 22 : 34) : 46;
       if (limit !== labelLimit) {
         labelLimit = limit;
+        const labels = new Map();
         cy.batch(() =>
           cy.nodes().forEach(node => {
             const title = node.data('title');
             if (typeof title !== 'string') return;
             const letters = Array.from(title);
             const tail = Math.min(7, Math.floor(limit / 3));
-            node.data('label', letters.length > limit ? letters.slice(0, limit - 1 - tail).join('') + '…' + letters.slice(-tail).join('') : title);
+            const label = letters.length > limit ? letters.slice(0, limit - 1 - tail).join('') + '…' + letters.slice(-tail).join('') : title;
+            if (!labels.has(label)) labels.set(label, []);
+            labels.get(label).push({ node, letters });
+            node.data('label', label);
           }),
         );
+        // Keep the first distinguishing characters (often a date) for colliding labels.
+        cy.batch(() => {
+          for (const group of labels.values()) {
+            if (group.length < 2) continue;
+            const first = group[0].letters;
+            let start = 0;
+            while (start < first.length && group.every(item => item.letters[start] === first[start])) start++;
+            const seen = new Set();
+            group.forEach(({ node, letters }, i) => {
+              const short = letters.slice(0, 4).join('') + '…' + letters.slice(start, start + limit - 5).join('');
+              const label = seen.has(short) || start >= letters.length ? letters.slice(0, limit - 5).join('') + '…' + (i + 1) : short;
+              node.data('label', label);
+              seen.add(label);
+            });
+          }
+        });
       }
       const semantic = graphSemanticView({ width: cy.width(), height: cy.height(), nodes: graph.nodes.length, zoom });
       container.dataset.graphSemanticView = !simple && semantic.overview ? 'overview' : 'detail';

@@ -454,6 +454,39 @@
   color: var(--text-3);
   font-size: var(--fs-xs);
 }
+@media (max-width: 640px) {
+  .graph-list-item {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 3px 8px;
+    padding: 10px;
+  }
+  .graph-list-item > svg {
+    grid-row: 1/3;
+  }
+  .graph-list-item .graph-list-copy {
+    display: contents;
+  }
+  .graph-list-item .graph-list-copy > :first-child {
+    grid-column: 2/-1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .graph-list-item .graph-list-copy small {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .graph-list-item > .badge {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: var(--fs-xs);
+  }
+}
 .graph-list-item.on {
   background: var(--accent-soft);
 }
