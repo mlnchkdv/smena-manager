@@ -13,7 +13,13 @@ permissions:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ru, en]
+    env:
+      QA_LANG: ${{ matrix.language }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,12 +80,12 @@ jobs:
           adb shell input keyevent 82
           adb install android/build/outputs/apk/debug/*-debug.apk
           public=0
-          python3 android/smoke.py || public=$?
+          echo "Release smoke checked by separate signed workflow"
           adb shell am force-stop team.smena.app
           adb shell wm density 160
           adb shell wm size 390x844
           adb install android/build/outputs/apk/sandbox/*-sandbox.apk
-          if ! node tests/android/workspace.js; then
+          if ! node tests/android/audit.js; then
             {
               adb shell pidof team.smena.app.sandbox || true
               adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' || true
@@ -91,9 +97,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-screens
+          name: android-screens-${{ matrix.language }}
           path: |
             android/build/*.png
             android/build/*.xml
             android/build/*.log
+            android/build/*.ndjson
           retention-days: 7

@@ -1,0 +1,218 @@
+// Standalone integration runner. Never connects a real Google account or production storage.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { OAuth2Client } from 'google-auth-library';
+import { _android, chromium } from 'playwright';
+import { preview } from 'vite';
+import { isolatedApiEnvironment } from '../e2e/environment.js';
+
+const desktop = process.argv.includes('--desktop');
+const pkg = 'team.smena.app.sandbox';
+const origin = 'http://127.0.0.1:5187';
+const dir = resolve('.data/e2e/android-' + randomUUID());
+const credential = randomUUID();
+const audience = 'sandbox.apps.googleusercontent.com';
+Object.assign(process.env, isolatedApiEnvironment, {
+  NODE_ENV: 'test',
+  SMENA_API_PORT: '3187',
+  GOOGLE_CLIENT_ID: audience,
+  GOOGLE_LOCALHOST_ENABLED: 'true',
+  ACCESS_ID_LOGIN_ENABLED: 'false',
+  DATABASE_PATH: dir + '/workspace.json',
+  UPLOADS_PATH: dir + '/uploads',
+  BACKUPS_PATH: dir + '/backups',
+});
+OAuth2Client.prototype.verifyIdToken = async request => {
+  assert.deepEqual(request, { idToken: credential, audience });
+  return { getPayload: () => ({ email: 'e2e@example.test', email_verified: true }) };
+};
+const { app } = await import('../../src/server/app.js');
+const { initWorkspaceStore } = await import('../../src/server/workspace-store.js');
+await initWorkspaceStore();
+const api = app.listen(3187, '127.0.0.1');
+await once(api, 'listening');
+const web = await preview({ preview: { host: '127.0.0.1', port: 5187, strictPort: true } });
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 30000 }).trim();
+let browser, device, page;
+const errors = [];
+async function open(launch = ['-a', 'team.smena.app.files']) {
+  if (desktop) {
+    browser ??= await chromium.launch();
+    page ??= await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+    await page.goto(origin + '/#files');
+  } else {
+    assert.equal(adb('shell', 'getprop', 'ro.kernel.qemu'), '1');
+    adb('reverse', 'tcp:5187', 'tcp:5187');
+    adb('shell', 'am', 'force-stop', pkg);
+    adb('shell', 'am', 'start', '-W', '-n', pkg + '/team.smena.app.MainActivity', ...launch);
+    [device] = await _android.devices();
+    if (!launch.length) {
+      // The workflow ships adb/UI Automator, not the optional Playwright Android driver.
+      let bounds,
+        xml = '';
+      for (let attempt = 0; attempt < 4 && !bounds; attempt++) {
+        const path = '/sdcard/journal-' + attempt + '.xml';
+        const result = adb('shell', 'uiautomator', 'dump', path);
+        if (result.includes('dumped')) {
+          xml = adb('exec-out', 'cat', path);
+          const node = xml.match(/<node\b[^>]*resource-id="[^"]*\/pinned_journal"[^>]*>/)?.[0];
+          bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+        }
+        if (!bounds) await delay(350);
+      }
+      if (!bounds) console.log('Launcher IDs', xml.match(/resource-id="[^"]+"/g));
+      assert.ok(bounds, 'Pinned journal should survive a cold start');
+      const [, left, top, right, bottom] = bounds.map(Number);
+      adb('shell', 'input', 'tap', String((left + right) >> 1), String((top + bottom) >> 1));
+    }
+    const view = await device.webView({ pkg }, { timeout: 20000 });
+    page = await view.page();
+    await page.waitForURL(origin + '/**', { timeout: 20000 });
+  }
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', r => {
+    if (r.status() >= 500) errors.push(r.status() + ' ' + new URL(r.url()).pathname);
+  });
+}
+async function login() {
+  await page.addInitScript(base => {
+    if (location.origin === base && window === top)
+      window.SmenaGoogle = {
+        postMessage(msg) {
+          if (msg === 'sign-in') this.requested = true;
+        },
+      };
+  }, origin);
+  // Simulate an interrupted shutdown that left a local marker but no server cookie.
+  await page.evaluate(() => localStorage.setItem('smena.session.v1', 'cookie'));
+  await page.reload();
+  const button = page.locator('#google-signin button');
+  await button.waitFor();
+  assert.equal(await page.locator('#l-access').count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('smena.session.v1')), null);
+  for (const [value, status] of [
+    ['', 0],
+    ['expired', 401],
+    [credential, 200],
+  ]) {
+    await button.click();
+    assert.ok(await button.isDisabled());
+    const response = status && page.waitForResponse(origin + '/api/auth/google');
+    await page.evaluate(value => {
+      const channel = window.SmenaGoogle;
+      if (!channel.requested) throw Error('Account selection was not requested');
+      channel.requested = false;
+      channel.onmessage({ data: value });
+    }, value);
+    if (status) assert.equal((await response).status(), status);
+    if (status === 401) await page.locator('[role="alert"],.alert.danger').first().waitFor();
+  }
+  console.log('Mock account picker: cancel, 401, retry, server session OK');
+  await page.locator('#o-ws').fill('E2E Team');
+  await page.locator('#o-url').fill('e2e-team');
+  await page.locator('#onb-next').click();
+  await page.locator('#onb-next').click();
+  await page.locator('#o-proj').fill('3DGS');
+  await page.locator('#onb-next').click();
+  await page.locator('[data-a="onbNext"][data-skip="1"]').click();
+  await page.locator('[data-a="onbFinish"]').click();
+  await saved();
+  return await page.evaluate(async () => {
+    const { data } = await (await fetch('/api/workspace')).json();
+    const id = data.projects[0].id;
+    const enabled = await fetch('/api/research/projects/' + id + '/commands', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operationId: crypto.randomUUID(), action: 'enable', enabled: true }),
+    });
+    if (!enabled.ok) throw Error('Research setup ' + enabled.status);
+    return id;
+  });
+}
+async function saved() {
+  await delay(800);
+  await page.locator('#sync-indicator[data-state="saved"]').waitFor({ state: 'attached' });
+}
+import {writeFileSync,appendFileSync,readFileSync} from 'node:fs';
+const out='android/build/';
+async function seed(id) {
+ const context=await page.context().cookies(origin); const req=await (await import('playwright')).request.newContext({storageState:{cookies:context,origins:[]}});
+ if(!req) throw Error('Request context unavailable');
+ 
+ const now=Date.now();
+ for (const [name,text,mime] of [['3DGS - Сравнение траекторий и качества обучения камер на длинном маршруте.html','<h1>3DGS</h1><p>Document</p>'.repeat(35),'text/html'],['notes.txt','Example','text/plain']]){
+ const initial=(await (await req.get(origin+'/api/workspace')).json()).data;
+ const r=await req.post(origin+'/api/files/upload',{multipart:{file:{name,mimeType:mime,buffer:Buffer.from(text)},revision:String(initial.revision),project:id}});assert.equal(r.status(),201)}
+ const data=(await (await req.get(origin+'/api/workspace')).json()).data;
+ data.tasks=Array.from({length:12},(_,i)=>({id:'sprint'+i,title:['Проверить точки съёмки и уточнить маршрут экспедиции с командой','Calibrate cameras and prepare a revised simulation','Compare output','Сводка и смета'][i%4]+' #'+(i+1),status:['todo','progress','todo','done'][i%4],priority:i%2?'none':'high',assignee:data.me,project:id,order:i+1,labels:[],subtasks:[],attachments:[],deps:[],desc:'Demo',created:now,updated:now,due:new Date(now+(i-4)*864e5).toISOString().slice(0,10)}))
+ data.whiteboards.push({id:'board1',name:'3DGS • Протоколы и схемы установки оборудования',by:data.me,at:new Date().toISOString(),project:id,archived:false,desc:'',whiteboard:{version:1,nodes:[{id:'card',type:'text',x:0,y:0,width:240,height:160,color:'neutral',title:'Camera A',text:'Overview'}],edges:[]}})
+ let r=await req.put(origin+'/api/workspace',{data:{revision:data.revision,data}});assert.equal(r.status(),200)
+ for(const kind of ['knowledge','bookmarks']){
+ const url=origin+'/api/workspace-documents/'+kind,doc=(await(await req.get(url)).json()).data
+ for(let i=1;i<=5;i++){
+ const fields={id:kind+i,title:(i%2?'Карта эксперимента — согласование и обсуждение результатов тестового прогона':'Spatial graphs')+' '+i,tags:['3DGS'],by:data.me,at:new Date().toISOString()}
+ if(kind==='knowledge')doc.knowledgeNotes.push({...fields,formatted_markdown:'# Старт\n\n'+('Оборудование и маршруты. Test run.\n\n').repeat(24)})
+ else doc.links.push({...fields,url:'https://example.com/3dgs/'+i})
+ }
+ assert.ok((await req.put(url,{data:{revision:doc.revision,data:doc}})).ok())}
+ const record=randomUUID()
+ r=await req.post(origin+'/api/research/projects/'+id+'/commands',{data:{operationId:randomUUID(),action:'create',id:record,record:{kind:'experiment',title:'3DGS · Проверка качества восстановления геометрии',body:'Synthetic data',data:{hypothesis:'Improve quality'}}}})
+ assert.ok(r.ok());return record
+}
+async function scan(p,lang,width,height,route,tag){
+ await p.goto(origin+'/e2e-team/'+route,{waitUntil:'domcontentloaded'})
+ await p.waitForFunction(()=>{let c=document.querySelector('#main-content');return c?.innerText.trim().length>1 && !c.querySelector(':scope > [aria-busy=true]')},null,{timeout:20000})
+ await p.waitForTimeout(420)
+ const info=await p.evaluate(()=>{
+ const c=document.querySelector('#main-content')
+ const fmt=el=>(el.getAttribute('aria-label')||el.innerText||el.title||el.placeholder||el.dataset.a||el.className.toString()).trim().slice(0,52)
+ const visible=el=>{const b=el.getBoundingClientRect();return b.width&&b.height&&b.bottom>0&&b.top<innerHeight&&b.right>0&&b.left<innerWidth&&getComputedStyle(el).visibility!=='hidden'&&(el.checkVisibility?.()??true)}
+ const controls=[...c.querySelectorAll('button,a,input,select,summary,[role=button]')].filter(visible)
+ let tiny=[],clip=[],unlabeled=[],miss=[];
+ for(const a of controls){
+ let b=a.getBoundingClientRect(),size=Math.round(b.width)+'×'+Math.round(b.height),name=fmt(a)
+ if(!a.closest('label')&& Math.min(b.width,b.height)<36)tiny.push([name,size])
+ if(a.tagName==='BUTTON'&&!a.getAttribute('aria-label')&&!a.innerText.trim()&&!a.title&&!a.getAttribute('aria-labelledby'))unlabeled.push(a.dataset.a||a.className)
+ const hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)
+ if(hit&&!a.contains(hit)&&!a.disabled&&!hit.contains(a)&&!a.closest('label')&&getComputedStyle(a).pointerEvents!=='none')miss.push([name,fmt(hit),Math.round(b.y)])
+ }
+ for(const a of c.querySelectorAll('button, h1,h2,summary,.btn,.trunc,label,span,a')){
+ if(!visible(a)||!a.innerText.trim()||a.clientWidth<=1||a.scrollWidth<=a.clientWidth+3||getComputedStyle(a).overflowX==='visible')continue;
+ clip.push([fmt(a),a.clientWidth,a.scrollWidth])
+ }
+ const surface=[...document.querySelectorAll('.modal,.drawer,.knowledge-drawer')].filter(visible).at(-1)||c
+const txt=surface.innerText.slice(0,2600)
+const rect=el=>{const b=el.getBoundingClientRect();return [Math.floor(b.x),Math.floor(b.y),Math.round(b.width),Math.round(b.height)]}
+const ctrl=[...surface.querySelectorAll('button,a,summary,input,select,textarea,[role=button]')].filter(visible).map(n=>[fmt(n),n.dataset.a||n.dataset.in||n.tagName,...rect(n),n.disabled||false])
+const nested=[...surface.querySelectorAll('div,article,ul,form,section,details,nav,header,footer,main')].filter(n=>visible(n)&&n.clientWidth>0&&n.scrollWidth>n.clientWidth+4).map(n=>[n.className.toString().slice(0,60),n.clientWidth,n.scrollWidth,getComputedStyle(n).overflowX])
+const textSmall=[...surface.querySelectorAll('p,span,button,a,small,label,h1,h2')].filter(n=>visible(n)&&n.innerText.trim()&&parseFloat(getComputedStyle(n).fontSize)<12).map(n=>[fmt(n),getComputedStyle(n).fontSize]).slice(0,18)
+return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.pathname,lang:document.documentElement.lang,key:c.dataset.keep,overflow:document.documentElement.scrollWidth-innerWidth,err:c.querySelectorAll('.fullstate .err,.fullstate .code').length,tiny,clip,miss,unlabeled,content:c.innerText.slice(0,1100),height:c.clientHeight,scroll:c.scrollHeight}
+ })
+ const name='ui-'+lang+'-'+width+'-'+tag;
+ await p.screenshot({path:out+name+'.png',timeout:12000})
+ appendFileSync(out+'ui.ndjson',JSON.stringify({name,route,...info})+'\n')
+}
+
+try{
+ await open();const id=await login(); await saved();const record=await seed(id)
+ const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
+ const lang=process.env.QA_LANG||'ru'
+ await page.goto(origin+'/e2e-team/settings/language')
+ await page.locator('select[data-k="lang"]').selectOption(lang==='ru'?'Русский':'English (US)')
+ await saved()
+ for (const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]) {
+ if(desktop)await page.setViewportSize({width:w,height:h})
+ else adb('shell','wm','size',w+'x'+h)
+ await page.waitForFunction(w=>innerWidth===w,w)
+ for(const route of cases){
+ const tag=route.replace(id+'/','').replace('/'+record,'-entry').replaceAll('/','-')
+ try{await scan(page,lang,w,h,route,tag)}catch(e){console.log('MISS',lang,w,route,e.message.slice(0,160));if(page.isClosed()){await device.close();await open();}}
+ }
+ console.log(lang,w,cases.length,errors.slice(-2))
+ }
+}finally{await device?.close();await browser?.close();web.httpServer.close();api.close()}
