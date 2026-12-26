@@ -10,7 +10,7 @@ export function whiteboardCatalogProjection(data) {
       cards: b.whiteboard.nodes.length,
       connections: b.whiteboard.edges.length,
       thumbnail: {
-        nodes: shown.nodes.slice(0, 40).map(({ id, type, x, y, width, height, color, title }) => ({
+        nodes: shown.nodes.slice(0, 40).map(({ id, type, x, y, width, height, color, title, shape }) => ({
           id,
           type,
           x,
@@ -18,9 +18,12 @@ export function whiteboardCatalogProjection(data) {
           width,
           height,
           color,
+          ...(type === 'shape' ? { shape } : {}),
           ...(type !== 'material' && title ? { title: String(title).slice(0, 64) } : {}),
         })),
-        edges: shown.edges.slice(0, 60).map(({ from, to }) => ({ from, to })),
+        edges: shown.edges
+          .slice(0, 60)
+          .map(({ from, to, arrow, fromEnd, toEnd, style, color, route, bend }) => ({ from, to, arrow, fromEnd, toEnd, style, color, route, bend })),
       },
     };
   });
