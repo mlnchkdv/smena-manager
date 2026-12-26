@@ -737,3 +737,28 @@
     white-space: nowrap;
   }
 }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .composer .row > .faint {
+    display: none;
+  }
+  .composer .row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .composer .row button {
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+@media (max-width: 900px) and (max-height: 540px) {
+  #app:has(:is(#composer-in, #research-query):focus) :is(.bottomnav, .topbar, .proj-h, .research-catalog-tools > header, .toolbar) {
+    display: none;
+  }
+  .board:has(#composer-in:focus) {
+    scroll-snap-type: none;
+  }
+  .board .bcol:has(#composer-in:focus) .composer {
+    scroll-margin-block: 6px;
+  }
+}
