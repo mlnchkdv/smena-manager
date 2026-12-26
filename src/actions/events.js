@@ -117,6 +117,7 @@ if (globalThis.SmenaSession) {
 let mobileNavigation = innerWidth <= 900;
 let compactControls = innerWidth <= 640;
 let tabletTable = innerWidth > 640 && innerWidth <= 1024;
+let calendarWidth = innerWidth;
 function reconcileViewport() {
   const mobile = innerWidth <= 900;
   if (mobile !== mobileNavigation) {
@@ -130,9 +131,12 @@ function reconcileViewport() {
     if (document.querySelector('.tbl-wrap')) render();
   }
   const compact = innerWidth <= 640;
-  if (compact !== compactControls) {
+  const calendar = S.ui.route === 'calendar' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar');
+  const resizedCalendar = calendar && globalThis.SmenaSession && calendarWidth !== innerWidth;
+  calendarWidth = innerWidth;
+  if (compact !== compactControls || resizedCalendar) {
     compactControls = compact;
-    if (S.ui.route === 'calendar' || S.ui.route === 'tasks' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar')) render();
+    if (calendar || S.ui.route === 'tasks') render();
   }
   if (innerHeight <= 560 && document.activeElement?.id === 'knowledge-body') document.activeElement.scrollIntoView({ block: 'nearest' });
   revealCompactInput();
