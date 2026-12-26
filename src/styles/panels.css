@@ -490,7 +490,7 @@
 }
 @media (max-width: 480px) {
   .home-page .home-task-tabs {
-    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.26fr) minmax(0, 1.12fr);
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.38fr) minmax(0, 1.12fr);
   }
   .home-page .home-task-tabs button {
     padding-inline: 1px;
