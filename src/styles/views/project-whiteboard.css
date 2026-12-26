@@ -844,7 +844,9 @@
     width: 100%;
     max-width: none;
   }
-  .whiteboard-context:has(.whiteboard-context-title:focus-within) .whiteboard-context-actions {
+  /* WebKit blurs the input between pointerdown and click. Keep the submit
+     and cancel targets in place until the draft has been resolved. */
+  .whiteboard-context:has(.whiteboard-context-title:focus-within, .whiteboard-context-title [type='submit']:not([hidden])) .whiteboard-context-actions {
     display: none;
   }
 }
