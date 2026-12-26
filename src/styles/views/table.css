@@ -255,3 +255,33 @@ table.tbl {
     padding: 8px 16px;
   }
 }
+
+@media (max-width: 480px) {
+  .page:has(> .proj-h) .task-controls-toolbar {
+    flex-wrap: wrap;
+  }
+  .page:has(> .proj-h) .task-controls-toolbar > .inwrap {
+    order: -1;
+    flex: 0 0 44px;
+  }
+  .page:has(> .proj-h) .task-controls-toolbar > .inwrap:has(.search-sm:placeholder-shown):not(:focus-within) .search-sm {
+    cursor: pointer;
+    min-height: 44px;
+    padding-inline: 0;
+    color: transparent;
+  }
+  .page:has(> .proj-h) .task-controls-toolbar > .inwrap:not(:focus-within) .search-sm:placeholder-shown::placeholder {
+    color: transparent;
+  }
+  .page:has(> .proj-h) .task-controls-toolbar > .inwrap:is(:focus-within, :has(.search-sm:not(:placeholder-shown))) {
+    flex-basis: 100%;
+  }
+  .page:has(> .proj-h) .task-controls-toolbar .search-sm {
+    min-width: 0;
+    height: 44px;
+  }
+  .page:has(> .proj-h) .task-controls-toolbar .search-clear {
+    width: 44px;
+    height: 44px;
+  }
+}
