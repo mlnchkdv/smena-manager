@@ -179,7 +179,7 @@ async function seed(id) {
 async function scan(p,lang,width,height,route,tag){
  await p.goto(origin+'/e2e-team/'+route,{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>{let c=document.querySelector('#main-content');return c?.innerText.trim().length>1 && !c.querySelector(':scope > [aria-busy=true]')},null,{timeout:20000})
- await p.waitForTimeout(700)
+ await p.waitForTimeout(420)
  const info=await p.evaluate(()=>{
  const c=document.querySelector('#main-content')
  const fmt=el=>(el.getAttribute('aria-label')||el.innerText||el.title||el.placeholder||el.dataset.a||el.className.toString()).trim().slice(0,52)
@@ -203,10 +203,7 @@ const rect=el=>{const b=el.getBoundingClientRect();return [Math.floor(b.x),Math.
 const ctrl=[...surface.querySelectorAll('button,a,summary,input,select,textarea,[role=button]')].filter(visible).map(n=>[fmt(n),n.dataset.a||n.dataset.in||n.tagName,...rect(n),n.disabled||false])
 const nested=[...surface.querySelectorAll('div,article,ul,form,section,details,nav,header,footer,main')].filter(n=>visible(n)&&n.clientWidth>0&&n.scrollWidth>n.clientWidth+4).map(n=>[n.className.toString().slice(0,60),n.clientWidth,n.scrollWidth,getComputedStyle(n).overflowX])
 const textSmall=[...surface.querySelectorAll('p,span,button,a,small,label,h1,h2')].filter(n=>visible(n)&&n.innerText.trim()&&parseFloat(getComputedStyle(n).fontSize)<12).map(n=>[fmt(n),getComputedStyle(n).fontSize]).slice(0,18)
-const nav=document.querySelector('.bottomnav')?.getBoundingClientRect()
-const fields=[...surface.querySelectorAll('input,textarea,select')].filter(visible).map(n=>[n.id,fmt(n),n.getAttribute('aria-label')||n.labels?.[0]?.innerText?.slice(0,40)||n.getAttribute('aria-labelledby'),getComputedStyle(n).fontSize])
-const sticky=[...surface.querySelectorAll('*')].filter(n=>visible(n)&&getComputedStyle(n).position==='sticky').map(n=>[n.className.toString().slice(0,45),...rect(n)])
-return {fields,sticky,nav:nav?.height?nav.top:innerHeight,vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.pathname,lang:document.documentElement.lang,key:c.dataset.keep,overflow:document.documentElement.scrollWidth-innerWidth,err:c.querySelectorAll('.fullstate .err,.fullstate .code').length,tiny,clip,miss,unlabeled,content:c.innerText.slice(0,1100),height:c.clientHeight,scroll:c.scrollHeight}
+return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.pathname,lang:document.documentElement.lang,key:c.dataset.keep,overflow:document.documentElement.scrollWidth-innerWidth,err:c.querySelectorAll('.fullstate .err,.fullstate .code').length,tiny,clip,miss,unlabeled,content:c.innerText.slice(0,1100),height:c.clientHeight,scroll:c.scrollHeight}
  })
  const name='ui-'+lang+'-'+width+'-'+tag;
  await p.screenshot({path:out+name+'.png',timeout:12000})
@@ -223,14 +220,55 @@ await page.goto(origin+'/e2e-team/settings/language')
 await page.locator('select[data-k="lang"]').selectOption(lang==='ru'?'Русский':'English (US)')
 await saved()
 const go=async route=>{await page.goto(origin+'/e2e-team/'+route);await page.locator('#main-content').waitFor();await delay(700)}
-for(const [w,h] of (process.env.QA_GROUP==='phones'?[[320,640],[390,844]]:[[768,1024],[844,390]])){
+for(const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]){
 adb('shell','wm','size',w+'x'+h)
 await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
-for(const r of cases){
-const tag=r.replace('project/'+id+'/','project-').replace(record,'entry').replaceAll('/','-')
-try{await scan(page,lang,w,h,r,tag)}
-catch(e){emit(lang+'-'+w+'-'+tag,'problem',e.message.slice(0,140));if(page.isClosed()){await device.close();await open()}}
+const pfx=lang+'-'+w+'-'
+const shot=async label=>{await delay(450);await page.screenshot({path:out+pfx+label+'.png',timeout:7000})}
+const isKeyboard=()=>/mInputShown=true/.test(adb('shell','dumpsys','input_method'))
+const press=async()=>{adb('shell','input','keyevent','BACK');await delay(900)}
+const by=a=>page.locator('[data-a='+a+']:visible').first()
+
+
+const run=async(r,tag,fn)=>{
+ try{await go('home');await go(r);page.setDefaultTimeout(5800)
+ const snap=async label=>{
+ await delay(500)
+ const d=await page.evaluate(()=>{
+ const e=document.activeElement,b=e.getBoundingClientRect(),m=document.querySelector('[role=dialog],.modal')
+ const q=s=>document.querySelector(s)?.value
+ const rect=s=>{const el=document.querySelector(s); if(!el)return; const v=el.getBoundingClientRect();return [Math.round(v.top),Math.round(v.bottom),Math.round(el.scrollTop)]}
+ return {fields:[...document.querySelectorAll('input,textarea')].filter(k=>k.offsetWidth&&k.value&&k.value!=='on').slice(0,12).map(k=>[k.id,k.value.slice(0,70)]),text:(m||document.querySelector('#main-content'))?.innerText.slice(0,560),url:location.pathname,lang:document.documentElement.lang,w:innerWidth,h:innerHeight,focus:e.id||e.dataset?.a||e.tagName,top:Math.round(b.top),bot:Math.round(b.bottom),modal:m?.innerText.slice(0,55),q:q('#workspace-file-q')||q('#research-query')||q('#settings-find-mobile')||q('#composer-in')||q('#bookmark-url'),main:rect('#main-content'),frame:rect('iframe'),nav:rect('.bottomnav'),card:rect('.whiteboard-card'),tools:rect('.whiteboard-navigation'),has:document.querySelector('.project-whiteboard')?.dataset.hasSelection,action:rect('[data-a=researchSave]'),first:document.querySelector('#main-content')?.innerText.slice(0,90)}
+ })
+ emit(pfx+tag+label,isKeyboard(),d);await shot(tag+label)
+ }
+ await fn(snap)
+ }catch(e){emit(pfx+tag,'problem',e.message.slice(0,120));if(page.isClosed()){await device.close();await open()}}
 }
+const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click();await a.fill(value);await delay(750)}
+const hide=async()=>{if(isKeyboard())await press()}
+
+await run('mytasks','create',async snap=>{await by('newTask').click();await input('.modal input:visible','Meeting 240-'+w);await snap('type');await hide();await snap('hide');await press();await snap('back');if(await by('newTask').count()){await by('newTask').click();await snap('again');await hide()}})
+await run('files','select',async snap=>{await input('#workspace-file-q','3DGS');await hide();await by('startFileSelection').click();await snap('mode');await press();await snap('back');await press();await snap('again')})
+await run('knowledge','folders',async snap=>{const b=page.locator('.knowledge-content .knowledge-mobile-folder-button:visible').first();if(await b.count()){await b.click();await snap('open');await press();await snap('back')}})
+await run('bookmarks','library',async snap=>{await by('viewBookmarkPage').click();await snap('preview');await press();await snap('back')})
+await run('bookmarks','bookmark',async snap=>{
+ await by('newBookmark').click();await input('#bookmark-url','https://example.test/2026/long/sample');await snap('ime');await hide();await snap('filled');await press();await snap('back');if(await by('newBookmark').count()){await by('newBookmark').click();await snap('again')}
+})
+await run('bookmarks','bulk',async snap=>{await by('startBookmarkSelection').click();await by('toggleSelectedBookmark').click();await snap('one');await press();await snap('back')})
+await run('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').click()
+ const field=page.locator('#knowledge-body');await field.click();await page.keyboard.press('End');await page.keyboard.type(' ENTRY240');await delay(1000);await snap('edit');await hide();await snap('hide');await press();await snap('back')
+ await go('note/knowledge1');await snap('loaded');emit(pfx+'saved-note',await page.locator('body').innerText().then(s=>s.includes('ENTRY240')))})
+await run('project/'+id+'/board','board',async snap=>{await by('startComposer').click();await input('#composer-in','draft');await snap('edit');await hide();await press();await snap('back');await by('startComposer').click();await snap('again');await hide()})
+await run('project/'+id+'/research','research',async snap=>{await input('#research-query','3DGS');await page.keyboard.press('Enter');await delay(900);await snap('res');await hide();await by('researchOpen').click();await snap('entry');await press();await snap('back');await by('researchNew').click();await snap('new');await by('researchSave').click();await snap('save')})
+await run('settings/profile','settings',async snap=>{await by('toggleSettingsSearch').click()
+ await input('#settings-find-mobile',lang==='en'?'notif':'уведом');await snap('ime');await by('findSetting').click();await hide();await snap('open');await press();await snap('back')})
+
+await run('files','reader',async snap=>{
+ await input('#workspace-file-q','3DGS');await hide()
+ const file=page.locator('[data-a=previewFile]').filter({hasText:'3DGS'}).first();await file.click()
+ await page.locator('[data-html-preview-frame]').waitFor();await delay(850);await snap('safe')
+ await page.locator('#mt-filePreview').click();await snap('title')
+ await by('toggleHtmlInteraction').click();await snap('confirm');await page.locator('.modal-f .btn-primary:visible').last().click();await delay(750);await snap('switch');await press();await snap('back')})
 }
-emit('errors',errors.slice(-10))
 }finally{await device?.close();web.httpServer.close();api.close()}

@@ -18,9 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         language: [ru, en]
-        group: [phones, wide]
     env:
-      QA_GROUP: ${{ matrix.group }}
       QA_LANG: ${{ matrix.language }}
     steps:
       - uses: actions/checkout@v4
@@ -99,7 +97,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-screens-${{ matrix.language }}-${{ matrix.group }}
+          name: android-screens-${{ matrix.language }}
           path: |
             android/build/*.png
             android/build/*.xml
