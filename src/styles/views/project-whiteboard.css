@@ -528,8 +528,11 @@
     height: calc(44px / var(--whiteboard-zoom, 1));
   }
 }
-.whiteboard-viewport[data-overview='true'] :is(.whiteboard-resize, .whiteboard-connect) {
+.whiteboard-viewport[data-overview='true'] :is(.whiteboard-resize, .whiteboard-connect, .whiteboard-select-box) {
   display: none;
+}
+.whiteboard-viewport[data-overview='true'] .whiteboard-group-move {
+  transform: translate(-50%, -100%);
 }
 [data-a='whiteboardResizeFocus'] {
   display: none;

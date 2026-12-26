@@ -35,9 +35,19 @@ export function groupSelectionToolbar(projectId, board, ids, state, editable) {
   const button = (action, icon, name, extra = '') =>
     `<button type="button" class="ibtn" data-a="${action}" aria-label="${name}" title="${name}" ${extra}>${ic(icon, 16)}</button>`;
   const menuItem = (action, icon, name, extra = '') => `<button type="button" data-a="${action}" ${extra}>${ic(icon, 16)}<span>${name}</span></button>`;
+  const tidy =
+    !state.outline && !units.some(nodes => nodes.some(node => node.type === 'group'))
+      ? [
+          ['grid', 'layout-grid', 'Tidy into a grid', 'Разложить по сетке'],
+          ['row', 'columns-3', 'Arrange in a row', 'В один ряд'],
+          ['column', 'rows-3', 'Arrange in a column', 'В один столбец'],
+        ]
+          .map(([mode, icon, en, ru]) => menuItem('whiteboardArrange', icon, T(en, ru), `data-mode="${mode}"`))
+          .join('')
+      : '';
   const arrange =
     editable && canMove && units.length > 1
-      ? `<details class="ui-menu whiteboard-context-menu whiteboard-arrange" ${disclosureAttributes('whiteboard-arrange:' + projectId)}><summary class="btn btn-secondary btn-sm" aria-label="${T('Arrange cards', 'Выровнять карточки')}">${ic('align-start-vertical', 16)}<span>${T('Align', 'Выровнять')}</span></summary><div>${alignments.map(([mode, icon, en, ru]) => menuItem('whiteboardArrange', icon, T(en, ru), `data-mode="${mode}" ${mode.startsWith('distribute') && units.length < 3 ? 'disabled' : ''}`)).join('')}${units.length === 2 ? `<p class="hint">${T('Select at least three cards or groups for equal spacing.', 'Для равных интервалов выделите хотя бы три карточки или группы.')}</p>` : ''}</div></details>`
+      ? `<details class="ui-menu whiteboard-context-menu whiteboard-arrange" ${disclosureAttributes('whiteboard-arrange:' + projectId)}><summary class="btn btn-secondary btn-sm" aria-label="${T('Arrange cards', 'Выровнять карточки')}">${ic('align-start-vertical', 16)}<span>${T('Align', 'Выровнять')}</span></summary><div>${tidy}${alignments.map(([mode, icon, en, ru]) => menuItem('whiteboardArrange', icon, T(en, ru), `data-mode="${mode}" ${mode.startsWith('distribute') && units.length < 3 ? 'disabled' : ''}`)).join('')}${units.length === 2 ? `<p class="hint">${T('Select at least three cards or groups for equal spacing.', 'Для равных интервалов выделите хотя бы три карточки или группы.')}</p>` : ''}</div></details>`
       : '';
   const group = T('Group cards', 'Сгруппировать'),
     ungroup = T('Ungroup cards', 'Разгруппировать');

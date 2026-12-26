@@ -781,8 +781,20 @@ A.whiteboardUngroupSelection = () => {
   if (command(board => ungroupWhiteboardSelection(board, ids))) document.querySelector('[data-a="whiteboardGroupSelection"]')?.focus({ preventScroll: true });
 };
 A.whiteboardArrange = el => {
-  if (!['left', 'right', 'top', 'bottom', 'center-x', 'center-y', 'distribute-x', 'distribute-y'].includes(el.dataset.mode)) return;
-  if (command(next => Object.assign(next, arrangeWhiteboardSelection(next, selectedIds(), el.dataset.mode)))) render();
+  const mode = el.dataset.mode;
+  const tidy = ['grid', 'row', 'column'].includes(mode);
+  if (!tidy && !['left', 'right', 'top', 'bottom', 'center-x', 'center-y', 'distribute-x', 'distribute-y'].includes(mode)) return;
+  const board = whiteboardOf(current());
+  const arranged = arrangeWhiteboardSelection(board, selectedIds(), mode);
+  if (tidy && arranged === board)
+    return toast(T('Not enough space. Move the selection to an empty area first.', 'Недостаточно места. Сначала перенесите выделение в свободную область.'), {
+      kind: 'info',
+    });
+  if (command(arranged)) {
+    render();
+    if (tidy && !whiteboardState().outline) A.whiteboardFocusSelection();
+    document.querySelector('.whiteboard-viewport')?.focus({ preventScroll: true });
+  }
 };
 A.whiteboardToggleFocus = () => {
   const s = whiteboardState();
@@ -828,8 +840,15 @@ A.whiteboardFocusSelection = () => {
     if (state !== whiteboardState() || ids.length < 2 || state.outline) return;
     const nodes = whiteboardSelectionNodes(visibleBoard(), ids);
     const box = document.querySelector('.whiteboard-viewport')?.getBoundingClientRect();
-    const camera = whiteboardNodeCamera(whiteboardBounds({ nodes }), box);
+    if (!box) return;
+    const bounds = whiteboardBounds({ nodes });
+    let camera = whiteboardNodeCamera(bounds, box);
     if (!camera) return;
+    // At overview zoom the group grip is above the selection, not on its border.
+    if (camera.zoom < 0.65 && box.height > 100 && document.querySelector('.whiteboard-group-move')) {
+      camera = whiteboardNodeCamera(bounds, { width: box.width, height: box.height - 24 });
+      camera.y += 24;
+    }
     Object.assign(state, camera, { fit: false, autoFit: false });
     paintView();
   };
