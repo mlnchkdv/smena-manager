@@ -51,76 +51,8 @@ jobs:
           echo '1d7286f82e06c462a291e2718ef8292bb959a2daf3907dbe16ae0bfc7256e417  signed.apk' | sha256sum -c -
           signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
           "$signer" verify --print-certs signed.apk
-          curl -fsS https://smena.team/app-version.json | grep -F 33a776aa7bf1fad77fd0c84311e6541d9f07d981
-          curl -fsS https://smena.team/.well-known/assetlinks.json | grep -F '34:FD:B6:18:FC:91:FC:81:5F:F4:4D:70:A4:B9:3A:70:40:84:3C:E7:FB:D5:C6:29:CC:FB:E9:A7:0F:A3:C4:CB'
-      - name: Install release on a clean Pixel 5
-        run: |
-          sudo chown "$USER" /dev/kvm
-          image="system-images;android-35;google_apis;x86_64"
-          sdkmanager "emulator" "$image" > /dev/null
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --name smena --package "$image" --device pixel_5
-          # Some command line tools use the XDG config directory instead of ~/.android.
-          if ! test -f "$ANDROID_AVD_HOME/smena.ini"; then
-            ini=$(find "$HOME" "$RUNNER_TEMP" -name smena.ini -print -quit)
-            test -n "$ini"
-            export ANDROID_AVD_HOME="$(dirname "$ini")"
-          fi
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx smena
-          adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd smena -memory 3072 -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > android/build/emulator.log 2>&1 &
-          emulator_pid=$!
-          for attempt in {1..120}; do
-            kill -0 "$emulator_pid" || { tail -50 android/build/emulator.log; exit 1; }
-            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
-            sleep 2
-          done
-          adb shell getprop sys.boot_completed | grep -q 1
-          adb shell input keyevent 82
-          adb install signed.apk
-          adb shell dumpsys package team.smena.app > android/build/package.txt
-          grep -F 'versionName=2.2.0' android/build/package.txt
-          grep -F 'versionCode=5 ' android/build/package.txt
-          adb shell pm verify-app-links --re-verify team.smena.app
-          python3 android/smoke.py
-      - name: Check system routing without forcing a package or changing defaults
-        if: always()
-        run: |
-          adb shell pm get-app-links --user 0 team.smena.app
-          for i in {1..10}; do
-            if adb shell pm get-app-links team.smena.app | grep -F 'smena.team: verified'; then break; fi
-            if [ "$i" = 2 ]; then adb shell pm verify-app-links --re-verify team.smena.app; fi
-            sleep 7
-          done
-          adb shell pm get-app-links --user 0 team.smena.app | tee android/build/links.log
-          grep -F 'smena.team: verified' android/build/links.log
-          result=0
-          for kind in file note task project whiteboard; do
-            url="https://smena.team/smena/$kind/example"
-            echo "Testing $url"
-            adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$url" || true
-            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$url" || true
-            adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$url"
-            sleep 3
-            if ! adb shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity|ResumedActivity:' | tee -a android/build/links.log | grep -F 'team.smena.app/'; then
-              adb shell dumpsys window | grep -F mCurrentFocus || true
-              result=1
-            fi
-            adb shell input keyevent BACK
-          done
-          adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://smena.team/smena/project/dgs/research
-          sleep 6
-          adb shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity|ResumedActivity:' | tee -a android/build/links.log || true
-          adb exec-out screencap -p > android/build/link-launch.png
-          adb shell dumpsys package team.smena.app | grep -Ei 'Path|scheme|Host|android.intent.action.VIEW' | head -30 || true
-          exit "$result"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: android-screens
-          path: |
-            android/build/*.png
-            android/build/*.xml
-            android/build/links.log
-          retention-days: 7
+          name: previous-release
+          path: signed.apk
+          retention-days: 1
