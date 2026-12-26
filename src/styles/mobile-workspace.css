@@ -578,3 +578,36 @@
     display: none;
   }
 }
+
+@media (max-height: 500px) and (max-width: 950px) {
+  .bookmark-library.bookmarks-page,
+  .knowledge-page .knowledge-content {
+    padding-block: 4px;
+    gap: 4px;
+  }
+  .bookmark-library .bookmark-summary,
+  .bookmark-library .bookmarks-head .page-description {
+    display: none;
+  }
+  .bookmark-library :is(.bookmarks-head, .bookmark-search-scope, .bookmark-toolbar, .bookmark-location),
+  .knowledge-content :is(.knowledge-content-head, .knowledge-content-toolbar, .knowledge-bulk) {
+    margin-block: 0;
+    padding-block: 2px;
+  }
+  .bookmark-library:has(.bookmark-bulk) :is(.bookmark-toolbar, .bookmark-search-scope, .bookmarks-head .acts),
+  .knowledge-content:has(.knowledge-bulk) :is(.knowledge-content-toolbar, .knowledge-content-actions) {
+    display: none;
+  }
+  .bookmark-library .bookmark-toolbar {
+    position: static;
+  }
+  .knowledge-content:has(.knowledge-bulk) .knowledge-content-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .knowledge-content:has(.knowledge-bulk) .knowledge-content-head h1 {
+    font-size: 17px;
+  }
+}
