@@ -45,7 +45,7 @@ export function tlControls(key = 'timeline') {
           .map(([k, n]) => `<option value="${k}" ${S.ui.tlGroup === k ? 'selected' : ''}>${n}</option>`)
           .join('')}</select>`
   }`;
-  return `${collectionOptions(options, { key: `timeline:${key}`, label: 'Timeline view', active: !listMode() && S.ui.tlZoom === 'month' })}<label class="tl-date-display"><span aria-hidden="true" translate="no">${esc(fmtDate(S.ui.tlAnchor || iso(TODAY), true))}${ic('calendar',14)}</span><input type="date" class="input tl-date-picker" data-in="tlAnchor" value="${S.ui.tlAnchor || iso(TODAY)}" aria-label="Focus date"></label><button class="btn btn-ghost" data-a="tlToday" aria-label="Today" title="Today">${ic('crosshair', 14)}<span class="hide-m">Today</span></button>`;
+  return `${collectionOptions(options, { key: `timeline:${key}`, label: 'Timeline view', active: !listMode() && S.ui.tlZoom === 'month' })}<label class="tl-date-display"><span aria-hidden="true" translate="no">${esc(fmtDate(S.ui.tlAnchor || iso(TODAY), true))}${ic('calendar', 14)}</span><input type="date" class="input tl-date-picker" data-in="tlAnchor" value="${S.ui.tlAnchor || iso(TODAY)}" aria-label="Focus date"></label><button class="btn btn-ghost" data-a="tlToday" aria-label="Today" title="Today">${ic('crosshair', 14)}<span class="hide-m">Today</span></button>`;
 }
 const missingDates = () =>
   isRussian() ? 'Укажите срок задачи или дату этапа. Дата начала необязательна.' : 'Add a task due date or a milestone date. A start date is optional.';

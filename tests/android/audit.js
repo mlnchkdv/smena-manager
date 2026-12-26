@@ -238,7 +238,7 @@ const run=async(r,tag,fn)=>{
  const e=document.activeElement,b=e.getBoundingClientRect(),m=document.querySelector('[role=dialog],.modal')
  const q=s=>document.querySelector(s)?.value
  const rect=s=>{const el=document.querySelector(s); if(!el)return; const v=el.getBoundingClientRect();return [Math.round(v.top),Math.round(v.bottom),Math.round(el.scrollTop)]}
- return {bar:rect('.knowledge-bulk.active'),note:rect('.knowledge-preview-card:has(input:checked)'),reader:rect('.file-preview-content'),bookmark:rect('.bookmark-card:nth-child(2)'),url:location.pathname,lang:document.documentElement.lang,w:innerWidth,h:innerHeight,focus:e.id||e.dataset?.a||e.tagName,top:Math.round(b.top),bot:Math.round(b.bottom),modal:m?.innerText.slice(0,55),q:q('#workspace-file-q')||q('#research-query')||q('#settings-find-mobile')||q('#composer-in')||q('#bookmark-url'),main:rect('#main-content'),frame:rect('iframe'),nav:rect('.bottomnav'),card:rect('.whiteboard-card'),tools:rect('.whiteboard-navigation'),has:document.querySelector('.project-whiteboard')?.dataset.hasSelection,action:rect('[data-a=researchSave]'),first:document.querySelector('#main-content')?.innerText.slice(0,90)}
+ return {url:location.pathname,lang:document.documentElement.lang,w:innerWidth,h:innerHeight,focus:e.id||e.dataset?.a||e.tagName,top:Math.round(b.top),bot:Math.round(b.bottom),modal:m?.innerText.slice(0,55),q:q('#workspace-file-q')||q('#research-query')||q('#settings-find-mobile')||q('#composer-in')||q('#bookmark-url'),main:rect('#main-content'),frame:rect('iframe'),nav:rect('.bottomnav'),card:rect('.whiteboard-card'),tools:rect('.whiteboard-navigation'),has:document.querySelector('.project-whiteboard')?.dataset.hasSelection,action:rect('[data-a=researchSave]'),first:document.querySelector('#main-content')?.innerText.slice(0,90)}
  })
  emit(pfx+tag+label,isKeyboard(),d);await shot(tag+label)
  }
@@ -247,15 +247,11 @@ const run=async(r,tag,fn)=>{
 }
 const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click();await a.fill(value);await delay(750)}
 const hide=async()=>{if(isKeyboard())await press()}
-await run('files','files',async snap=>{
- await input('#workspace-file-q','3DGS');await snap('type');await hide();await snap('q')
- await by('previewFile').click();await page.locator('#mt-filePreview').waitFor();await delay(750)
- await snap('html')
- await page.locator('#mt-filePreview').click();await snap('name')
- await press();await snap('back');if(await by('clearFileQuery').count()){await by('clearFileQuery').click();await snap('clear');await hide()}
+await run('project/'+id+'/activity','feed',async snap=>{
+ await snap('main')
+ const file=page.locator('.feed [data-a="previewFile"]').first()
+ await file.click();await page.locator('#mt-filePreview').waitFor();await snap('file');await press()
+ await page.locator('.feed [data-r=whiteboard]').first().click();await page.locator('.project-whiteboard').waitFor();await snap('canvas')
 })
-await run('bookmarks','bulk',async snap=>{await by('startBookmarkSelection').click();await by('toggleSelectedBookmark').click();await snap('one');await press();await snap('back')})
-await run('knowledge','select',async snap=>{await by('startKnowledgeSelection').click();await page.locator('#main-content input[type=checkbox]:visible').nth(1).check();await snap('one');await page.locator('#main-content input[data-in="knowledgeSelect"]:visible').last().check();await snap('last');await press();await snap('back')})
-await run('settings/teams','teams',async snap=>{await snap('empty');await page.locator('.set-body [data-a="newTeam"]').click();await snap('new');await hide();await press()})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}

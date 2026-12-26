@@ -1,6 +1,6 @@
 import { knowledgeHub } from '../ui/knowledge-hub.js';
 /* ---------- OVERVIEW ---------- */
-import { TODAY, dayBucket, diffD, esc, fmtDate, parse } from '../core/utils.js';
+import { ago, fmtTimestamp, TODAY, dayBucket, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { STATUSES } from '../core/constants.js';
 import { D, S, TM, isOver, mem, progressOf, task, tasksOf } from '../core/store.js';
@@ -8,7 +8,38 @@ import { av, avStack, empty, pStatus, projectDueHtml, stIcon } from '../ui/helpe
 import { sortTasks } from '../shell/view-engine.js';
 import { actHtml, miniRow } from '../components/task-list.js';
 import { projectCycleSummary } from '../ui/project-cycle-summary.js';
-import { isRussian } from '../core/i18n.js';
+import { isRussian, t as tr } from '../core/i18n.js';
+import { projectMaterialActivity } from '../shared/project-material-activity.js';
+
+const materialKey = Symbol('project material');
+
+function projectEvents(p) {
+  const events = D().activity.filter(a => a.project === p.id);
+  for (const material of projectMaterialActivity(D(), p, S.ui.currentUser?.role)) {
+    events.push({ at: material.at, [materialKey]: material });
+  }
+  return events;
+}
+
+function projectEventHtml(entry) {
+  if (!entry[materialKey]) return actHtml(entry);
+  const { kind, id, name, by, at } = entry[materialKey];
+  const file = kind === 'file';
+  const self = by === D().me;
+  const who = self ? tr('You') : mem(by)?.name || tr('Someone');
+  const label = isRussian()
+    ? file
+      ? self
+        ? 'загрузили файл'
+        : 'загрузил(а) файл'
+      : self
+        ? 'создали холст'
+        : 'создал(а) холст'
+    : file
+      ? 'uploaded a file'
+      : 'created a whiteboard';
+  return `<div class="fitem">${av(by, 'sm')}<div class="grow min0" translate="no"><b>${esc(who)}</b> <span class="muted">${label}</span> <button type="button" class="obj" data-a="${file ? 'previewFile' : 'go'}" ${file ? '' : 'data-r="whiteboard"'} data-id="${esc(id)}">${esc(name)}</button></div><time title="${esc(fmtTimestamp(at))}">${ago(at)}</time></div>`;
+}
 
 export function projOverview(p) {
   const ts = tasksOf(p.id);
@@ -21,8 +52,8 @@ export function projOverview(p) {
     ts.filter(t => t.status !== 'done' && t.due),
     { f: 'due', dir: 1 },
   ).slice(0, 6);
-  const acts = D()
-    .activity.filter(a => a.project === p.id)
+  const acts = projectEvents(p)
+    .sort((a, b) => b.at - a.at)
     .slice(0, 3);
   const milestones = p.milestones || [];
   const canManageMilestones = S.ui.currentUser?.role !== 'viewer';
@@ -57,7 +88,12 @@ export function projOverview(p) {
             }</div>
           </div></section>
         ${p.desc?.trim() ? `<section class="panel"><div class="panel-h"><h2 translate="no">${isRussian() ? 'О проекте' : 'About the project'}</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="editProject" data-id="${p.id}">${ic('pencil', 13)}Edit</button></div></div><div class="panel-b" style="font-size:14px;line-height:1.6;color:var(--text)">${esc(p.desc)}</div></section>` : canManageMilestones ? `<button class="btn btn-ghost btn-sm" data-a="editProject" data-id="${p.id}" translate="no">${ic('pencil', 14)}${isRussian() ? 'Добавить описание' : 'Add description'}</button>` : ''}
-        ${projectCycleSummary(p, ts)}${knowledgeHub('project', p.id)}<section class="panel"><div class="panel-h"><h2>Coming up</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="list">View list</button></div></div>${soon.slice(!nearest && soon.length > 1 ? 1 : 0, 4).map(t => miniRow(t, { noProj: true })).join('') || empty('circle-check', 'Nothing scheduled', 'Tasks with due dates will show up here.', '', 'sm')}</section>
+        ${projectCycleSummary(p, ts)}${knowledgeHub('project', p.id)}<section class="panel"><div class="panel-h"><h2>Coming up</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="list">View list</button></div></div>${
+          soon
+            .slice(!nearest && soon.length > 1 ? 1 : 0, 4)
+            .map(t => miniRow(t, { noProj: true }))
+            .join('') || empty('circle-check', 'Nothing scheduled', 'Tasks with due dates will show up here.', '', 'sm')
+        }</section>
       </div>
       <div class="stack">
         <section class="panel"><div class="panel-h"><h2>Details</h2></div><div class="panel-b"><dl class="kv">
@@ -82,13 +118,13 @@ export function projOverview(p) {
                 .join('')
             : `<div class="milestone-manager-empty" style="padding:22px 12px">${ic('diamond', 19)}<b>No milestones yet</b><span>Plan the first key date for this project.</span>${canManageMilestones ? `<button class="btn btn-sm btn-secondary" data-a="newMilestone" data-project="${p.id}">${ic('plus', 13)}Add milestone</button>` : ''}</div>`
         }</div></section>
-        <section class="panel"><div class="panel-h"><h2>Recent activity</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="activity">View all</button></div></div><div class="panel-b feed">${acts.map(a => actHtml(a)).join('') || '<span class="faint">No activity yet</span>'}</div></section>
+        <section class="panel"><div class="panel-h"><h2>Recent activity</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="activity">View all</button></div></div><div class="panel-b feed">${acts.map(projectEventHtml).join('') || '<span class="faint">No activity yet</span>'}</div></section>
       </div>
     </div>
   </div>`;
 }
 export function projActivity(p) {
-  const as = D().activity.filter(a => a.project === p.id);
+  const as = projectEvents(p);
   const cs = D()
     .comments.filter(c => task(c.task)?.project === p.id)
     .map(c => ({ id: c.id, by: c.by, verb: 'commented on', task: c.task, project: p.id, at: c.at, extra: '' }));
@@ -98,7 +134,7 @@ export function projActivity(p) {
   return `<div class="page" style="max-width:780px;padding-top:18px">${
     all.length
       ? Object.entries(b)
-          .map(([k, list]) => `<div class="day-h">${k}</div><div class="feed lined">${list.map(a => actHtml(a)).join('')}</div>`)
+          .map(([k, list]) => `<div class="day-h">${k}</div><div class="feed lined">${list.map(projectEventHtml).join('')}</div>`)
           .join('')
       : empty('activity', 'No activity yet', 'Changes to this project will appear here.')
   }</div>`;

@@ -163,8 +163,8 @@ export function actHtml(a, opt = {}) {
     : a.task
       ? `<span class="muted" translate="no">${isRussian() ? 'задачу (недоступна)' : 'a task (unavailable)'}</span>`
       : p
-      ? `<button type="button" class="obj" data-a="go" data-r="project" data-id="${p.id}" translate="no">${esc(p.name)}</button>`
-      : '';
+        ? `<button type="button" class="obj" data-a="go" data-r="project" data-id="${p.id}" translate="no">${esc(p.name)}</button>`
+        : '';
   const self = a.by === D().me;
   const locale = isRussian() ? 'ru-RU' : 'en-US';
   const extra = activityDateExtra(a, locale, value => fmtDate(value, true)) ?? activityExtra(a.extra, a.verb, a.change);

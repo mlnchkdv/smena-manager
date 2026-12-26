@@ -95,7 +95,7 @@ export function tableHtml(ts, key, p) {
   const widths = { title: 240, due: 113, status: 135, assignee: 132 };
   const canExpand = tablet && cols.some(([field]) => !Object.hasOwn(widths, field));
   if (compact) cols = cols.filter(([field]) => Object.hasOwn(widths, field));
-  const w = c => compact ? widths[c[0]] : v.colW[c[0]] || (tablet && c[0] === 'title' ? 270 : c[2]);
+  const w = c => (compact ? widths[c[0]] : v.colW[c[0]] || (tablet && c[0] === 'title' ? 270 : c[2]));
   const groups = groupTasks(ts, v.group);
   const totalW = cols.reduce((a, c) => a + w(c), 0);
   if (!ts.length)
@@ -105,7 +105,7 @@ export function tableHtml(ts, key, p) {
       'No tasks match these filters.',
       `<button class="btn btn-secondary btn-sm" data-a="clearFilters" data-key="${key}">Clear filters</button>`,
     );
-  const mode = expanded ? (isRussian() ? 'Основные столбцы' : 'Key columns') : (isRussian() ? 'Все столбцы' : 'All columns');
+  const mode = expanded ? (isRussian() ? 'Основные столбцы' : 'Key columns') : isRussian() ? 'Все столбцы' : 'All columns';
   return `${canExpand ? `<button class="btn btn-ghost btn-sm hide-m" style="align-self:flex-end" data-a="toggleTaskColumns" data-key="${esc(key)}" aria-expanded="${expanded}" translate="no">${mode}</button>` : ''}<div class="tbl-wrap hide-m" data-keep="tbl:${key}"><table class="tbl" style="width:${totalW}px" aria-label="Tasks table">
     <colgroup>${cols.map(c => `<col data-col="${c[0]}" style="width:${w(c)}px">`).join('')}</colgroup>
     <thead><tr>${cols.map(c => `<th class="${c[0] === 'title' ? 'sticky' : ''}" style="position:sticky" scope="col"><div class="thi" data-a="sortBy" data-key="${key}" data-f="${['labels', 'deps'].includes(c[0]) ? 'manual' : c[0]}">${c[1]}${v.sort.f === c[0] ? ic(v.sort.dir > 0 ? 'arrow-up' : 'arrow-down', 11) : ''}</div><span class="rsz" data-rsz="${c[0]}" data-key="${key}" aria-hidden="true"></span></th>`).join('')}</tr></thead>

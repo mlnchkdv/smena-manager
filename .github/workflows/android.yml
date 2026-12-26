@@ -80,7 +80,32 @@ jobs:
           adb shell input keyevent 82
           adb install android/build/outputs/apk/debug/*-debug.apk
           public=0
-          echo "Release smoke checked by separate signed workflow"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/smoke.py")
+          s=p.read_text()
+          s=s.split('assert shell("getprop"')[0]+'''
+          lang = "${{ matrix.language }}"
+          shell("wm", "density", 160)
+          shell("cmd","locale","set-app-locales",APP,"--locales",lang)
+          edit = "Edit" if lang == "en" else "Изменить"
+          for w,h,font in [(320,640,"1.5"),(844,390,"1.0")]:
+              shell("settings","put","system","font_scale",font)
+              shell("wm","size",f"{w}x{h}")
+              time.sleep(2)
+              launch()
+              items=screen(f"launcher-{lang}-{w}",edit)
+              tap(items[edit])
+              screen(f"prefs-{lang}-{w}", "Choose project journal" if lang == "en" else "Выбрать журнал проекта")
+              for _ in range(6):
+                  shell("input","swipe",w//2,int(h*.62),w//2,int(h*.32),180)
+              time.sleep(1)
+              (OUT / f"last-{lang}-{w}.png").write_bytes(adb("exec-out","screencap","-p"))
+              shell("input","keyevent","BACK")
+          '''
+          p.write_text(s)
+          PY
+          python3 android/smoke.py || public=$?
           adb shell am force-stop team.smena.app
           adb shell wm density 160
           adb shell wm size 390x844

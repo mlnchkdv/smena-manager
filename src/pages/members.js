@@ -120,7 +120,8 @@ export function permsTable() {
 }
 export function teamsGrid() {
   const canManage = canManageTeams(S.ui.currentUser?.role);
-  if (!teamsList().length) return `<div class="panel">${empty('users', 'No teams yet', 'An administrator can create a team to group people and projects.', canManage ? `<button class="btn btn-primary btn-sm" data-a="newTeam">${ic('plus', 14)}New team</button>` : '')}</div>`;
+  if (!teamsList().length)
+    return `<div class="panel">${empty('users', 'No teams yet', 'An administrator can create a team to group people and projects.', canManage ? `<button class="btn btn-primary btn-sm" data-a="newTeam">${ic('plus', 14)}New team</button>` : '')}</div>`;
   return `<div class="pgrid">${teamsList()
     .map(t => {
       const ms = D().members.filter(m => m.team === t.id);
