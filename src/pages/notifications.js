@@ -59,7 +59,7 @@ export function pageNotifications() {
                   .join('')}</div>`,
             )
             .join('')
-        : `<div class="panel">${empty('bell-off', "You're all caught up.", "No unread notifications. We'll let you know when something needs you.", f === 'unread' && read ? `<button class="btn btn-secondary btn-sm" data-a="set" data-k="notifFilter" data-v="all">Show all</button>` : `<button class="btn btn-secondary btn-sm" data-a="go" data-r="settings" data-sec="notif-mentions">Notification preferences</button>`)}</div>`
+        : `<div class="panel">${empty('bell-off', read ? "You're all caught up." : isRussian() ? 'История пока пуста' : 'No notifications yet', read ? "No unread notifications. We'll let you know when something needs you." : isRussian() ? 'Здесь появятся новые и прочитанные уведомления.' : 'New and read notifications will appear here.', f === 'unread' && read ? `<button class="btn btn-secondary btn-sm" data-a="set" data-k="notifFilter" data-v="all">Show all</button>` : `<button class="btn btn-secondary btn-sm" data-a="go" data-r="settings" data-sec="notif-mentions">Notification preferences</button>`)}</div>`
     }
   </div>`;
 }
