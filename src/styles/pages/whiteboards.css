@@ -803,3 +803,23 @@
     min-width: 0;
   }
 }
+@media (max-width: 640px), (max-height: 500px) and (max-width: 900px) {
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-stage > .whiteboard-navigation {
+    position: static;
+    order: 2;
+    transform: none;
+    align-self: center;
+    flex: none;
+    box-shadow: none;
+    margin-block: 2px;
+    max-width: 100%;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-stage > .whiteboard-viewport {
+    min-height: 0;
+    flex: 1 1 0;
+  }
+}
