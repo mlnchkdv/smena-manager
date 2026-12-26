@@ -536,3 +536,78 @@
 [data-inbox-state] ~ [data-a='connectPush'][hidden] {
   display: none;
 }
+
+.research-toolbar > .research-section {
+  display: none;
+}
+@media (max-width: 640px) {
+  .research-page .research-catalog-tools .research-toolbar > .seg {
+    display: none;
+  }
+  .research-page .research-catalog-tools > .research-toolbar {
+    display: flex;
+    grid-column: 1/-1;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .research-page .research-catalog-tools .research-toolbar > .research-section {
+    display: block;
+    min-width: 0;
+    flex: 1;
+    height: 44px;
+  }
+  .research-page .research-catalog-tools:has(.research-add) .research-toolbar > .research-add,
+  .research-page .research-toolbar > .ui-menu summary {
+    font-size: 12px;
+    inline-size: auto;
+    max-width: 45vw;
+    white-space: normal;
+    gap: 3px;
+    padding: 4px 7px;
+    line-height: 1.2;
+  }
+  .research-page .research-catalog-tools:has(.research-add) .research-search {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  .research-page .research-search .ibtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .research-page .research-scope:empty {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 950px) {
+  .bookmark-library.bookmarks-page,
+  .knowledge-page .knowledge-content {
+    padding-block: 4px;
+    gap: 4px;
+  }
+  .bookmark-library .bookmark-summary,
+  .bookmark-library .bookmarks-head .page-description {
+    display: none;
+  }
+  .bookmark-library :is(.bookmarks-head, .bookmark-search-scope, .bookmark-toolbar, .bookmark-location),
+  .knowledge-content :is(.knowledge-content-head, .knowledge-content-toolbar, .knowledge-bulk) {
+    margin-block: 0;
+    padding-block: 2px;
+  }
+  .bookmark-library:has(.bookmark-bulk) :is(.bookmark-toolbar, .bookmark-search-scope, .bookmarks-head .acts),
+  .knowledge-content:has(.knowledge-bulk) :is(.knowledge-content-toolbar, .knowledge-content-actions) {
+    display: none;
+  }
+  .bookmark-library .bookmark-toolbar {
+    position: static;
+  }
+  .knowledge-content:has(.knowledge-bulk) .knowledge-content-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .knowledge-content:has(.knowledge-bulk) .knowledge-content-head h1 {
+    font-size: 17px;
+  }
+}

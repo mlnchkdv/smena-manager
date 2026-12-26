@@ -110,6 +110,7 @@ function reconcileViewport() {
     compactControls = compact;
     if (S.ui.route === 'calendar' || S.ui.route === 'tasks' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar')) render();
   }
+  if (innerHeight <= 560 && document.activeElement?.id === 'knowledge-body') document.activeElement.scrollIntoView({ block: 'nearest' });
   revealCompactInput();
   repositionPop();
   revealActiveSetting();

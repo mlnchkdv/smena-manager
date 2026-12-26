@@ -161,6 +161,28 @@ document.addEventListener('keydown', e => {
       render();
       return;
     }
+    if (!S.ui.modals.length && !S.ui.drawer && !S.ui.mnav && !document.querySelector('.ui-menu[open]')) {
+      const calendar = document.querySelector('.cal-settings-toggle[aria-expanded=true]');
+      if (calendar?.getClientRects().length) {
+        e.preventDefault();
+        A.toggleCalendarControls();
+        document.querySelector('.cal-settings-toggle')?.focus({ preventScroll: true });
+        return;
+      }
+      if (document.querySelector('.whiteboard-outline')) {
+        e.preventDefault();
+        const canvas = document.querySelector('.whiteboard-mobile-view [data-view=canvas]');
+        A.whiteboardToggleOutline(canvas?.getClientRects().length ? canvas : undefined);
+        return;
+      }
+      if (t.id === 'research-query' || document.querySelector('.research-search[data-search-active]')) {
+        e.preventDefault();
+        t.blur();
+        document.querySelector('.research-search')?.removeAttribute('data-search-active');
+        document.getElementById('research-results')?.focus({ preventScroll: true });
+        return;
+      }
+    }
     if (S.ui.composer && !S.ui.modals.length) {
       e.preventDefault();
       A.cancelComposer();

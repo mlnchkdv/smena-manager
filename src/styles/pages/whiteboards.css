@@ -613,3 +613,23 @@
     max-width: 45%;
   }
 }
+
+@media (max-height: 500px) and (max-width: 900px) {
+  .whiteboard-page:not(.show-toolbox)
+    .project-whiteboard:not(.is-focused)[data-has-selection='true']:has(> .whiteboard-context):not([data-connecting='true'])
+    > .whiteboard-toolbar {
+    display: none;
+  }
+  .whiteboard-page .project-whiteboard:not(.is-focused)[data-has-selection='true'],
+  .whiteboard-page .project-whiteboard:not(.is-focused)[data-has-selection='true'] :is(.whiteboard-board-area, .whiteboard-stage, .whiteboard-viewport) {
+    min-height: 0;
+    flex: 1 1 0;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] > .whiteboard-help:not([open]) {
+    display: none;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-navigation {
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+  }
+}

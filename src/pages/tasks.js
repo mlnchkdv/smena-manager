@@ -11,6 +11,7 @@ export function pageTasks() {
   const v = viewOf(key);
   v.mode = v.mode || 'list';
   const ts = applyView(allTasks(), v);
+  const overdue = v.filters.some(f => f.f === 'due' && f.op === 'is' && f.v.includes('overdue'));
   const right = `<div class="seg" role="group" aria-label="Task view">${[
     ['list', 'List', 'list'],
     ['board', 'Board', 'square-kanban'],
@@ -24,10 +25,15 @@ export function pageTasks() {
   let body;
   if (v.mode === 'board') body = boardHtml(ts, key, {});
   else if (v.mode === 'table') body = tableHtml(ts, key);
-  else body = `<div class="list-wrap">${listHtml(groupTasks(ts, v.group), key, { cols: ['status', 'assignee', 'priority', 'due', 'project'] })}</div>`;
+  else
+    body = `<div class="list-wrap">${listHtml(
+      groupTasks(ts, v.group).filter(g => !overdue || g.tasks.length),
+      key,
+      { cols: ['status', 'assignee', 'priority', 'due', 'project'] },
+    )}</div>`;
   return `<div class="page flush tasks-page">
     <div class="ph compact-page-head"><div><h1>Tasks</h1><p>Every task across ${visibleProjects().filter(canSee).length} projects.</p></div><div class="acts"><button class="btn btn-primary" data-a="newTask" aria-label="New task">${ic('plus', 14)}<span class="hide-m">New task</span></button><div class="task-mobile-view">${right}</div></div></div>
-    ${viewToolbar(key, { compact: true, right: `<div class="task-wide-view">${right}</div>`, cols: v.mode === 'table', moreOptions: v.mode === 'board' ? boardEmptyOption(key) : '', group: v.mode !== 'board' })}
+    ${viewToolbar(key, { compact: true, overdueCount: overdue ? ts.length : null, right: `<div class="task-wide-view">${right}</div>`, cols: v.mode === 'table', moreOptions: v.mode === 'board' ? boardEmptyOption(key) : '', group: v.mode !== 'board' })}
     ${body}
   </div>`;
 }

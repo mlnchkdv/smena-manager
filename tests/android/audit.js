@@ -224,7 +224,7 @@ for(const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]){
 adb('shell','wm','size',w+'x'+h)
 await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
 const pfx=lang+'-'+w+'-'
-if (w===844) continue
+
 const shot=async label=>{await delay(450);await page.screenshot({path:out+pfx+label+'.png',timeout:7000})}
 const isKeyboard=()=>/mInputShown=true/.test(adb('shell','dumpsys','input_method'))
 const press=async()=>{adb('shell','input','keyevent','BACK');await delay(900)}
@@ -242,18 +242,28 @@ const actions=async(r,tag,run)=>{try{
  emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
  await run(collect)
  }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
-await actions('project/'+id+'/board','draft',async snap=>{
- await by('startComposer').click();await page.locator('#composer-in').fill('Review new task');await snap('edit')
- if(isKeyboard())await press()
- await press();await snap('left')
- await go('project/'+id+'/board');if(!(await page.locator('#composer-in').count()))await by('startComposer').click()
- await snap('retry');if(isKeyboard())await press()
-})
-await actions('project/'+id+'/research','research',async snap=>{await page.locator('#research-query').click();await page.fill('#research-query','3DGS');await snap('active');if(isKeyboard())await press()})
-await actions('files','help',async snap=>{await page.locator('.files-search-help summary').click();await snap('open')})
-await actions('files','input',async snap=>{
- await page.locator('#workspace-file-q').click();await page.fill('#workspace-file-q','notes');await snap('first')
- await press();await snap('1')
-})
+if(w===844){
+ await go('bookmarks');await shot('bookmarks')
+ await go('knowledge');await by('startKnowledgeSelection').click();await page.locator('#main-content input[type=checkbox]:visible').nth(1).check();await shot('selected')
+ await go('whiteboard/board1');await by('whiteboardSelect').click();await shot('canvas')
+ continue
 }
+await actions('project/'+id+'/calendar','calendar',async snap=>{
+ const b=by('toggleCalendarControls')
+ if(await b.count()){await b.click();await snap('open');await press();await snap('back');await b.click()}
+ await page.locator('[data-a=calNav][data-d="1"]:visible').first().click();await snap('next')
+ await page.locator('#project-view-select').selectOption('timeline');await snap('timeline');emit(pfx+'date',await page.locator('[data-in=tlAnchor]').inputValue())
+})
+await actions('project/'+id+'/research','research',async snap=>{await snap('open');await page.locator('#research-query').click();await page.fill('#research-query','3DGS');await snap('active');await page.keyboard.press('Enter');await delay(850);if(isKeyboard())await press();await snap('results');await press();await snap('back')})
+await actions('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').click()
+ await page.locator('textarea:visible,[contenteditable=true]:visible').last().click();await snap('edit');if(isKeyboard())await press()})
+await actions('whiteboard/board1','list',async snap=>{
+ await page.locator('[data-a=whiteboardToggleOutline][data-view=list]:visible,.whiteboard-view-toggle:visible').first().click()
+ await snap('open');await press();await snap('back')
+})
+await actions('home','late',async snap=>{await by('goTasks').click();await snap('tasks')})
+await actions('project/'+id+'/list','query',async snap=>{await snap('before');await page.locator('[data-in=viewQ]:visible').first().click();await snap('active');if(isKeyboard())await press()})
+await actions('graph','graph',async snap=>{await delay(1800);await by('toggleGraphFocus').click();await page.fill('#graph-search','Spatial');await delay(800);if(isKeyboard())await press();await delay(1400)
+ writeFileSync(out+pfx+'graph.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))
+})}
 }finally{await device?.close();web.httpServer.close();api.close()}

@@ -20,7 +20,9 @@ export const timelineListMode = () =>
 const listMode = timelineListMode;
 
 A.tlLocate = el => focusTimelineDate(el.dataset.date);
+import { enterSchedule, rememberScheduleDate } from '../core/schedule-date.js';
 export function tlControls(key = 'timeline') {
+  enterSchedule();
   const options = `<div class="seg" role="group" aria-label="Timeline presentation"><button class="${listMode() ? 'on' : ''}" aria-pressed="${listMode()}" data-a="set" data-k="tlPresentation" data-v="list">List</button><button class="${!listMode() ? 'on' : ''}" aria-pressed="${!listMode()}" data-a="set" data-k="tlPresentation" data-v="chart">Timeline</button></div>${
     listMode()
       ? ''
@@ -266,6 +268,10 @@ export function tlAfter() {
   r.onscroll = () => {
     if (!r.isConnected) return;
     updateNearest();
+    // Keep the day under the timeline anchor when switching back to the calendar.
+    const delta = Math.round((r.scrollLeft + 160 - Number(r.closest('.tl').dataset.tlAnchor)) / (S.ui.tlZoom === 'week' ? 32 : 11));
+    S.ui.calDate = iso(addD(parse(S.ui.tlAnchor || iso(TODAY)), delta));
+    S.ui.calAgendaAnchor = null;
     l.scrollTop = r.scrollTop;
     rememberTimelinePosition(r);
   };
@@ -289,9 +295,8 @@ export function pageWsTimeline() {
 
 export function focusTimelineDate(value = '') {
   if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(parse(value).getTime()))) return;
-  S.ui.tlAnchor = value || iso(TODAY);
-  S.ui.tlAnchorKey = null;
-  S.ui.tlResetPosition = true;
+  S.ui.calAgendaAnchor = null;
+  rememberScheduleDate(value || iso(TODAY));
   render();
   requestAnimationFrame(() => {
     const anchor = document.querySelector('[data-tl-focus]');
