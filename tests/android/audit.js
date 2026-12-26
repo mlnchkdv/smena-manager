@@ -211,6 +211,21 @@ return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.path
 }
 
 try{
+for (const mode of ['yes','no']){
+ adb('shell','cmd','uimode','night',mode);await delay(1700)
+ const pkg='team.smena.app'
+ adb('shell','cmd','locale','set-app-locales',pkg,'--locales',process.env.QA_LANG)
+ for (const [w,h] of [[320,640],[390,844],[768,1024]]){
+ adb('shell','wm','size',w+'x'+h)
+ adb('shell','am','force-stop',pkg)
+ adb('shell','am','start','-W','-n',pkg+'/.MainActivity')
+ for(const tick of [0,800,1500]){if(tick) await delay(tick)
+ writeFileSync(out+process.env.QA_LANG+'-'+w+'-cold'+mode+tick+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))}
+ }
+ adb('shell','am','force-stop',pkg)
+}
+adb('shell','wm','size','390x844')
+
  await open();const id=await login(); await saved();const record=await seed(id)
  const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
 writeFileSync(out+'back.log','')
@@ -242,33 +257,57 @@ const actions=async(r,tag,run)=>{try{
  emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
  await run(collect)
  }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
-if(w===844)continue
-await actions('project/'+id+'/research','research',async snap=>{
- await page.locator('#research-query').fill('3DGS');await page.keyboard.press('Enter');await delay(900)
- if(isKeyboard())await press()
- for(const view of ['experiments','runs','journal','materials']){
- if(view!=='experiments'){
- const sel=page.locator('.research-section:visible')
- if(await sel.count())await sel.selectOption(view)
- else await page.locator('[data-a=researchView][data-view='+view+']:visible').first().click()
- await delay(800)
+if(w===844) continue
+await actions('home','pin',async snap=>{
+ await saved()
+ await device.close()
+ adb('shell','am','force-stop',pkg)
+ adb('shell','am','start','-W','-n',pkg+'/team.smena.app.MainActivity')
+ async function tap(re,label){
+ let b
+ for(let i=0;i<3&&!b;i++){
+ await delay(700)
+ const path='/sdcard/quick-'+i+'.xml'
+ if(!adb('shell','uiautomator','dump',path).includes('dumped'))continue
+ const xml=adb('exec-out','cat',path)
+ const node=(xml.match(/<node\b[^>]*>/g)||[]).find(n=>re.test(n))
+ if(!node)continue
+ b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
  }
- await snap(view)
- const box=await page.locator('.research-toolbar .research-add:visible,.research-toolbar details>summary:visible').evaluateAll(nodes=>nodes.map(el=>[el.innerText,getComputedStyle(el).fontSize,el.scrollWidth,el.clientWidth,Math.round(el.getBoundingClientRect().right)]))
- emit(pfx+'action'+view,box)
+ writeFileSync(out+pfx+label+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))
+ if(!b)throw Error('Missing '+label)
+ const [,x,y,r,d]=b.map(Number)
+ adb('shell','input','tap',String((x+r)>>1),String((y+d)>>1))
  }
+ try{
+ await tap(/text="(?:Изменить|Edit)"/i,'editAccess')
+ await tap(/text="(?:Журнал|Journal)"/i,'chooseJournal')
+ ;[device]=await _android.devices()
+ const view=await device.webView({pkg},{timeout:20000})
+ page=await view.page()
+ await page.waitForURL(origin+'/**',{timeout:20000})
+ await delay(2400)
+ await snap('select')
+ const goJournal=page.locator('[data-r=project][data-tab=research]:visible').first()
+ await goJournal.click({timeout:8000})
+ const btn=page.locator('[data-a=researchPinAndroid]').first()
+ await btn.waitFor({state:'attached',timeout:8500})
+ await btn.evaluate(el=>{el.closest('details').open=true});await btn.click()
+ await snap('journal')
+ }catch(e){try{await device.close()}catch{}await open();throw e}
 })
-await actions('project/'+id+'/calendar','period',async snap=>{
- const b=by('toggleCalendarControls')
- if(await b.count())await b.click()
- await page.locator('[data-a=calNav][data-d="1"]:visible').first().click()
- await page.locator('#project-view-select').selectOption('timeline');await delay(500)
- const f=page.locator('[data-in=tlAnchor]')
- emit(pfx+'anchor',await f.inputValue())
- await f.evaluate(el=>{el.value='2027-02-11';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))})
- await delay(600)
- await page.locator('#project-view-select').selectOption('calendar')
- await snap('returned')
-})
+if(w===768){
+ await go('home')
+ const resp=await page.evaluate(async()=>{
+ const data=(await(await fetch('/api/workspace')).json()).data
+ data.projects.forEach(p=>p.archived=true)
+ return (await fetch('/api/workspace',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:data.revision,data})})).status
+ })
+ emit(pfx+'archive',resp)
+ await page.addInitScript(()=>{window.smenaIncoming='text';window.smenaShareKind='link'})
+ for(const ww of [768,390,320]){adb('shell','wm','size',ww+'x'+(ww===320?640:ww===390?844:1024));await delay(1000);await go('files')
+ emit(lang+'-'+ww+'-share',await page.locator('[data-share-destination]').evaluateAll(els=>els.map(el=>el.parentElement.innerText.slice(0,200))))
+ await shot('empty'+ww)}
+}
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
