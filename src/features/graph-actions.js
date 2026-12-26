@@ -35,10 +35,10 @@ IN.graphQuery = el => {
   S.ui.graphQuery = el.value;
   render();
 };
-A.clearGraphQuery = () => {
+A.clearGraphQuery = (_button, refocus = true) => {
   S.ui.graphQuery = '';
   render();
-  document.getElementById('graph-search')?.focus({ preventScroll: true });
+  if (refocus) document.getElementById('graph-search')?.focus({ preventScroll: true });
 };
 IN.graphLocate = el => {
   S.ui.graphSelected = el.value;

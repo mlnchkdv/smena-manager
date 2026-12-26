@@ -263,7 +263,8 @@ document.addEventListener('keydown', e => {
     }
     if (t.value && t.id === 'graph-search') {
       e.preventDefault();
-      A.clearGraphQuery();
+      t.blur();
+      A.clearGraphQuery(null, false);
       return;
     }
     if (t.value && ['workspace-file-q', 'knowledge-search'].includes(t.id)) {
