@@ -216,7 +216,7 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
             .filter(({ id }) => !id || links.some(link => link.id === id))
             .map(
               ({ id, draft }) =>
-                `<div class="bookmark-draft-row" translate="no"><small hidden>${kc('Draft saved', 'Черновик сохранён')}</small><span>${kc('Draft', 'Черновик')} · ${esc(draft.title || draft.url || kc('New bookmark', 'Новая закладка'))}</span><button class="btn btn-secondary" data-a="resumeBookmarkDraft" data-id="${esc(id)}">${kc('Continue', 'Продолжить')}</button><button class="btn btn-ghost" data-a="discardBookmarkDraft" data-id="${esc(id)}">${kc('Delete draft', 'Удалить черновик')}</button></div>`,
+                `<div class="bookmark-draft-row" translate="no"><small hidden>${kc('Draft saved', 'Черновик сохранён')}</small><button class="btn btn-ghost" data-a="resumeBookmarkDraft" data-id="${esc(id)}"><span class="trunc">${kc('Resume draft', 'Продолжить черновик')} · ${esc(safeUrl(draft.url)?.hostname || draft.title || kc('New bookmark', 'Новая закладка'))}</span></button><details class="ui-menu"><summary class="ibtn" aria-label="${kc('Draft actions','Действия с черновиком')}">${ic('more-horizontal',16)}</summary><div><button class="btn btn-ghost" data-a="discardBookmarkDraft" data-id="${esc(id)}">${kc('Delete draft', 'Удалить черновик')}</button></div></details></div>`,
             )
             .join('')
     }

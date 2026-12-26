@@ -42,3 +42,13 @@ export function bookmarkDrafts() {
 export function rememberBookmarkDraft() {
   if (S.ui.bookmarkForm) writeDeviceDraft('bookmark', S.ui.bookmarkEditing || '', S.ui.bookmarkDraft);
 }
+export function removeDeviceDraft(kind, id) {
+  const key = keyFor(kind, id);
+  const draft = deviceDraft(kind, id);
+  writeDeviceDraft(kind, id, null);
+  return () => {
+    if (!draft || key !== keyFor(kind, id) || deviceDraft(kind, id)) return false;
+    writeDeviceDraft(kind, id, draft);
+    return true;
+  };
+}
