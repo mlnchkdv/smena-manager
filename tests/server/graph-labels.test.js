@@ -63,3 +63,12 @@ test('mobile overview avoids a neighboring node inside a label', () => {
   ]);
   assert.deepEqual([...graphOverviewLabels(graph, points, { width: 320, height: 400 })], ['b']);
 });
+
+test('single line captions fit above the next row in a compact overview', () => {
+  const graph = { nodes: [{ key: 'a' }, { key: 'b' }], edges: [] };
+  const points = new Map([
+    ['a', { x: 120, y: 80 }],
+    ['b', { x: 120, y: 138 }],
+  ]);
+  assert.deepEqual([...graphOverviewLabels(graph, points, { width: 320, height: 320, compact: true })], ['a', 'b']);
+});

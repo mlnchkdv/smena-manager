@@ -2,7 +2,7 @@
 export function graphOverviewLabels(
   graph,
   points,
-  { width, height, selected = '', anchorsOnly = false, limit = Math.max(4, Math.min(18, Math.floor((width * height) / 20000))) } = {},
+  { width, height, selected = '', compact = false, anchorsOnly = false, limit = Math.max(4, Math.min(18, Math.floor((width * height) / 20000))) } = {},
 ) {
   const degree = new Map(graph.nodes.map(node => [node.key, 0]));
   const neighbors = new Set();
@@ -43,7 +43,7 @@ export function graphOverviewLabels(
   for (const node of candidates) {
     const point = points.get(node.key);
     if (!point) continue;
-    const box = { left: point.x - 58, right: point.x + 58, top: point.y + 18, bottom: point.y + 70 };
+    const box = { left: point.x - 58, right: point.x + 58, top: point.y + 18, bottom: point.y + (compact ? 40 : 70) };
     if (
       node.key !== selected &&
       (coversNode(box, node.key) ||

@@ -72,6 +72,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
     mountedKey = key;
     container.parentElement.dataset.graphScope = requestedScope;
     container.dataset.graphRenderer = String(++rendererSerial);
+    container.parentElement.querySelector('.graph-hub-label')?.remove();
     let previous =
       instance && context === scopeKey
         ? {
@@ -303,7 +304,8 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
     const updateDensity = () => {
       if (!current() || !cy.renderer()) return;
       const zoom = instance.zoom();
-      const limit = cy.width() < 800 ? (zoom < 0.85 ? 14 : zoom < 1.5 ? 22 : 34) : 46;
+      const compact = !simple && zoom < 0.85 && cy.width() < 800;
+      const limit = compact ? 13 : cy.width() < 800 ? (zoom < 0.85 ? 14 : zoom < 1.5 ? 22 : 34) : 46;
       if (limit !== labelLimit) {
         labelLimit = limit;
         cy.batch(() =>
@@ -360,9 +362,37 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
               width: instance.width(),
               height: instance.height(),
               selected,
+              compact,
               ...(semantic.overview ? { limit: semantic.labelLimit } : {}),
             })
           : new Set();
+        const hub =
+          compact &&
+          !selected &&
+          instance
+            .nodes()
+            .filter(
+              n =>
+                n.degree() > 1 &&
+                n.renderedPosition().x > 0 &&
+                n.renderedPosition().x < instance.width() &&
+                n.renderedPosition().y > 0 &&
+                n.renderedPosition().y < instance.height(),
+            )
+            .sort((a, b) => b.degree() - a.degree())[0];
+        const surface = container.parentElement;
+        let anchor = surface.querySelector('.graph-hub-label');
+        if (hub && !labels.has(hub.id())) {
+          if (!anchor) {
+            anchor = document.createElement('button');
+            anchor.className = 'graph-hub-label';
+            anchor.type = 'button';
+            surface.append(anchor);
+          }
+          if (anchor.textContent !== hub.data('title')) anchor.textContent = hub.data('title');
+          anchor.title = hub.data('title');
+          anchor.onclick = () => onSelect(hub.id());
+        } else anchor?.remove();
         instance.batch(() => {
           instance.nodes().forEach(node => {
             const labeled = overview && labels.has(node.id());
@@ -374,11 +404,12 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
               node.style({
                 'font-size': 12 / zoom,
                 'text-max-width': 110 / zoom,
+                'text-wrap': compact ? 'ellipsis' : 'wrap',
                 'text-margin-y': 8 / zoom,
                 width: (point ? 12 : 30) / zoom,
                 height: (point ? 12 : 30) / zoom,
               });
-            else node.removeStyle('font-size text-max-width text-margin-y width height');
+            else node.removeStyle('font-size text-wrap text-max-width text-margin-y width height');
             if (container.clientWidth <= 640) {
               if (!labeled)
                 node.style({
