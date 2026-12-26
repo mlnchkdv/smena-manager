@@ -479,6 +479,17 @@ ${srow(
       );
     }
     case 'notif-delivery':
+      if (globalThis.SmenaInbox || /SmenaAndroid/.test(navigator.userAgent)) {
+        return (
+          H(
+            isRussian()
+              ? 'Здесь проверяются почта и Web Push для браузеров. Уведомления этого устройства настраиваются отдельно.'
+              : 'These checks cover email and browser push. Android alerts are managed separately.',
+          ) +
+          `<button class="btn btn-secondary" translate="no" data-a="go" data-r="settings" data-sec="notif-push">${isRussian() ? 'Открыть уведомления Android' : 'Open Android notifications'}</button>` +
+          deliveryStatusPanel({ standalone: true })
+        );
+      }
       return (
         H(
           isRussian()
