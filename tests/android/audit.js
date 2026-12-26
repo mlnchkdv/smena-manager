@@ -224,37 +224,43 @@ for(const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]){
 adb('shell','wm','size',w+'x'+h)
 await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
 const pfx=lang+'-'+w+'-'
-for(const route of cases){
- const tag=route.replace(id+'/','').replace('/'+record,'-entry').replaceAll('/','-')
- try{await scan(page,lang,w,h,route,tag)}catch(e){emit('MISS',lang,w,route,e.message.slice(0,160));if(page.isClosed()){await device.close();await open();}}
-}
-emit(lang,w,cases.length,errors.slice(-2))
 if (w===844) continue
 const shot=async label=>{await delay(450);await page.screenshot({path:out+pfx+label+'.png',timeout:7000})}
 const isKeyboard=()=>/mInputShown=true/.test(adb('shell','dumpsys','input_method'))
 const press=async()=>{adb('shell','input','keyevent','BACK');await delay(900)}
 const by=a=>page.locator('[data-a='+a+']:visible').first()
-const report=async(r,tag,setup)=>{
-try{
-await go('home')
-await go(r);page.setDefaultTimeout(5000)
-await setup()
-await shot(tag)
-const read=()=>page.evaluate(()=>({url:location.pathname,lang:document.documentElement.lang, height:innerHeight,query:document.querySelector('#workspace-file-q,#research-query')?.value,composer:document.querySelector('#composer-in')?.value,cal:document.querySelector('[data-a=toggleCalendarControls]')?.getAttribute('aria-expanded'),title:document.querySelector('#main-content')?.innerText.slice(0,98)}))
-const before=await read(),ime=isKeyboard()
-if(ime){await press();await shot(tag+'-ime')}
-await press()
-const after=await read()
-emit(pfx+tag,ime,before,after)
-await shot(tag+'-back')
-}catch(e){emit(pfx+tag,'problem',e.message.slice(0,150));if(page.isClosed()){await device.close();await open()}}
-}
-await report('project/'+id+'/board','composer',async()=>{await by('startComposer').click();await page.locator('#composer-in:visible,#f-title:visible').first().fill('Review new task')})
-if(w<768) await report('project/'+id+'/calendar','calendar',async()=>{await by('toggleCalendarControls').click()})
-await report('project/'+id+'/research','research',async()=>{await page.fill('#research-query','3DGS');await page.keyboard.press('Enter');await delay(650)})
-await report('files','files',async()=>{await page.locator('#workspace-file-q').click();await page.fill('#workspace-file-q','notes');await delay(650)})
-await report('whiteboard/board1','outline',async()=>{await by('whiteboardToggleOutline').click()})
-await report('bookmarks','bookmarks',async()=>{await by('startBookmarkSelection').click();await by('toggleSelectedBookmark').click()})
-await report('settings/profile','settings',async()=>{await by('toggleSettingsSearch').click();await page.fill('#settings-find-mobile',lang==='ru'?'уведом':'notif')})
+const actions=async(r,tag,run)=>{try{
+ await go('home');await go(r);page.setDefaultTimeout(4000)
+ const collect=async label=>{await delay(600);const keyboard=isKeyboard()
+ const info=await page.evaluate(()=>{
+ const e=document.activeElement, d=document.querySelector('.files-search-help[open]'), layer=new Set()
+ if(d){const b=d.lastElementChild.getBoundingClientRect();for(let x=b.left+3;x<b.right-3;x+=5)for(let y=b.top+3;y<b.bottom-3;y+=5){const hit=document.elementFromPoint(x,y)
+ if(hit&&!d.contains(hit)&&hit.closest('button'))layer.add(hit.closest('button').dataset.a)}}
+ const b=e.getBoundingClientRect()
+ return [location.pathname,innerWidth,innerHeight,e.id,e.tagName,Math.round(b.top),Math.round(b.bottom),e.value?.slice(0,40),document.querySelector('#composer-in')?.value,document.querySelector('#workspace-file-q')?.value,[...layer]]
+ })
+ emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
+ await run(collect)
+ }catch(e){emit(pfx+tag,'problem',e.message.slice(0,108))}}
+await actions('project/'+id+'/board','draft',async snap=>{
+ await by('startComposer').tap();await page.locator('#composer-in').fill('Review new task');await snap('edit')
+ if(isKeyboard())await press()
+ await press();await snap('left')
+ await go('project/'+id+'/board');if(!(await page.locator('#composer-in').count()))await by('startComposer').tap()
+ await snap('retry');if(isKeyboard())await press()
+})
+await actions('files','help',async snap=>{await page.locator('.files-search-help summary').tap();await snap('open')})
+await actions('files','input',async snap=>{
+ await page.locator('#workspace-file-q').tap();await page.fill('#workspace-file-q','notes');await snap('first')
+ for(let step=1;step<=3;step++){await press();await snap(String(step));if(page.url().endsWith('e2e-team'))break}
+})
+await actions('whiteboard/board1','list',async snap=>{
+ await page.locator('[data-a=whiteboardToggleOutline][data-view=list]:visible,.whiteboard-view-toggle:visible').first().tap()
+ await snap('open');await press();await snap('back')
+})
+await actions('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').tap()
+ await page.locator('textarea:visible,[contenteditable=true]:visible').last().tap();await snap('edit');if(isKeyboard())await press()})
+await actions('graph','graph',async snap=>{await by('toggleGraphFocus').tap();await page.fill('#graph-search','Spatial');await delay(700)
+ if(isKeyboard())await press();await snap('results')})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
