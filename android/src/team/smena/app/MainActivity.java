@@ -242,15 +242,26 @@ public final class MainActivity extends Activity {
 
     private void customize() {
         java.util.ArrayList<Section> items = ordered();
-        ScrollView scroll = new ScrollView(this);
+        // AlertDialog can stack its footer buttons after measuring custom content.
+        // Leave room for both actions even with a large system font.
+        ScrollView scroll = new ScrollView(this) {
+            @Override protected void onMeasure(int width, int height) {
+                int limit = dp(getResources().getConfiguration().screenHeightDp / 2);
+                super.onMeasure(width, MeasureSpec.makeMeasureSpec(Math.min(limit, MeasureSpec.getSize(height)), MeasureSpec.AT_MOST));
+            }
+        };
+        LinearLayout content = stack(false);
+        Button journal = button(R.string.choose_journal, R.color.surface, false);
+        journal.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class)
+            .putExtra("section", "projects").putExtra("pickJournal", true)));
+        content.addView(journal, MATCH, WRAP);
+        content.addView(scroll, MATCH, WRAP);
         LinearLayout rows = stack(false);
         scroll.addView(rows);
         java.util.Map<Section, android.widget.CheckBox> choices = new java.util.HashMap<>();
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.choose)
-            .setView(scroll)
+            .setView(content)
             .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton(R.string.choose_journal, (d, which) -> startActivity(
-                new Intent(this, WorkspaceActivity.class).putExtra("section", "projects").putExtra("pickJournal", true)))
             .setPositiveButton(R.string.save, (d, which) -> {
                 SharedPreferences.Editor editor = prefs.edit();
                 java.util.List<String> order = new java.util.ArrayList<>();
@@ -277,6 +288,7 @@ public final class MainActivity extends Activity {
             for (int step : new int[]{-1, 1}) {
                 Button move = new Button(this, null, android.R.attr.borderlessButtonStyle);
                 move.setText(step < 0 ? "↑" : "↓");
+                move.setTextSize(20);
                 move.setPadding(0, 0, 0, 0);
                 move.setContentDescription(getString(step < 0 ? R.string.move_up : R.string.move_down, getString(section.label)));
                 move.setOnClickListener(v -> {
