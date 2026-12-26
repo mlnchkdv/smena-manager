@@ -244,7 +244,7 @@ export function pageFiles(projectId = null) {
   <input id="workspace-folder-upload" type="file" multiple ${globalThis.SmenaTree ? 'accept="application/x-smena-tree"' : 'webkitdirectory'} hidden data-in="uploadFiles" data-project="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}">`;
   return `<div class="files-page layout-catalog ${projectId ? 'project-files-page' : ''}" data-preview-page-key="${esc(pageKey)}" data-preview-page="${window.page}" data-preview-pages="${window.pages}" ${uploadProject ? `data-dropzone="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}"` : ''}>
     ${collectionHeader(
-      `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span>${tr(scopeLabel)}: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
+      `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span><span class="files-scope-label">${tr(scopeLabel)}</span><span class="files-short-label">Files</span>: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
       ${readOnly || !projects.length ? '' : `<div class="files-upload-actions">${projectId ? '' : uploadTarget('files-upload-project')}${uploadMenu}</div>`}
       ${details}
     `,

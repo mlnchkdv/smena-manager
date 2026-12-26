@@ -987,3 +987,10 @@
     display: none;
   }
 }
+.files-short-label { display: none; }
+@media (max-width: 640px) {
+  .project-files-page .files-context-summary .files-scope-label { display: none; }
+  .project-files-page .files-context-summary .files-short-label { display: inline; }
+  .project-files-page .files-page-head { margin-block: 0 4px; padding-block: 0; }
+  .project-files-page .files-folders-head[data-empty='true'] { margin-block: 0; }
+}
