@@ -76,6 +76,11 @@ public final class WorkspaceActivity extends Activity {
         return trusted(uri) && uri.getPath() != null && !uri.getPath().startsWith("/api/");
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) SystemBars.apply(this);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         SystemBars.apply(this);

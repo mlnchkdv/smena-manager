@@ -188,6 +188,11 @@ public final class MainActivity extends Activity {
         startActivity(workspace);
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) SystemBars.apply(this);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         SystemBars.apply(this);
