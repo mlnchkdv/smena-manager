@@ -802,6 +802,66 @@ async function finishOnboarding(page) {
   await page.locator('[data-a="onbFinish"]').click();
 }
 
+test('HTML reader fits a fixed report in both languages and keeps scripts opt-in', async ({ page }) => {
+  test.setTimeout(150000);
+  await signIn(page);
+  const initial = (await (await page.request.get('/api/workspace')).json()).data;
+  const upload = await page.request.post('/api/files/upload', {
+    multipart: {
+      file: {
+        name: 'audit-report.html',
+        mimeType: 'text/html',
+        buffer: Buffer.from(
+          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1></main><script>document.querySelector("h1").textContent="Interactive"</script>',
+        ),
+      },
+      revision: String(initial.revision),
+      project: initial.projects[0].id,
+    },
+  });
+  expect(upload.status()).toBe(201);
+  const { file } = await upload.json();
+  for (const [language, locale] of [
+    ['Русский', 'ru'],
+    ['English (US)', 'en'],
+  ]) {
+    await page.goto('/e2e-team/settings/language');
+    const select = page.locator('select[data-k="lang"]');
+    if ((await select.inputValue()) !== language) await chooseSelect(page, select, language);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await waitForSaved(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/e2e-team/files');
+    await page.locator('#workspace-file-q').fill('audit-report');
+    await page.locator(`[data-a="previewFile"][data-id="${file.id}"]:visible`).first().click();
+    const frame = page.frameLocator('.html-reader iframe');
+    await expect(frame.locator('h1')).toHaveText('Research / Исследования');
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => frame.locator('main').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+      await expect.poll(() => page.locator('.html-reader-bar').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    const fit = page.locator('[data-a="toggleHtmlWidth"]');
+    for (const original of [true, false]) {
+      await page.locator('.html-reader-menu summary').first().click();
+      await fit.click();
+      await expect.poll(() => frame.locator('main').evaluate(el => el.clientWidth === 1024)).toBe(original);
+    }
+    await page.locator('#html-reader-mode').click();
+    await expect(page.locator('.modal').last()).toContainText(locale === 'ru' ? 'Включить скрипты' : 'Enable scripts');
+    await page.locator('.modal').last().locator('.modal-f .btn').last().click();
+    await expect(frame.locator('h1')).toHaveText('Interactive');
+    await page.locator('#html-reader-mode').click();
+    await expect(frame.locator('h1')).toHaveText('Research / Исследования');
+    await page.locator('.html-reader-close').click();
+    await expect(page.locator('#workspace-file-q')).toHaveValue('audit-report');
+  }
+});
+
 async function signIn(page, accessId = 'e2e-access-id-2026-secure') {
   await page.goto('/');
   await page.locator('#l-access').fill(accessId);
