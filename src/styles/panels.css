@@ -471,3 +471,31 @@
     overflow-wrap: normal;
   }
 }
+
+.home-page .home-next-task {
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+.home-page .home-next-task h2 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.home-task-panel .home-next-task {
+  border-top: 1px solid var(--divider);
+}
+.home-page .home-next-task small {
+  color: var(--text-2);
+}
+@media (max-width: 480px) {
+  .home-page .home-task-tabs {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.26fr) minmax(0, 1.12fr);
+  }
+  .home-page .home-task-tabs button {
+    padding-inline: 1px;
+  }
+  .home-page .home-task-tabs .home-task-tab-label {
+    overflow-wrap: anywhere;
+  }
+}
