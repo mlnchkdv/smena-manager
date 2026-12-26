@@ -3,6 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { unzipSync, strFromU8 } from 'fflate';
 import { chooseSelect } from './controls.js';
 
+async function revealBoardControl(page, selector) {
+  const button = page.locator(selector);
+  const tools = page.locator('.canvas-toolbar-toggle');
+  if (!(await button.isVisible()) && (await tools.isVisible()) && (await tools.getAttribute('aria-expanded')) === 'false') await tools.click();
+  await button.click();
+}
+async function toggleBoardView(page) {
+  const view = (await page.locator('.whiteboard-outline').isVisible()) ? 'canvas' : 'list';
+  const mobile = page.locator(`[data-a="whiteboardToggleOutline"][data-view="${view}"]`);
+  if (await mobile.isVisible()) await mobile.click();
+  else await revealBoardControl(page, '[data-a="whiteboardToggleOutline"]:not([data-view])');
+}
+
 test('a note opened from search returns to the same catalog card', async ({ page }) => {
   await signIn(page);
   const document = (await (await page.request.get('/api/workspace-documents/knowledge')).json()).data;
@@ -107,7 +120,7 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await waitForSaved(page);
     await page.goto(path);
     await expect(page.locator('.whiteboard-card')).toHaveCount(200);
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     const search = page.locator('[data-in="whiteboardOutlineQuery"]');
     await search.fill('Scope-39 /');
     await expect(page.locator('.whiteboard-outline .whiteboard-card')).toHaveCount(5);
@@ -133,11 +146,11 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await page.locator('[data-a="whiteboardOutlineGroups"][data-collapse="true"]').click();
     await expect(page.locator('.whiteboard-outline-group[open]')).toHaveCount(0);
     await page.reload();
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await expect(page.locator('.whiteboard-outline-group[open]')).toHaveCount(0);
     await page.locator('[data-a="whiteboardOutlineGroups"][data-collapse="false"]').click();
     await expect(page.locator('.whiteboard-outline-group[open]')).toHaveCount(40);
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await openBoardTools(page);
     if ((await boardCommand(page, 'whiteboardToggleMinimap').getAttribute('aria-pressed')) !== 'true')
       await boardCommand(page, 'whiteboardToggleMinimap').click();
@@ -148,7 +161,7 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await minimap.press('ArrowRight');
     expect(await page.locator('[data-minimap-camera]').getAttribute('x')).not.toBe(before);
     await page.setViewportSize({ width: 390, height: 845 });
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await page.locator('.whiteboard-outline [data-board-drag]').first().click();
     await expect
       .poll(() =>
@@ -159,7 +172,7 @@ test('whiteboard outline searches frame titles and children at the two hundred c
       )
       .toBeLessThanOrEqual(1);
     await page.locator('[data-a="whiteboardDeselect"]').click();
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
   }
   const after = (await (await page.request.get('/api/workspace')).json()).data;
   expect(after.projects.find(p => p.id === project.id).whiteboard.nodes).toEqual(nodes);
@@ -186,7 +199,7 @@ test('standalone whiteboards create save archive retain legacy access and fit bo
   await page.reload();
   await expect(page.locator('.whiteboard-card-content')).toHaveText('Saved outside projects');
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.locator('[data-a="whiteboardToggleFocus"]').click();
+  await revealBoardControl(page, '[data-a="whiteboardToggleFocus"]');
   const focusBox = await page.locator('.project-whiteboard.is-focused').boundingBox();
   expect(focusBox.height).toBeLessThanOrEqual(391);
   const canvasBox = await page.locator('.whiteboard-viewport').boundingBox();
@@ -627,7 +640,7 @@ test('whiteboard multi selection aligns copies and pastes connected cards with u
     await page.locator('select[data-k="lang"]').selectOption(language);
     await waitForSaved(page);
     await page.goto(await projectBoardPath(page, project.id));
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await page.locator('[data-a="whiteboardToggleSelection"]').click();
     await page.locator('[data-in="whiteboardSelection"]').first().check();
     for (const [width, height] of [
@@ -2510,7 +2523,7 @@ test('project whiteboards persist cards connections layout and inherited access 
   await page.reload();
   await expect(page.locator('.whiteboard-card')).toHaveCount(4);
   await expect(page.locator('.whiteboard-edges g')).toHaveCount(1);
-  await page.locator('[data-a="whiteboardToggleOutline"]').click();
+  await toggleBoardView(page);
   await page.locator('[data-in="whiteboardOutlineQuery"]').fill('Scope / Область');
   await expect(page.locator('.whiteboard-outline .whiteboard-card[data-kind="group"]')).toHaveCount(1);
   await expect(page.locator('.whiteboard-outline')).not.toContainText('No matching cards.');
@@ -2550,7 +2563,7 @@ test('project whiteboards persist cards connections layout and inherited access 
     ]) {
       await page.setViewportSize({ width, height });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-      await page.locator('[data-a="whiteboardToggleOutline"]').click();
+      await toggleBoardView(page);
       await expect(page.locator('.whiteboard-outline')).toBeVisible();
       await page.locator(`[data-a="whiteboardEdit"][data-id="${first.id}"]`).click();
       await expect(page.locator('[data-field="text"]')).toHaveValue('A useful idea / Полезная идея');
@@ -2559,7 +2572,7 @@ test('project whiteboards persist cards connections layout and inherited access 
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
       await page.locator('.whiteboard-tool-dialog [data-a="closeModal"]').last().click();
       if ([390, 1366].includes(width)) await page.screenshot({ path: `output/playwright/whiteboard-${language === 'Русский' ? 'ru' : 'en'}-${width}.png` });
-      await page.locator('[data-a="whiteboardToggleOutline"]').click();
+      await toggleBoardView(page);
     }
   }
   const context = await browser.newContext();
