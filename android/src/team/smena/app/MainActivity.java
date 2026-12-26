@@ -246,18 +246,25 @@ public final class MainActivity extends Activity {
         // Leave room for both actions even with a large system font.
         ScrollView scroll = new ScrollView(this) {
             @Override protected void onMeasure(int width, int height) {
-                int limit = dp(getResources().getConfiguration().screenHeightDp / 2);
+                android.content.res.Configuration config = getResources().getConfiguration();
+                int limit = dp(config.screenHeightDp <= 500 || config.fontScale >= 1.3f ? config.screenHeightDp : config.screenHeightDp / 2);
                 super.onMeasure(width, MeasureSpec.makeMeasureSpec(Math.min(limit, MeasureSpec.getSize(height)), MeasureSpec.AT_MOST));
             }
         };
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
+        scroll.setScrollIndicators(View.SCROLL_INDICATOR_TOP | View.SCROLL_INDICATOR_BOTTOM);
+        scroll.setPadding(0, 0, dp(5), dp(12));
         LinearLayout content = stack(false);
         Button journal = button(R.string.choose_journal, R.color.surface, false);
         journal.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class)
             .putExtra("section", "projects").putExtra("pickJournal", true)));
-        content.addView(journal, MATCH, WRAP);
-        content.addView(scroll, MATCH, WRAP);
+        content.addView(scroll, new LinearLayout.LayoutParams(MATCH, 0, 1));
         LinearLayout rows = stack(false);
-        scroll.addView(rows);
+        LinearLayout list = stack(false);
+        list.addView(journal, MATCH, WRAP);
+        list.addView(rows, MATCH, WRAP);
+        scroll.addView(list);
         java.util.Map<Section, android.widget.CheckBox> choices = new java.util.HashMap<>();
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.choose)
             .setView(content)
@@ -280,9 +287,7 @@ public final class MainActivity extends Activity {
             choice.setChecked(enabled(section));
             choice.setMinHeight(dp(48));
             choice.setOnCheckedChangeListener((box, checked) -> {
-                boolean any = false;
-                for (android.widget.CheckBox other : choices.values()) any |= other.isChecked();
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(any);
+                updateShortcutCount(dialog, choices.values());
             });
             row.addView(choice, new LinearLayout.LayoutParams(0, WRAP, 1));
             for (int step : new int[]{-1, 1}) {
@@ -309,6 +314,18 @@ public final class MainActivity extends Activity {
         }
         updateArrows(rows);
         dialog.show();
+        updateShortcutCount(dialog, choices.values());
+        android.content.res.Configuration config = getResources().getConfiguration();
+        if (config.screenHeightDp <= 500 || config.fontScale >= 1.3f) {
+            dialog.getWindow().setLayout(MATCH, MATCH);
+        }
+    }
+
+    private void updateShortcutCount(AlertDialog dialog, java.util.Collection<android.widget.CheckBox> choices) {
+        int count = 0;
+        for (android.widget.CheckBox item : choices) if (item.isChecked()) count++;
+        dialog.setTitle(getString(R.string.choose) + " · " + count + "/" + choices.size());
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(count > 0);
     }
 
     private void updateArrows(LinearLayout rows) {

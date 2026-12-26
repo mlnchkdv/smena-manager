@@ -49,5 +49,5 @@
     <string name="last_material">Последний открытый материал · %1$s</string>
     <string name="move_up">Выше — %1$s</string>
     <string name="move_down">Ниже — %1$s</string>
-    <string name="choose_journal">Журнал</string>
+    <string name="choose_journal">Выбрать журнал проекта</string>
 </resources>
