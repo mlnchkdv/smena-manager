@@ -120,6 +120,9 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await waitForSaved(page);
     await page.goto(path);
     await expect(page.locator('.whiteboard-card')).toHaveCount(200);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect.poll(() => page.locator('.whiteboard-viewport').evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(360);
+    await expect(page.locator('[data-a="whiteboardToggleFocus"]:visible')).toHaveCSS('height', '44px');
     await toggleBoardView(page);
     const search = page.locator('[data-in="whiteboardOutlineQuery"]');
     await search.fill('Scope-39 /');
