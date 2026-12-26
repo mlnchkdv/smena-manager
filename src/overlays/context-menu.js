@@ -25,7 +25,7 @@ export function ctxMenu(p) {
       I('editTask', 'pencil', 'Edit', '', 'E') +
       I('toggleDone', t.status === 'done' ? 'rotate-ccw' : 'circle-check', t.status === 'done' ? 'Reopen' : 'Mark complete') +
       sep +
-      I('ctxStatus', 'circle-dot', 'Status…') +
+      I('ctxStatus', 'circle-dot', isRussian() ? 'Переместить в статус…' : 'Move to status…') +
       I('ctxAssign', 'user', 'Assign to…') +
       I('ctxPrio', 'signal-high', 'Priority…') +
       I('ctxMove', 'folder-input', 'Move to project…') +
