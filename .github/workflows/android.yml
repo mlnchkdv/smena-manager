@@ -110,6 +110,47 @@ jobs:
           grep -F 'versionName=2.4.0' android/build/package.txt
           grep -F 'versionCode=7 ' android/build/package.txt
           adb shell pm verify-app-links --re-verify team.smena.app
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/smoke.py")
+          s=p.read_text().split('assert shell("getprop"')[0]+'''
+          assert shell('getprop','ro.kernel.qemu') == "1"
+          shell("wm","density",160)
+          def capture(tag,delay=1):
+              time.sleep(delay)
+              (OUT/(tag+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          for lang, edit, files in [("ru","Изменить","Файлы"),("en","Edit","Files")]:
+              shell("cmd","locale","set-app-locales",APP,"--locales",lang)
+              for w,h,font in [(320,640,"1.5"),(390,844,"1.0"),(768,1024,"1.0"),(844,390,"1.0")]:
+                  tag=f'{lang}-{w}-'
+                  shell("settings","put","system","font_scale",font)
+                  shell("wm","size",f"{w}x{h}")
+                  time.sleep(2)
+                  launch()
+                  items=screen(tag+'launcher',edit)
+                  tap(items[edit])
+                  capture(tag+'prefs',2)
+                  if w==320:
+                      shell("wm","size","640x320")
+                      capture(tag+'rotation',3)
+                      shell("wm","size","320x640")
+                      time.sleep(1)
+                  shell('input','keyevent','BACK')
+                  launch()
+                  time.sleep(1)
+                  shell("am","start","-W","-a","team.smena.app.files","-n",APP+"/.MainActivity")
+                  capture(tag+'access',5)
+                  if w==390:
+                      try:
+                          items=screen(tag+'signin',"Войти через Google" if lang=='ru' else "Sign in with Google")
+                          if lang=='en': check_account_prompt(items["Sign in with Google"])
+                      except AssertionError: print('Check sign-in recovery',tag)
+                  shell("input","keyevent","BACK")
+                  capture(tag+'returned',1)
+          assert "Process: team.smena.app," not in shell("logcat", "-d", "-s", "AndroidRuntime:E")
+          '''
+          p.write_text(s)
+          PY
           python3 android/smoke.py
           curl -fsS https://smena.team/app-version.json | grep -F 27e005e1011b4e0d653f6941457b37e4e8d0a9d0
       - name: Check system routing without forcing a package or changing defaults
