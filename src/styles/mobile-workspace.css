@@ -394,13 +394,8 @@
   .research-page .research-catalog-tools:has(.research-add) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  @media (max-width: 380px) {
-    .research-page .research-catalog-tools:has(#research-query:focus, #research-query:not(:placeholder-shown)) .research-toolbar > .research-add {
-      inline-size: 44px;
-      padding: 0;
-      gap: 0;
-      font-size: 0;
-    }
+  .research-search:has([data-a='researchClearSearch']) #research-query::-webkit-search-cancel-button {
+    display: none;
   }
   .research-page .research-catalog-tools .research-toolbar > .research-add {
     inline-size: auto;
