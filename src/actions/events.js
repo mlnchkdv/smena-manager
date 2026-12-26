@@ -98,12 +98,18 @@ const repositionPop = () => {
 };
 let mobileNavigation = innerWidth <= 900;
 let compactControls = innerWidth <= 640;
+let tabletTable = innerWidth > 640 && innerWidth <= 1024;
 function reconcileViewport() {
   const mobile = innerWidth <= 900;
   if (mobile !== mobileNavigation) {
     mobileNavigation = mobile;
     S.ui.mnav = false;
     render();
+  }
+  const isTablet = innerWidth > 640 && innerWidth <= 1024;
+  if (tabletTable !== isTablet) {
+    tabletTable = isTablet;
+    if (document.querySelector('.tbl-wrap')) render();
   }
   const compact = innerWidth <= 640;
   if (compact !== compactControls) {

@@ -84,7 +84,12 @@ export function tableHtml(ts, key, p) {
     if (!v.hidden.includes('project')) v.hidden.push('project');
   }
   const cols = TCOLS.filter(c => c[0] === 'title' || !v.hidden.includes(c[0]));
-  const w = c => v.colW[c[0]] || c[2];
+  const tablet = matchMedia('(min-width:641px) and (max-width:1024px)').matches;
+  if (tablet) {
+    const due = cols.findIndex(c => c[0] === 'due');
+    if (due > 1) cols.splice(1, 0, ...cols.splice(due, 1));
+  }
+  const w = c => v.colW[c[0]] || (tablet && c[0] === 'title' ? 270 : c[2]);
   const groups = groupTasks(ts, v.group);
   const totalW = cols.reduce((a, c) => a + w(c), 0);
   if (!ts.length)
