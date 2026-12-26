@@ -29,13 +29,14 @@ import { noteCardPreview, knowledgeSearchContext } from '../shared/knowledge-sea
 import { highlightKnowledge } from '../ui/knowledge-highlight.js';
 import { knowledgeBulkToolbar, knowledgeFolderBulk, knowledgeSelectionStart } from '../ui/knowledge-bulk.js';
 import { materialLocation } from '../ui/material-location.js';
-import { knowledgeServerPage, clearKnowledgeSearch } from '../core/knowledge-server-search.js';
+import { knowledgeServerPage } from '../core/knowledge-server-search.js';
 import { t, isRussian, uiCount, locale } from '../core/i18n.js';
 import { noteTypes } from '../shared/knowledge-types.js';
+let retrySearch = false;
 A.retryKnowledgeSearch = () => {
-  clearKnowledgeSearch();
-  clearKnowledgeSearch('workspace');
+  retrySearch = true;
   render();
+  document.getElementById('knowledge-search')?.focus({ preventScroll: true });
 };
 import { KNOWLEDGE_FILE_ACCEPT } from '../shared/knowledge-import.js';
 import { createKnowledgeFolderIndex, knowledgeFolderRows } from '../shared/knowledge-folder-index.js';
@@ -86,7 +87,7 @@ function folderTree(index, activeId, readOnly, collapsed = {}, query = '') {
   );
 }
 
-function notePreviewCard(note, folder, readOnly, folderIndex, serverContext, duplicate) {
+function notePreviewCard(note, folder, readOnly, folderIndex, serverContext, duplicate, metadataOnly) {
   const location = folder
     ? folderTrail(folder.id, folderIndex.byId)
         .map(item => item.name)
@@ -96,13 +97,13 @@ function notePreviewCard(note, folder, readOnly, folderIndex, serverContext, dup
   const actionLabel = action => esc(`${t(action)}: ${note.title || t('Untitled note')} · ${location || t('No folder')}${duplicate ? ' · ' + timestamp : ''}`);
   const titleId = `knowledge-note-title-${esc(note.id)}`;
   const tags = (note.tags || []).filter(Boolean);
-  const context = serverContext || knowledgeSearchContext(note, S.ui.knowledgeQuery);
-  const preview = context ? { excerpt: '', state: 'text' } : noteCardPreview(note, S.ui.knowledgeQuery);
+  const context = metadataOnly ? null : serverContext || knowledgeSearchContext(note, S.ui.knowledgeQuery);
+  const preview = context ? { excerpt: '', state: 'text' } : noteCardPreview(note, metadataOnly ? '' : S.ui.knowledgeQuery);
   if (preview.state === 'cold' && knowledgeBodyState(note).error) preview.state = 'error';
   const excerpt = context ? '' : preview.excerpt;
   return `<article class="knowledge-preview-card${!context && preview.state !== 'text' ? ' no-preview' : ''}${duplicate ? ' duplicate-title' : ''}${context ? ' has-search-context' : ''}" aria-labelledby="${titleId}" draggable="${!readOnly}" data-knowledge-drag="note" data-preview-state="${preview.state}" data-id="${note.id}">${readOnly || !S.ui.knowledgeSelecting ? '' : `<label class="knowledge-note-select"><input type="checkbox" data-in="knowledgeSelect" data-id="${note.id}" aria-label="${actionLabel('Select note')}" ${(S.ui.knowledgeSelection || []).includes(note.id) ? 'checked' : ''}></label>`}<button class="knowledge-preview-open" data-a="openKnowledgeNote" data-id="${note.id}">
     <div class="knowledge-preview-head"><span class="knowledge-note-icon">${ic('file-text', 16)}</span><strong id="${titleId}" class="trunc" translate="no" title="${esc(note.title || 'Untitled note')}">${S.ui.knowledgeQuery ? highlightKnowledge(note.title || 'Untitled note', S.ui.knowledgeQuery) : esc(note.title || 'Untitled note')}</strong><span class="knowledge-note-time" title="${esc(timestamp)}">${duplicate ? esc(timestamp) : ago(noteTime(note.updatedAt))}</span></div>
-    ${context ? `<span class="knowledge-match-source">${t(context.label)}</span>` : ''}<p class="knowledge-preview-excerpt" ${!context && !excerpt ? 'hidden' : ''} ${context?.text || (!context && excerpt) ? 'translate="no"' : ''}>${context ? (context.message ? t(context.message) : highlightKnowledge(context.text, S.ui.knowledgeQuery)) : highlightKnowledge(excerpt || 'No summary', S.ui.knowledgeQuery)}</p>
+    ${context ? `<span class="knowledge-match-source">${t(context.label)}</span>` : ''}<p class="knowledge-preview-excerpt" ${!context && !excerpt ? 'hidden' : ''} ${context?.text || (!context && excerpt) ? 'translate="no"' : ''}>${context ? (context.message ? t(context.message) : highlightKnowledge(context.text, S.ui.knowledgeQuery)) : highlightKnowledge(excerpt || 'No summary', metadataOnly ? '' : S.ui.knowledgeQuery)}</p>
     ${!context && preview.state !== 'text' ? `<small class="knowledge-preview-status" translate="no">${preview.state === 'cold' ? (isRussian() ? 'Текст загрузится при открытии' : 'Text loads when opened') : preview.state === 'error' ? (isRussian() ? 'Не удалось загрузить текст' : 'Text could not be loaded') : preview.state === 'empty' ? (isRussian() ? 'Пустая заметка' : 'Empty note') : isRussian() ? 'Без текстового фрагмента' : 'No textual excerpt'}</small>` : ''}${noteCardMeta(note)}</button>${
       tags.length
         ? `<div class="knowledge-card-tag-list"><span class="knowledge-tag" translate="no">${esc(tags[0])}</span>${
@@ -176,15 +177,19 @@ export function pageKnowledge() {
     recent: S.ui.knowledgeRecent || [],
     folders,
   };
-  const indexed = knowledgeServerPage({
-    query: S.ui.knowledgeQuery || '',
-    folder: folderFilter,
-    tag: S.ui.knowledgeTag || '',
-    sort: S.ui.knowledgeSort || 'updated',
-    offset: S.ui.knowledgeOffset || 0,
-    recent: S.ui.knowledgeRecent || [],
-  });
-  const metadataOnly = Boolean(indexed?.error && !indexed?.syntaxError);
+  const indexed = knowledgeServerPage(
+    {
+      query: S.ui.knowledgeQuery || '',
+      folder: folderFilter,
+      tag: S.ui.knowledgeTag || '',
+      sort: S.ui.knowledgeSort || 'updated',
+      offset: S.ui.knowledgeOffset || 0,
+      recent: S.ui.knowledgeRecent || [],
+    },
+    retrySearch,
+  );
+  retrySearch = false;
+  const metadataOnly = Boolean(indexed?.retrying || (indexed?.error && !indexed?.syntaxError));
   let view = knowledgeView(notes, { ...viewOptions, metadataOnly });
   if (Array.isArray(indexed?.matches)) {
     const ids = new Set(indexed.matches);
@@ -228,17 +233,19 @@ export function pageKnowledge() {
           ? 'Search covers downloaded notes only.'
           : '';
   const scoped = folderFilter !== 'all' || String(S.ui.knowledgeQuery || '').trim() || S.ui.knowledgeTag;
-  const resultSummary = indexed?.syntaxError
-    ? isRussian()
-      ? 'Проверьте запрос'
-      : 'Check query'
-    : indexed?.pending
-      ? '…'
-      : scoped
-        ? isRussian()
-          ? `Найдено ${total} · В базе ${notes.length}`
-          : `Found ${total} · ${notes.length} in library`
-        : uiCount(notes.length, 'note');
+  const resultSummary = metadataOnly
+    ? (isRussian() ? 'Названия и теги · ' : 'Titles and tags · ') + total
+    : indexed?.syntaxError
+      ? isRussian()
+        ? 'Проверьте запрос'
+        : 'Check query'
+      : indexed?.pending
+        ? '…'
+        : scoped
+          ? isRussian()
+            ? `Найдено ${total} · В базе ${notes.length}`
+            : `Found ${total} · ${notes.length} in library`
+          : uiCount(notes.length, 'note');
   const pageSummary =
     total > visible.length && visible.length
       ? isRussian()
@@ -315,7 +322,7 @@ export function pageKnowledge() {
           'Knowledge search and filters',
           'knowledge-content-toolbar',
         )}${filterCriteria(criteria, 'clearKnowledgeCriterion')}${knowledgeQueryContext(folderFilter, activeFolder?.name || t(folderLabel(folderFilter, folders)))}
-        ${metadataOnly ? `<div class="row wrap"><p class="hint" role="status">${t(searchStatus)}${visible.length ? '' : ` ${t('No matching note titles or tags.')}`}</p><button class="btn btn-secondary btn-sm" data-a="retryKnowledgeSearch">Retry full search</button></div>` : ''}
+        ${metadataOnly ? `<div class="row" translate="no"><span class="hint" role="status">${indexed.retrying ? t(searchStatus) : !visible.length ? t('No matching note titles or tags.') : isRussian() ? 'Поиск по тексту недоступен' : 'Full text search unavailable'}</span><button class="btn btn-secondary btn-sm" data-a="retryKnowledgeSearch" ${indexed.retrying ? 'disabled' : ''} aria-label="${t('Retry full search')}">${isRussian() ? 'Повторить' : 'Retry'}</button></div>` : ''}
         ${inlineFolders && S.ui.knowledgeNoteLayout !== 'table' ? '' : folderCards}
         ${foldersAvailable && !inlineFolders ? `<div class="knowledge-notes-section-head"><h2>Notes</h2>${folderIndex.children.get(folderFilter)?.length ? '<span>Includes notes from subfolders</span>' : ''}</div>` : ''}
         ${knowledgeBulkToolbar(visible)}
@@ -332,13 +339,14 @@ export function pageKnowledge() {
                       folderIndex,
                       indexed?.snippets?.[note.id],
                       titleCounts.get(note.title) > 1,
+                      metadataOnly,
                     ),
                   )
                   .join('')}</div>`
               : ''
         }
         ${
-          indexed?.pending || indexed?.syntaxError
+          (indexed?.pending && !indexed.retrying) || indexed?.syntaxError
             ? `<p class="${indexed.syntaxError ? 'err' : 'hint'}" role="${indexed.syntaxError ? 'alert' : 'status'}">${t(searchStatus)}</p>`
             : visible.length || metadataOnly
               ? ''

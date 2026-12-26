@@ -11,7 +11,7 @@ export function clearKnowledgeSearch(mode = 'knowledge') {
     states.delete(key);
   }
 }
-export function knowledgeServerPage(options) {
+export function knowledgeServerPage(options, retry = false) {
   const mode = options.channel || options.mode || 'knowledge';
   const syntaxError = options.mode !== 'workspace' && parseKnowledgeQuery(options.query).error;
   if (syntaxError) {
@@ -31,9 +31,13 @@ export function knowledgeServerPage(options) {
     revision = S.ui.documentRevisions.knowledge;
   const favorites = S.prefs.favorites || '[]';
   const key = JSON.stringify([generation, owner, S.ui.activeWorkspace, revision, favorites, options]);
-  if (states.get(mode)?.key === key) return states.get(mode).result;
+  if (!retry && states.get(mode)?.key === key) return states.get(mode).result;
   clearKnowledgeSearch(mode);
-  const state = { key, controller: new AbortController(), result: { pending: true, ids: [], total: null, start: options.offset || 0, hasMore: false } };
+  const state = {
+    key,
+    controller: new AbortController(),
+    result: { retrying: retry, pending: true, ids: [], total: null, start: options.offset || 0, hasMore: false },
+  };
   states.set(mode, state);
   state.timer = setTimeout(async () => {
     const current = () =>
@@ -59,10 +63,10 @@ export function knowledgeServerPage(options) {
           render();
           if (!current()) return;
         }
-        state.result = { ...state.result, pending: false, error: true, reason: 'stale' };
+        state.result = { ...state.result, retrying: false, pending: false, error: true, reason: 'stale' };
       } else state.result = result;
     } catch (error) {
-      if (current()) state.result = { ...state.result, pending: false, error: true, reason: error.code || 'request' };
+      if (current()) state.result = { ...state.result, retrying: false, pending: false, error: true, reason: error.code || 'request' };
     }
     if (current()) render();
   }, 250);
