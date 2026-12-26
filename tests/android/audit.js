@@ -242,16 +242,38 @@ const actions=async(r,tag,run)=>{try{
  emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
  await run(collect)
  }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
-if(w===844){await go('files');await shot('files');continue}
-for(const route of ['knowledge','inbox','notifications','files','project/'+id+'/list','project/'+id+'/timeline','settings/notif-delivery','settings/notif-push','members']){await go(route);await shot(route.split('/').pop());if(route==='knowledge')emit(pfx+'tiles',await page.locator('.knowledge-preview-card:visible').evaluateAll(a=>a.map(e=>{let b=e.getBoundingClientRect();return [b.top,b.bottom]})))}
-await actions('settings/language','settings',async snap=>{await by('toggleSettingsSearch').click();const q=page.locator('#settings-find-mobile');await q.click();await q.fill(lang==='en'?'a':'а');await snap('results');await by('findSetting').click();await delay(900);if(isKeyboard())await press();await snap('opened');await press();await snap('back');emit(pfx+'value',await q.inputValue())})
-for(const scale of ['1.3','1.5','1.0']){
- await device.close()
- adb('shell','settings','put','system','font_scale',scale);await delay(1250);await open()
- await page.waitForTimeout(900)
- emit(pfx+'font',adb('shell','settings','get','system','font_scale'))
- if(scale==='1.0')continue
- await actions('task/sprint0','large'+scale,async snap=>{await page.locator('#d-title').waitFor({timeout:11000});await snap('title');emit(pfx+'title'+scale,await page.locator('#d-title').evaluate(t=>[t.scrollHeight,t.clientHeight,getComputedStyle(t).fontSize]));await go('members');await page.locator('#members-tab-roles').click();await snap('members')})
-}
+if(w===844) continue
+await actions('settings/notif-push','delivery',async snap=>{
+ const state=page.locator('[data-inbox-state]')
+ const display=async tag=>{await delay(850);emit(pfx+'result'+tag,await state.textContent());await snap(tag)}
+ if(w===320){
+  await display('initial')
+  adb('shell','pm','grant',pkg,'android.permission.POST_NOTIFICATIONS');await page.reload();await delay(1300)
+  await page.locator('[data-a=connectPush]:not([data-mode]):visible').click();await display('enabled')
+ }
+ const base=api.listeners('request')[0]
+ let mode='pass'
+ const simulate=(req,res)=>{
+ if(req.url!='/api/notifications/android'||mode==='pass')return base.call(api,req,res)
+ if(mode==='offline')return req.socket.destroy()
+ res.writeHead(Number(mode));res.end()
+ }
+ api.removeListener('request',base);api.on('request',simulate)
+ try{
+ for(mode of ['401','offline','503','pass']){
+ const b=page.locator('[data-inbox-retry]:visible');await b.click({timeout:5000})
+ await page.waitForFunction(()=>!document.querySelector('[data-inbox-retry]')?.disabled,null,{timeout:12000})
+ await display(mode)
+ }
+ }finally{api.removeListener('request',simulate);api.on('request',base)}
+})
+await actions('graph','graph',async snap=>{
+ await delay(1500);await by('toggleGraphFocus').click();await page.fill('#graph-search','Spatial');await delay(1000)
+ if(isKeyboard())await press()
+ const list=page.locator('[data-a]:visible').evaluateAll(nodes=>nodes.map(el=>el.dataset.a).filter(a=>/graph/i.test(a)))
+ emit(pfx+'graphbuttons',await list)
+ const capture=t=>writeFileSync(out+pfx+t+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))
+ if(w===320){adb('shell','input','tap','160','286');await delay(800);capture('node')}
+})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
