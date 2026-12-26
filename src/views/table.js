@@ -75,6 +75,16 @@ export function tcell(t, c) {
       return `<td class="cellbtn" data-a="pop" data-pop="project" data-id="${t.id}"><span class="row" style="gap:6px"><span class="pdot" style="--c:${pColor(proj(t.project))}"></span><span class="trunc" translate="no">${esc(proj(t.project).name)}</span></span></td>`;
   }
 }
+function columnLabel(expanded) {
+  return expanded ? (isRussian() ? 'Основные столбцы' : 'Key columns') : isRussian() ? 'Все столбцы' : 'All columns';
+}
+export function projectColumnToggle(key) {
+  if (!matchMedia('(min-width:641px) and (max-width:1024px)').matches) return '';
+  const expanded = S.ui.expandedTaskTable === key;
+  const label = columnLabel(expanded);
+  return `<button class="ibtn" data-a="toggleTaskColumns" data-key="${esc(key)}" aria-expanded="${expanded}" aria-label="${label}" title="${label}">${ic('columns-3', 16)}</button>`;
+}
+
 export function tableHtml(ts, key, p) {
   const pageKey = `table:${key}`;
   const window = listWindow(ts, S.ui.listPages?.[pageKey]);
@@ -105,13 +115,13 @@ export function tableHtml(ts, key, p) {
       'No tasks match these filters.',
       `<button class="btn btn-secondary btn-sm" data-a="clearFilters" data-key="${key}">Clear filters</button>`,
     );
-  const mode = expanded ? (isRussian() ? 'Основные столбцы' : 'Key columns') : isRussian() ? 'Все столбцы' : 'All columns';
-  return `${canExpand ? `<button class="btn btn-ghost btn-sm hide-m" style="align-self:flex-end" data-a="toggleTaskColumns" data-key="${esc(key)}" aria-expanded="${expanded}" translate="no">${mode}</button>` : ''}<div class="tbl-wrap hide-m" data-keep="tbl:${key}"><table class="tbl" style="width:${totalW}px" aria-label="Tasks table">
+  const mode = columnLabel(expanded);
+  return `${canExpand && !p ? `<button class="btn btn-ghost btn-sm hide-m" style="align-self:flex-end" data-a="toggleTaskColumns" data-key="${esc(key)}" aria-expanded="${expanded}" translate="no">${mode}</button>` : ''}<div class="tbl-wrap hide-m" data-keep="tbl:${key}"><table class="tbl" style="width:${totalW}px" aria-label="Tasks table">
     <colgroup>${cols.map(c => `<col data-col="${c[0]}" style="width:${w(c)}px">`).join('')}</colgroup>
     <thead><tr>${cols.map(c => `<th class="${c[0] === 'title' ? 'sticky' : ''}" style="position:sticky" scope="col"><div class="thi" data-a="sortBy" data-key="${key}" data-f="${['labels', 'deps'].includes(c[0]) ? 'manual' : c[0]}">${c[1]}${v.sort.f === c[0] ? ic(v.sort.dir > 0 ? 'arrow-up' : 'arrow-down', 11) : ''}</div><span class="rsz" data-rsz="${c[0]}" data-key="${key}" aria-hidden="true"></span></th>`).join('')}</tr></thead>
     <tbody>${groups
       .map(
-        g => `${v.group !== 'none' ? `<tr class="grow-row"><td class="sticky" colspan="${cols.length}"><span class="row" style="gap:6px">${g.html || ''}<span ${(v.group === 'project' || v.group === 'assignee') && g.key !== 'none' ? 'translate="no"' : ''}>${esc(g.name)}</span><span class="faint" style="font-weight:500">${g.tasks.length}</span></span></td></tr>` : ''}
+        g => `${v.group !== 'none' ? `<tr class="grow-row" data-empty="${!g.tasks.length}"><td class="sticky" colspan="${cols.length}"><span class="row" style="gap:6px">${g.html || ''}<span ${(v.group === 'project' || v.group === 'assignee') && g.key !== 'none' ? 'translate="no"' : ''}>${esc(g.name)}</span><span class="faint" style="font-weight:500">${g.tasks.length}</span></span></td></tr>` : ''}
       ${g.tasks.map(t => `<tr data-ctx="task" data-id="${t.id}">${cols.map(c => tcell(t, c[0])).join('')}</tr>`).join('')}`,
       )
       .join('')}

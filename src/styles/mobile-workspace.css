@@ -717,3 +717,12 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
     row-gap: 4px;
   }
 }
+@media (min-width: 641px) and (max-height: 500px) {
+  .tbl-wrap .tbl .grow-row[data-empty='true'] {
+    display: none;
+  }
+  .pbody:has(.tbl-wrap) .toolbar {
+    padding-block: 2px;
+    margin-block: 0;
+  }
+}
