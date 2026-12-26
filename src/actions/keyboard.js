@@ -261,6 +261,11 @@ document.addEventListener('keydown', e => {
       A.clearFileSelection();
       return;
     }
+    if (t.matches('input[data-in="viewQ"]')) {
+      e.preventDefault();
+      t.blur();
+      return;
+    }
     if (t.value && t.id === 'graph-search') {
       e.preventDefault();
       t.blur();
