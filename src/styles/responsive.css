@@ -762,3 +762,38 @@
     scroll-margin-block: 6px;
   }
 }
+
+@supports (field-sizing: content) {
+  #d-title {
+    field-sizing: content;
+    height: auto !important;
+    min-height: calc(1.3em + 8px);
+  }
+}
+@media (max-width: 900px) {
+  #app .bottomnav button span:not(.bdot) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .tabs:has(#members-tab-roles) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .tabs [id^='members-tab-'] {
+    min-height: 44px;
+    height: auto;
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .drawer .ttl-edit {
+    overflow-wrap: anywhere;
+  }
+  .drawer .btn {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

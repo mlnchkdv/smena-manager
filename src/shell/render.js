@@ -631,7 +631,14 @@ export function countUp() {
     requestAnimationFrame(step);
   }
 }
+function fitTaskTitle() {
+  const title = document.getElementById('d-title');
+  if (title) autosize(title);
+}
+window.addEventListener('resize', fitTaskTitle);
+document.fonts?.addEventListener('loadingdone', fitTaskTitle);
 export function autosize(el) {
+  if (el.id === 'd-title' && globalThis.CSS?.supports('field-sizing', 'content')) return;
   el.style.height = 'auto';
   el.style.height = el.scrollHeight + 'px';
 }
