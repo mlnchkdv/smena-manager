@@ -10,12 +10,18 @@ import { actHtml, miniRow } from '../components/task-list.js';
 import { projectCycleSummary } from '../ui/project-cycle-summary.js';
 import { isRussian, t as tr } from '../core/i18n.js';
 import { projectMaterialActivity } from '../shared/project-material-activity.js';
+import { demandFilePage } from '../features/file-catalog-demand.js';
 
 const materialKey = Symbol('project material');
 
 function projectEvents(p) {
+  // A cold workspace can hold just the catalog manifest. Reuse the paged
+  // loader with the project's permissions rather than hydrating every file.
+  const page = demandFilePage({ context: p.id, project: p.id, sort: 'date', limit: 25, offset: 0 }, 'activity:' + p.id);
+  const recent = page ? new Set(page.files?.map(file => file.id)) : null;
   const events = D().activity.filter(a => a.project === p.id);
   for (const material of projectMaterialActivity(D(), p, S.ui.currentUser?.role)) {
+    if (material.kind === 'file' && recent && !recent.has(material.id)) continue;
     events.push({ at: material.at, [materialKey]: material });
   }
   return events;

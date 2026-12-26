@@ -242,8 +242,8 @@ public final class MainActivity extends Activity {
 
     private void customize() {
         java.util.ArrayList<Section> items = ordered();
-        // AlertDialog can stack its footer buttons after measuring custom content.
-        // Leave room for both actions even with a large system font.
+        // Measure the actions in the same column as the weighted list. Android's
+        // stock button panel can stack after the list has taken all available height.
         ScrollView scroll = new ScrollView(this) {
             @Override protected void onMeasure(int width, int height) {
                 android.content.res.Configuration config = getResources().getConfiguration();
@@ -266,10 +266,18 @@ public final class MainActivity extends Activity {
         list.addView(rows, MATCH, WRAP);
         scroll.addView(list);
         java.util.Map<Section, android.widget.CheckBox> choices = new java.util.HashMap<>();
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.choose)
-            .setView(content)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.save, (d, which) -> {
+        LinearLayout actions = stack(true);
+        actions.setPadding(dp(8), dp(6), dp(8), dp(8));
+        Button cancel = button(android.R.string.cancel, R.color.surface, false);
+        Button save = button(R.string.save, R.color.action, true);
+        save.setTextSize(15);
+        actions.addView(cancel, new LinearLayout.LayoutParams(0, MATCH, 1));
+        actions.addView(new View(this), dp(6), 1);
+        actions.addView(save, new LinearLayout.LayoutParams(0, WRAP, 1));
+        content.addView(actions, MATCH, WRAP);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.choose).setView(content).create();
+        cancel.setOnClickListener(v -> dialog.cancel());
+        save.setOnClickListener(v -> {
                 SharedPreferences.Editor editor = prefs.edit();
                 java.util.List<String> order = new java.util.ArrayList<>();
                 for (Section item : items) {
@@ -278,7 +286,8 @@ public final class MainActivity extends Activity {
                 }
                 editor.putString("tileOrder", android.text.TextUtils.join(",", order)).apply();
                 renderSections();
-            }).create();
+                dialog.dismiss();
+        });
         for (Section section : items) {
             LinearLayout row = stack(true);
             android.widget.CheckBox choice = new android.widget.CheckBox(this);
@@ -287,7 +296,7 @@ public final class MainActivity extends Activity {
             choice.setChecked(enabled(section));
             choice.setMinHeight(dp(48));
             choice.setOnCheckedChangeListener((box, checked) -> {
-                updateShortcutCount(dialog, choices.values());
+                updateShortcutCount(dialog, save, choices.values());
             });
             row.addView(choice, new LinearLayout.LayoutParams(0, WRAP, 1));
             for (int step : new int[]{-1, 1}) {
@@ -314,18 +323,19 @@ public final class MainActivity extends Activity {
         }
         updateArrows(rows);
         dialog.show();
-        updateShortcutCount(dialog, choices.values());
+        updateShortcutCount(dialog, save, choices.values());
         android.content.res.Configuration config = getResources().getConfiguration();
         if (config.screenHeightDp <= 500 || config.fontScale >= 1.3f) {
             dialog.getWindow().setLayout(MATCH, MATCH);
         }
     }
 
-    private void updateShortcutCount(AlertDialog dialog, java.util.Collection<android.widget.CheckBox> choices) {
+    private void updateShortcutCount(AlertDialog dialog, Button save, java.util.Collection<android.widget.CheckBox> choices) {
         int count = 0;
         for (android.widget.CheckBox item : choices) if (item.isChecked()) count++;
         dialog.setTitle(getString(R.string.choose) + " · " + count + "/" + choices.size());
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(count > 0);
+        save.setEnabled(count > 0);
+        save.setAlpha(count > 0 ? 1f : .45f);
     }
 
     private void updateArrows(LinearLayout rows) {

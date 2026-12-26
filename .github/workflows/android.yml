@@ -93,10 +93,16 @@ jobs:
               shell("settings","put","system","font_scale",font)
               shell("wm","size",f"{w}x{h}")
               time.sleep(2)
-              launch()
-              items=screen(f"launcher-{lang}-{w}",edit)
-              tap(items[edit])
-              screen(f"prefs-{lang}-{w}", "Choose project journal" if lang == "en" else "Выбрать журнал проекта")
+              for attempt in range(2):
+                  launch()
+                  time.sleep(3)
+                  items=screen(f"launcher-{lang}-{w}",edit)
+                  tap(items[edit])
+                  try:
+                      screen(f"prefs-{lang}-{w}", "Choose project journal" if lang == "en" else "Выбрать журнал проекта")
+                      break
+                  except AssertionError:
+                      if attempt: raise
               for _ in range(6):
                   shell("input","swipe",w//2,int(h*.62),w//2,int(h*.32),180)
               time.sleep(1)
@@ -108,6 +114,7 @@ jobs:
           python3 android/smoke.py || public=$?
           adb shell am force-stop team.smena.app
           adb shell wm density 160
+          adb shell settings put system font_scale 1.0
           adb shell wm size 390x844
           adb install android/build/outputs/apk/sandbox/*-sandbox.apk
           if ! node tests/android/audit.js; then

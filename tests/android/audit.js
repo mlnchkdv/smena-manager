@@ -248,9 +248,9 @@ const run=async(r,tag,fn)=>{
 const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click();await a.fill(value);await delay(750)}
 const hide=async()=>{if(isKeyboard())await press()}
 await run('project/'+id+'/activity','feed',async snap=>{
- await snap('main')
+ await delay(1700);await snap('main')
  const file=page.locator('.feed [data-a="previewFile"]').first()
- await file.click();await page.locator('#mt-filePreview').waitFor();await snap('file');await press()
+ if(await file.count()){await file.click();await page.locator('#mt-filePreview').waitFor();await snap('file');await press()}else emit(pfx+'file','problem','missing file')
  await page.locator('.feed [data-r=whiteboard]').first().click();await page.locator('.project-whiteboard').waitFor();await snap('canvas')
 })
 }
