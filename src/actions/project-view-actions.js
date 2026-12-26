@@ -87,6 +87,11 @@ A.goTasks = el => {
   }
   go('tasks');
 };
+A.toggleTaskColumns = el => {
+  S.ui.expandedTaskTable = S.ui.expandedTaskTable === el.dataset.key ? null : el.dataset.key;
+  render();
+  document.querySelector('[data-a="toggleTaskColumns"]')?.focus({ preventScroll: true });
+};
 A.goFilteredList = el => {
   const v = viewOf('p:' + el.dataset.id);
   v.q = '';

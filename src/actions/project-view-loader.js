@@ -19,6 +19,7 @@ export function registerProjectViewActions(actions, inputs) {
       'delView',
       'goTasks',
       'goFilteredList',
+      'toggleTaskColumns',
       'goCycleTasks',
       'openProjectAutomations',
       'newProject',
