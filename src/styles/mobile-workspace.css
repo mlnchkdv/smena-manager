@@ -641,3 +641,7 @@
     overflow-wrap: anywhere;
   }
 }
+/* The focused canvas occupies the entire visual viewport. */
+body:has(.project-whiteboard.is-focused) .bottomnav {
+  display: none;
+}
