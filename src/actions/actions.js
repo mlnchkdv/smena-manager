@@ -1124,10 +1124,10 @@ A.clearFileFilters = () => {
   render();
   document.getElementById('workspace-file-q')?.focus({ preventScroll: true });
 };
-A.clearFileQuery = () => {
+A.clearFileQuery = (_el, refocus = true) => {
   S.ui.fileQ = '';
   render();
-  document.getElementById('workspace-file-q')?.focus({ preventScroll: true });
+  if (refocus) document.getElementById('workspace-file-q')?.focus({ preventScroll: true });
 };
 A.resetFilePanelFilters = () => {
   S.ui.fileType = 'all';

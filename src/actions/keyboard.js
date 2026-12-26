@@ -272,6 +272,16 @@ document.addEventListener('keydown', e => {
       A.clearGraphQuery(null, false);
       return;
     }
+    if (
+      globalThis.SmenaSession && S.ui.fileQ && !S.ui.drawer && !S.ui.mnav &&
+      (t.id === 'workspace-file-q' || !typing) && document.getElementById('workspace-file-q')?.getClientRects().length &&
+      !document.querySelector('.files-filter-options[open], .ui-menu[open]')
+    ) {
+      e.preventDefault();
+      if (t.id === 'workspace-file-q') t.blur();
+      A.clearFileQuery(null, false);
+      return;
+    }
     if (t.value && ['workspace-file-q', 'knowledge-search'].includes(t.id)) {
       e.preventDefault();
       if (t.id === 'workspace-file-q') A.clearFileQuery();
