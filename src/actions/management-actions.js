@@ -915,8 +915,8 @@ handlers.A.toggleHtmlInteraction = el => {
   confirmDlg({
     title: isRussian() ? 'Включить скрипты?' : 'Enable scripts?',
     body: isRussian()
-      ? 'Браузер запустит код внутри HTML-файла. Продолжайте, только если доверяете источнику.'
-      : 'The browser will run code embedded in this HTML file. Continue only if you trust its source.',
+      ? `Скрипты файла «${m.file.name}» будут выполнены. Продолжайте, только если доверяете источнику.`
+      : `Scripts in “${m.file.name}” will run. Continue only if you trust the source.`,
     ok: isRussian() ? 'Включить скрипты' : 'Enable scripts',
     danger: false,
     run: toggle,
