@@ -235,3 +235,19 @@
     min-height: 44px;
   }
 }
+
+@media (max-width: 900px) {
+  #app .notifications-page.layout-reading {
+    padding: 0 16px 16px;
+  }
+  #app .inbox-feed > .event-modes {
+    margin-inline-start: 16px;
+  }
+  #app .notifications-page > .event-modes {
+    margin-inline-start: 0;
+  }
+  #app :is(.notifications-page, .inbox-feed) > .event-modes {
+    margin-block: 6px;
+    min-height: 44px;
+  }
+}

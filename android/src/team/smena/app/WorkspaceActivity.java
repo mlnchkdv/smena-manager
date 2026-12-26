@@ -184,6 +184,10 @@ public final class WorkspaceActivity extends Activity {
             if (fields.length == 0) return;
             if (fields.length == 3 && "status".equals(fields[0])) {
                 reply.postMessage(InboxJob.status(this, fields[1], fields[2]));
+            } else if (fields.length == 3 && "check".equals(fields[0])) {
+                InboxJob.checkNow(getApplicationContext(), fields[1], fields[2], () -> {
+                    if (!isDestroyed() && !isFinishing() && appDocument()) reply.postMessage("refresh");
+                });
             } else if ("settings".equals(fields[0])) {
                 startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));

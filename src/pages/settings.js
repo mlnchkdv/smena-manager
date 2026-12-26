@@ -444,7 +444,7 @@ ${srow(
           ) +
           '<div class="col" style="gap:12px">' +
           (globalThis.SmenaInbox
-            ? `<span class="hint" role="status" data-inbox-state></span><button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="settings" hidden>${ru ? 'Настройки Android' : 'Android settings'}</button>`
+            ? `<span class="hint" role="status" data-inbox-state></span><button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="settings" hidden>${ru ? 'Настройки Android' : 'Android settings'}</button><button type="button" class="btn btn-secondary" data-inbox-retry hidden>${ru ? 'Проверить сейчас' : 'Check now'}</button>`
             : ru
               ? 'Обновите приложение для системных уведомлений.'
               : 'Update the app for Android notifications.') +
@@ -479,6 +479,17 @@ ${srow(
       );
     }
     case 'notif-delivery':
+      if (globalThis.SmenaInbox || /SmenaAndroid/.test(navigator.userAgent)) {
+        return (
+          H(
+            isRussian()
+              ? 'Здесь проверяются почта и Web Push для браузеров. Уведомления этого устройства настраиваются отдельно.'
+              : 'These checks cover email and browser push. Android alerts are managed separately.',
+          ) +
+          `<button class="btn btn-secondary" translate="no" data-a="go" data-r="settings" data-sec="notif-push">${isRussian() ? 'Открыть уведомления Android' : 'Open Android notifications'}</button>` +
+          deliveryStatusPanel({ standalone: true })
+        );
+      }
       return (
         H(
           isRussian()
@@ -570,7 +581,7 @@ function refreshInboxState() {
   bridge.onmessage = event => {
     if (!panel.isConnected) return;
     if (event.data === 'refresh') return refreshInboxState();
-    const [state, at] = event.data.split(':');
+    const [state, at, result] = event.data.split(':');
     const on = state === 'on';
     const paused = state === 'paused';
     const blocked = state === 'blocked' || paused;
@@ -590,6 +601,25 @@ function refreshInboxState() {
     buttons[0].hidden = on || paused;
     buttons[1].hidden = !on && !paused && state !== 'other';
     buttons[2].hidden = !blocked;
+    const retry = panel.parentElement.querySelector('[data-inbox-retry]');
+    if (!retry) return;
+    retry.hidden = !on || !result;
+    retry.disabled = false;
+    if (on && result) {
+      const reason = {
+        offline: label('Network unavailable. Will retry.', 'Нет сети. Повторим проверку.'),
+        auth: label('Sign in again', 'Войдите снова'),
+        failed: label('Server check failed', 'Сервер не подтвердил проверку'),
+        waiting: label('First check pending', 'Ожидаем первую проверку'),
+        ok: label('Check passed', 'Проверка успешна'),
+      }[result];
+      if (reason) panel.textContent += ' · ' + reason;
+      retry.onclick = () => {
+        retry.disabled = true;
+        panel.textContent = label('Checking…', 'Проверяем…');
+        bridge.postMessage('check:' + scope);
+      };
+    }
   };
   bridge.postMessage('status:' + scope);
 }

@@ -38,7 +38,8 @@ public final class InboxJob extends JobService {
         if (job == null) return "off:0";
         if (!workspace.equals(job.getExtras().getString("workspace")) ||
                 !account.equals(job.getExtras().getString("account"))) return "other:0";
-        return "on:" + c.getSharedPreferences(CHANNEL, MODE_PRIVATE).getLong("checked", 0);
+        SharedPreferences prefs = c.getSharedPreferences(CHANNEL, MODE_PRIVATE);
+        return "on:" + prefs.getLong("checked", 0) + ":" + prefs.getString("result", "waiting");
     }
 
     static void stop(Context c) {
@@ -72,38 +73,66 @@ public final class InboxJob extends JobService {
             .setAutoCancel(true).setContentIntent(open).build());
     }
 
+    // Only the scheduled job advances the notification watermark.
+    private static long fetchLatest(PersistableBundle scope, String cookie) {
+        if (cookie == null || cookie.isEmpty()) return -2;
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(BuildConfig.WEB_ORIGIN + "/api/notifications/android").openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setReadTimeout(10000);
+            connection.setConnectTimeout(10000);
+            connection.setRequestProperty("Cookie", cookie);
+            connection.setRequestProperty("X-Smena-Workspace", scope.getString("workspace"));
+            connection.setRequestProperty("X-Smena-Account", scope.getString("account"));
+            int status = connection.getResponseCode();
+            if (status == 401) return -2;
+            if (status != 200) return -3;
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
+                return new JSONObject(r.readLine()).getLong("latest");
+            }
+        } catch (java.io.IOException offline) {
+            return -1;
+        } catch (Exception invalidResponse) {
+            return -3;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static boolean record(SharedPreferences prefs, PersistableBundle scope, long latest) {
+        if (!scope.getString("key").equals(prefs.getString("key",""))) return false;
+        SharedPreferences.Editor edit = prefs.edit();
+        if (latest >= 0) edit.putLong("checked", System.currentTimeMillis());
+        edit.putString("result", latest >= 0 ? "ok" : latest == -2 ? "auth" : latest == -1 ? "offline" : "failed").apply();
+        return true;
+    }
+
+    static void checkNow(Context c, String workspace, String account, Runnable done) {
+        JobInfo job = c.getSystemService(JobScheduler.class).getPendingJob(ID);
+        if (job == null || !status(c, workspace, account).startsWith("on:")) { done.run(); return; }
+        String cookie = CookieManager.getInstance().getCookie(BuildConfig.WEB_ORIGIN);
+        new Thread(() -> {
+            long latest = fetchLatest(job.getExtras(), cookie);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                record(c.getSharedPreferences(CHANNEL, MODE_PRIVATE), job.getExtras(), latest);
+                done.run();
+            });
+        }, "inbox-manual").start();
+    }
+
     @Override public boolean onStartJob(JobParameters params) {
         String cookie = CookieManager.getInstance().getCookie(BuildConfig.WEB_ORIGIN);
-        if (cookie == null || !allowed(this)) return false;
+        if (!allowed(this)) return false;
         running = params;
         new Thread(() -> {
-            HttpURLConnection connection = null;
-            long newest = -1;
-            try {
-                connection = (HttpURLConnection) new URL(BuildConfig.WEB_ORIGIN + "/api/notifications/android").openConnection();
-                connection.setInstanceFollowRedirects(false);
-                connection.setUseCaches(false);
-                connection.setReadTimeout(10000);
-                connection.setConnectTimeout(10000);
-                connection.setRequestProperty("Cookie", cookie);
-                connection.setRequestProperty("X-Smena-Workspace", params.getExtras().getString("workspace"));
-                connection.setRequestProperty("X-Smena-Account", params.getExtras().getString("account"));
-                if (connection.getResponseCode() == 200) {
-                    try (BufferedReader r = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
-                        newest = new JSONObject(r.readLine()).getLong("latest");
-                    }
-                }
-            } catch (Exception ignored) {
-                // Next scheduled check will retry. Do not log account or cookie data.
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
-            final long latest = newest;
+            final long latest = fetchLatest(params.getExtras(), cookie);
             getMainExecutorCompat(() -> {
                 if (running != params) return;
                 running = null;
                 SharedPreferences prefs = getSharedPreferences(CHANNEL, MODE_PRIVATE);
-                boolean current = params.getExtras().getString("key").equals(prefs.getString("key",""));
+                boolean current = record(prefs, params.getExtras(), latest);
                 if (current && latest >= 0) prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
                 if (current && latest > prefs.getLong("since",0)) {
                     show(this, false);

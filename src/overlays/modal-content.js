@@ -1,4 +1,4 @@
-import { compactTitle } from '../ui/compact-title.js';
+import { compactFileTitle } from '../ui/compact-title.js';
 import { isHtmlFile } from '../shared/file-preview-policy.js';
 /* ---------------- MODALS ---------------- */
 import { MOD, TODAY, ago, diffD, esc, fmtDate, parse } from '../core/utils.js';
@@ -401,7 +401,7 @@ export function filePreviewModal(m, H) {
       ? 'В безопасном режиме скрипты отключены. Интерактивный режим запускает встроенные скрипты файла. Включайте его только для файлов из доверенного источника.'
       : 'Safe mode keeps scripts off. Interactive mode runs scripts embedded in the file. Use it only for files from a trusted source.';
     return `<header class="html-reader-bar">
-      <h2 id="mt-filePreview" tabindex="0" title="${esc(f.name)}" translate="no">${compactTitle(f.name)}</h2>
+      <h2 id="mt-filePreview" tabindex="0" title="${esc(f.name)}" translate="no">${compactFileTitle(f.name)}</h2>
       ${navigation}
       <button type="button" id="html-reader-mode" class="btn btn-secondary html-reader-mode" data-a="toggleHtmlInteraction" data-id="${esc(f.id)}" aria-label="${action}" aria-describedby="html-reader-mode-help" title="${action}" translate="no">${ic(m.interactiveHtml ? 'code' : 'shield-check', 15)}${m.interactiveHtml ? interactiveMode : safeMode}</button>
       <details class="ui-menu html-reader-menu" ${disclosureAttributes('html-reader:' + m.previewInstance)}><summary class="ibtn" aria-label="More actions" title="${tr('More actions')}">${ic('ellipsis', 18)}</summary><div>

@@ -126,7 +126,9 @@ export function pageInbox() {
                     : S.ui.inboxUnread
                       ? 'No unread notifications in this category.'
                       : 'New mentions, assignments, and comments will show up here.',
-                  '',
+                  !hasEvents && !query
+                    ? '<button class="btn btn-secondary btn-sm" data-a="go" data-r="settings" data-sec="notif-mentions">Notification preferences</button>'
+                    : '',
                   'sm',
                 )
           }
