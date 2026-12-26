@@ -6,6 +6,8 @@ export function compactTitle(name, tail = 12) {
 }
 
 export function compactFileTitle(name) {
-  const suffix = String(name).match(/(?:[ _-]v?\d{1,4})?\.[a-z0-9]{1,8}$/i)?.[0];
-  return compactTitle(name, suffix?.length || 7);
+  const match = String(name).match(/^(.+?)([ _-]?(?:\d{4}[-_.]\d{2}[-_.]\d{2}|v\d{1,5}))?(\.[a-z0-9]{1,8})$/i);
+  if (!match) return esc(name);
+  const [, stem, version, extension] = match;
+  return `<span class="file-stem">${esc(stem)}</span><span class="file-version">${esc(version || '')}<span class="file-extension">${esc(extension)}</span></span>`;
 }
