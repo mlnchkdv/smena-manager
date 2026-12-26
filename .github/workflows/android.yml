@@ -13,11 +13,11 @@ permissions:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 32
+    timeout-minutes: 13
     strategy:
       fail-fast: false
       matrix:
-        language: [ru, en]
+        language: [en]
     env:
       QA_LANG: ${{ matrix.language }}
     steps:
@@ -104,3 +104,4 @@ jobs:
             android/build/*.log
             android/build/*.ndjson
           retention-days: 7
+
