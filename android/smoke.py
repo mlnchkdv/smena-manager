@@ -64,17 +64,23 @@ def check_account_prompt(button):
         focus = next((line for line in shell("dumpsys", "window").splitlines() if "mCurrentFocus=" in line), "")
         if any(provider in focus for provider in ("com.google.android.gms/", "com.android.settings/", "com.android.credentialmanager/", "com.google.android.gms.ui/")):
             print("System sign-in window:", focus)
-            # With no accounts the selector can forward to Google Play services.
-            # Wait for the transition, then dismiss only system account screens.
-            time.sleep(7)
-            (OUT / "google-prompt.png").write_bytes(adb("exec-out", "screencap", "-p"))
-            for _ in range(4):
+            # The credential selector can hand off to Play services. Never send
+            # repeated Back events into the workspace while the system is returning.
+            providers = ("com.google.android.gms/", "com.android.settings/",
+                         "com.android.credentialmanager/", "com.google.android.gms.ui/")
+            time.sleep(8)
+            previous = ""
+            for _ in range(10):
                 current = next((line for line in shell("dumpsys", "window").splitlines() if "mCurrentFocus=" in line), "")
                 if APP + "/" in current:
                     break
-                if "com.google.android.gms/" in current or "com.android.credentialmanager/" in current or "com.android.settings/" in current:
-                    shell("input", "keyevent", "BACK")
-                time.sleep(2)
+                if current == previous and any(provider in current for provider in providers):
+                    (OUT / "google-prompt.png").write_bytes(adb("exec-out", "screencap", "-p"))
+                    if current in shell("dumpsys", "window"):
+                        shell("input", "keyevent", "BACK")
+                    break
+                previous = current
+                time.sleep(1)
             break
     else:
         # A Google APIs image with no accounts can also reject the request directly.

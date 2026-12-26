@@ -288,3 +288,20 @@
     min-width: 0;
   }
 }
+@media (max-width: 640px), (pointer: coarse) {
+  .fitem button.obj { min-width: 48px; min-height: 48px; }
+  .notification-delivery-next > summary { min-height: 48px; align-content: center; cursor: pointer; }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .tl .bar[data-bar] {
+    overflow: visible;
+  }
+  .tl .bar[data-bar]::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0 -14px;
+    min-width: 48px;
+  }
+}
+.addcard:has(small.trunc) { flex-wrap: wrap; height: auto; min-height: 48px; }
+.addcard small.trunc { flex-basis: 100%; min-width: 0; text-align: start; }

@@ -8,7 +8,7 @@ export function researchFormFields(m) {
   const invalid = key => (m.fieldErrors?.[key] ? ` aria-invalid="true" aria-describedby="research-error-${key}"` : '');
   const message = key => (m.fieldErrors?.[key] ? `<small class="research-field-error" id="research-error-${key}">${esc(m.fieldErrors[key])}</small>` : '');
   const field = (key, label, value = '', type = 'text') =>
-    `<label class="field">${esc(label)}<input class="input" type="${type}" data-in="researchField" data-field="${key}" value="${esc(value ?? '')}" maxlength="${key === 'title' ? 240 : 8000}"${invalid(key)}>${message(key)}</label>`;
+    `<label class="field">${esc(label)}<input class="input" type="${type}" ${key === 'title' ? 'aria-required="true"' : ''} data-in="researchField" data-field="${key}" value="${esc(value ?? '')}" maxlength="${key === 'title' ? 240 : 8000}"${invalid(key)}>${message(key)}</label>`;
   const select = (key, label, value, options, searchable = false) =>
     `<label class="field">${esc(label)}<select class="select" data-in="researchField" data-field="${key}"${searchable ? ' data-searchable data-wrap-options' : ''}${invalid(key)}><option value="">${rw('Choose…', 'Выберите…')}</option>${options.map(([id, title, version]) => `<option value="${esc(id)}" ${value === id ? 'selected' : ''} ${version ? `data-context="${esc(version)}"` : ''}>${esc(title)}</option>`).join('')}</select>${message(key)}</label>`;
   const json = (key, label, value) =>
@@ -129,5 +129,5 @@ export function researchFormFields(m) {
       ? field('amendment', rw('Reason for this correction', 'Причина этого исправления'), data.amendment)
       : '';
   const tags = `<label class="field">${rw('Tags, separated by commas', 'Теги через запятую')}<input class="input" data-in="researchTags" value="${esc(m.rawTags ?? (record.tags || []).join(', '))}" maxlength="2400"></label>`;
-  return `${field('title', rw('Title', 'Название'), record.title)}${template}${kind === 'observation' ? notes : ''}${fields}${referenceSearch}${kind !== 'observation' ? additionalNotes : ''}${tags}${amendment}${researchEvidenceForm(m)}<details ${researchDisclosure(m, 'reviewer')}><summary>${rw('Review', 'Проверка')}</summary><div class="research-form-section">${reviewer}</div></details>`;
+  return `${field('title', rw('Title (required)', 'Название (обязательно)'), record.title)}${template}${kind === 'observation' ? notes : ''}${fields}${referenceSearch}${kind !== 'observation' ? additionalNotes : ''}${tags}${amendment}${researchEvidenceForm(m)}<details ${researchDisclosure(m, 'reviewer')}><summary>${rw('Review', 'Проверка')}</summary><div class="research-form-section">${reviewer}</div></details>`;
 }

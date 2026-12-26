@@ -908,9 +908,10 @@ A.researchEnable = async () => {
     }
   }
 };
-function researchFormError(m, fields, message = rw('Check the highlighted fields.', 'Проверьте выделенные поля.')) {
+function researchFormError(m, fields, message) {
   m.fieldErrors = fields;
-  m.error = message;
+  const count = Object.keys(fields).length;
+  m.error = message ?? (count > 1 ? rw(`Fields to check: ${count}`, `Проверьте поля: ${count}`) : '');
   render();
   requestAnimationFrame(() => {
     if (S.ui.modals.at(-1) !== m) return;
