@@ -922,7 +922,19 @@ function researchFormError(m, fields, message) {
     }
     const target = field?.matches('select.select-native') ? field.nextElementSibling : field || root?.querySelector('.research-validation-summary');
     target?.focus({ preventScroll: true });
-    (field?.closest('.field') || target)?.scrollIntoView({ block: 'nearest' });
+    const showError = () => {
+      if (!target?.isConnected || document.activeElement !== target) return;
+      const group = field?.closest('.field') || target;
+      group.scrollIntoView({ block: 'nearest' });
+      group.querySelector('.research-field-error')?.scrollIntoView({ block: 'nearest' });
+    };
+    showError();
+    if (globalThis.SmenaSession && target) {
+      // Android resizes the WebView after the invalid input receives focus.
+      const controller = new AbortController();
+      window.addEventListener('resize', showError, { signal: controller.signal });
+      setTimeout(() => controller.abort(), 800);
+    }
   });
 }
 function researchStartErrors(data) {

@@ -647,7 +647,7 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
 }
 /* adjustResize leaves as little as 82px while typing in landscape. */
 @media (min-width: 500px) and (max-height: 230px) {
-  .modal-wrap:has(> .modal :is(#f-title, #bookmark-url)) {
+  .modal-wrap:has(> .modal :is(#f-title, #bookmark-url, [data-a='researchSave'])) {
     padding: 0;
     & > .modal {
       display: grid;
@@ -691,5 +691,15 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
     & .modal-f .sp {
       display: none;
     }
+  }
+}
+@media (min-width: 500px) and (max-height: 230px) {
+  .modal-b.research-form .field:has(.research-field-error) {
+    display: grid;
+    gap: 2px;
+    scroll-margin: 2px;
+  }
+  .modal-b.research-form .research-field-error {
+    line-height: 1.2;
   }
 }
