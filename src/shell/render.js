@@ -179,6 +179,15 @@ export function tryFocus(key) {
   if (closed && !closed.querySelector(':scope > summary')?.contains(el)) el = closed.querySelector(':scope > summary');
   if (el && el.offsetParent !== null) {
     el.focus({ preventScroll: true });
+    if (el.matches('.files-page [data-a="previewFile"]')) {
+      requestAnimationFrame(() => {
+        if (document.activeElement !== el || !el.isConnected) return;
+        const nav = document.querySelector('.bottomnav');
+        if (!nav?.getClientRects().length) return;
+        const delta = el.getBoundingClientRect().bottom - nav.getBoundingClientRect().top;
+        if (delta > 0) document.getElementById('main-content')?.scrollBy(0, Math.ceil(delta) + 8);
+      });
+    }
     return document.activeElement === el;
   }
   return false;
