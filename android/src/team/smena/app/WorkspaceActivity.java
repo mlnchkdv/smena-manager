@@ -206,6 +206,8 @@ public final class WorkspaceActivity extends Activity {
             });
         }
         WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.SmenaTree=true;", origins);
+        if (getIntent().getBooleanExtra("pickJournal", false))
+            WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.smenaPickJournal=true;", origins);
         saver = new DocumentSaver(this, web, origins);
         sharedFiles = getIntent().getParcelableArrayListExtra("sharedFiles");
         sharedText = getIntent().getStringExtra("sharedText");

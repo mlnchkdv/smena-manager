@@ -48,4 +48,7 @@
     <string name="save_again">Save again</string>
     <string name="partial_save">Stopped. The selected file may be incomplete.</string>
     <string name="last_material">Last open item · %1$s</string>
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+    <string name="choose_journal">Journal</string>
 </resources>
