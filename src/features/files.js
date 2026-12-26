@@ -250,8 +250,20 @@ A.focusFileResults = () => {
 // Size changes affect the bounded folder page too. Debounce orientation and
 // browser resizing; never reset auth, selection, filters or stored preferences.
 let folderResizeTimer;
+let lastFileWidth = innerWidth,
+  lastFileHeight = innerHeight;
 window.addEventListener('resize', () => {
+  const heightOnly = lastFileWidth === innerWidth;
+  const grew = innerHeight > lastFileHeight;
+  lastFileWidth = innerWidth;
+  lastFileHeight = innerHeight;
   clearTimeout(folderResizeTimer);
+  // A full render replaces the focused field and asks WebView to reopen the IME.
+  const input = document.activeElement;
+  if (heightOnly && /SmenaAndroid/.test(navigator.userAgent) && input?.matches('#workspace-file-q')) {
+    if (grew) input.blur();
+    return;
+  }
   folderResizeTimer = setTimeout(() => {
     if (!S.ui.auth && (S.ui.route === 'files' || (S.ui.route === 'project' && S.ui.params.tab === 'files'))) render();
   }, 150);

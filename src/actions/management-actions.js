@@ -666,18 +666,26 @@ handlers.A.submitTask = () => {
   });
 };
 handlers.A.startComposer = el => {
-  S.ui.composer = { ctx: el.dataset.ctx, group: el.dataset.group, gb: JSON.parse(el.dataset.gb || '{}'), title: '' };
+  const { ctx, group } = el.dataset;
+  const gb = JSON.parse(el.dataset.gb || '{}');
+  const draftId = JSON.stringify([ctx, group, gb.project || projectFromKey(ctx) || curProjectId()]);
+  const title = deviceDraft('quickTask', draftId);
+  S.ui.composer = { ctx, group, gb, draftId, title: typeof title === 'string' ? title : '' };
   S.ui.collapsedGroups[`${el.dataset.ctx}:${el.dataset.group}`] = false;
   S.ui.pop = null;
   render();
   setTimeout(() => $('#composer-in')?.focus(), 0);
 };
-handlers.A.cancelComposer = () => {
+handlers.A.cancelComposer = el => {
+  if (el?.dataset?.a === 'cancelComposer' && S.ui.composer) writeDeviceDraft('quickTask', S.ui.composer.draftId, null);
   S.ui.composer = null;
   render();
 };
 handlers.IN.composer = el => {
-  if (S.ui.composer) S.ui.composer.title = el.value;
+  if (S.ui.composer) {
+    S.ui.composer.title = el.value;
+    writeDeviceDraft('quickTask', S.ui.composer.draftId, el.value);
+  }
 };
 handlers.KEY.commitComposer = () => A.commitComposer();
 handlers.A.commitComposer = () => {
@@ -695,6 +703,7 @@ handlers.A.commitComposer = () => {
   if (c.ctx === 'mytasks') f.assignee = D().me;
   c.title = v;
   if (mutateTaskCommand(() => createTask(f))) {
+    writeDeviceDraft('quickTask', c.draftId, null);
     c.title = '';
     render();
   }

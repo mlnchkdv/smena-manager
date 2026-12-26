@@ -110,9 +110,19 @@ function reconcileViewport() {
     compactControls = compact;
     if (S.ui.route === 'calendar' || S.ui.route === 'tasks' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar')) render();
   }
+  revealCompactInput();
   repositionPop();
   revealActiveSetting();
 }
+function revealCompactInput() {
+  const field = document.activeElement;
+  if (innerWidth > 900 || !field?.matches('#composer-in,#research-query')) return;
+  const target = field.closest('.composer,.research-search') || field;
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+}
+document.addEventListener('focusin', event => {
+  if (event.target.matches?.('#composer-in,#research-query')) requestAnimationFrame(revealCompactInput);
+});
 let viewportFrame;
 const scheduleViewport = () => {
   if (viewportFrame) return;
