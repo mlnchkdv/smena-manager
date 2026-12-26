@@ -61,7 +61,9 @@ test('permission reference reflects source restrictions and has no unsupported b
     esc: value => value,
     ic: () => '',
   };
-  vm.runInNewContext(source.slice(source.indexOf('export function permsTable'), source.indexOf('export function teamsGrid')).replace('export ', ''), context);
+  const table = source.match(/^export (function permsTable\(\) \{[\s\S]*?^\})/m);
+  assert.ok(table, 'Expected the exported permissions table renderer');
+  vm.runInNewContext(table[1], context);
   const cells = (html, label) =>
     html
       .split('<tr>')
