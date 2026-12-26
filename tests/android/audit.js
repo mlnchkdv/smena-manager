@@ -211,21 +211,6 @@ return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.path
 }
 
 try{
-for (const mode of ['yes','no']){
- adb('shell','cmd','uimode','night',mode);await delay(1700)
- const pkg='team.smena.app'
- adb('shell','cmd','locale','set-app-locales',pkg,'--locales',process.env.QA_LANG)
- for (const [w,h] of [[320,640],[390,844],[768,1024]]){
- adb('shell','wm','size',w+'x'+h)
- adb('shell','am','force-stop',pkg)
- adb('shell','am','start','-W','-n',pkg+'/.MainActivity')
- for(const tick of [0,800,1500]){if(tick) await delay(tick)
- writeFileSync(out+process.env.QA_LANG+'-'+w+'-cold'+mode+tick+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))}
- }
- adb('shell','am','force-stop',pkg)
-}
-adb('shell','wm','size','390x844')
-
  await open();const id=await login(); await saved();const record=await seed(id)
  const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
 writeFileSync(out+'back.log','')
@@ -258,56 +243,45 @@ const actions=async(r,tag,run)=>{try{
  await run(collect)
  }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
 if(w===844) continue
-await actions('home','pin',async snap=>{
- await saved()
- await device.close()
- adb('shell','am','force-stop',pkg)
- adb('shell','am','start','-W','-n',pkg+'/team.smena.app.MainActivity')
- async function tap(re,label){
- let b
- for(let i=0;i<3&&!b;i++){
- await delay(700)
- const path='/sdcard/quick-'+i+'.xml'
- if(!adb('shell','uiautomator','dump',path).includes('dumped'))continue
- const xml=adb('exec-out','cat',path)
- const node=(xml.match(/<node\b[^>]*>/g)||[]).find(n=>re.test(n))
- if(!node)continue
- b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+await actions('settings/notif-push','delivery',async snap=>{
+ const state=page.locator('[data-inbox-state]')
+ const display=async tag=>{await delay(850);emit(pfx+'result'+tag,await state.textContent());await snap(tag)}
+ if(w===320){
+  await display('initial')
+  adb('shell','pm','grant',pkg,'android.permission.POST_NOTIFICATIONS');await page.reload();await delay(1300)
+  await page.locator('[data-a=connectPush]:not([data-mode]):visible').click();await display('enabled')
  }
- writeFileSync(out+pfx+label+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))
- if(!b)throw Error('Missing '+label)
- const [,x,y,r,d]=b.map(Number)
- adb('shell','input','tap',String((x+r)>>1),String((y+d)>>1))
+ const base=api.listeners('request')[0]
+ let mode='pass'
+ const simulate=(req,res)=>{
+ if(req.url!='/api/notifications/android'||mode==='pass')return base.call(api,req,res)
+ if(mode==='offline')return req.socket.destroy()
+ res.writeHead(Number(mode));res.end()
  }
+ api.removeListener('request',base);api.on('request',simulate)
  try{
- await tap(/text="(?:Изменить|Edit)"/i,'editAccess')
- await tap(/text="(?:Журнал|Journal)"/i,'chooseJournal')
- ;[device]=await _android.devices()
- const view=await device.webView({pkg},{timeout:20000})
- page=await view.page()
- await page.waitForURL(origin+'/**',{timeout:20000})
- await delay(2400)
- await snap('select')
- const goJournal=page.locator('[data-r=project][data-tab=research]:visible').first()
- await goJournal.click({timeout:8000})
- const btn=page.locator('[data-a=researchPinAndroid]').first()
- await btn.waitFor({state:'attached',timeout:8500})
- await btn.evaluate(el=>{el.closest('details').open=true});await btn.click()
- await snap('journal')
- }catch(e){try{await device.close()}catch{}await open();throw e}
+ for(mode of ['offline','pass']){
+ if(mode==='offline')adb('reverse','--remove','tcp:5187')
+ else adb('reverse','tcp:5187','tcp:5187')
+ const b=page.locator('[data-inbox-retry]:visible');await b.click({timeout:5000})
+ await page.waitForFunction(()=>!document.querySelector('[data-inbox-retry]')?.disabled,null,{timeout:12000})
+ await display(mode)
+ }
+ }finally{adb('reverse','tcp:5187','tcp:5187');api.removeListener('request',simulate);api.on('request',base)}
 })
+
+await actions('notifications','history',async snap=>{await snap('empty')})
 if(w===768){
- await go('home')
- const resp=await page.evaluate(async()=>{
- const data=(await(await fetch('/api/workspace')).json()).data
- data.projects.forEach(p=>p.archived=true)
- return (await fetch('/api/workspace',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:data.revision,data})})).status
- })
- emit(pfx+'archive',resp)
- await page.addInitScript(()=>{window.smenaIncoming='text';window.smenaShareKind='link'})
- for(const ww of [768,390,320]){adb('shell','wm','size',ww+'x'+(ww===320?640:ww===390?844:1024));await delay(1000);await go('files')
- emit(lang+'-'+ww+'-share',await page.locator('[data-share-destination]').evaluateAll(els=>els.map(el=>el.parentElement.innerText.slice(0,200))))
- await shot('empty'+ww)}
+ await device.close()
+ adb('shell','settings','put','system','font_scale','1.5');await delay(1450)
+ await open();await delay(900)
+ for(const x of [768,390,320]){
+ adb('shell','wm','size',x+'x'+(x===768?1024:x===390?844:640));await delay(750)
+ await go('task/sprint0')
+ await page.locator('#d-title').waitFor()
+ await shot('title'+x)
+ emit(pfx+'project'+x,await page.locator('.drawer-h .pillbtn .trunc').evaluate(e=>[e.textContent,e.clientWidth,e.scrollWidth]))
+ }
 }
 }
 }finally{await device?.close();web.httpServer.close();api.close()}

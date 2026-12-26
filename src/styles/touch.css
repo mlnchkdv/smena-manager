@@ -226,3 +226,20 @@
 .home-deadline-more:not([open]) > summary .when-open {
   display: none;
 }
+
+@media (max-width: 640px) {
+  .drawer:not(.knowledge-drawer) .drawer-h:has(> .pillbtn) {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h > .pillbtn {
+    max-width: none;
+    padding-inline: 4px;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h > .pillbtn ~ .sp {
+    display: none;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h > .mono {
+    max-width: 23vw;
+  }
+}
