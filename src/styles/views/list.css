@@ -445,3 +445,23 @@
 .list-wrap {
   padding: 0 var(--gutter) 90px calc(var(--gutter) - 26px);
 }
+
+.overdue-summary {
+  position: relative;
+  padding-inline: var(--gutter);
+  flex-shrink: 0;
+}
+.overdue-summary summary {
+  padding: 12px 48px 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.overdue-summary > button {
+  position: absolute;
+  inset: 0 var(--gutter) auto auto;
+  min-height: 44px;
+  min-width: 44px;
+}
+.overdue-summary details[open] + button {
+  display: none;
+}
