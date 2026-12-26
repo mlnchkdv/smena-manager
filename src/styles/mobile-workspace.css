@@ -611,3 +611,38 @@
     font-size: 17px;
   }
 }
+
+@media (max-width: 900px) {
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .split-title,
+  .html-reader-bar #mt-filePreview:not(:focus) .split-title {
+    display: inline-flex;
+    max-width: 100%;
+    justify-content: start;
+    align-items: baseline;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .split-title > span:first-child,
+  .html-reader-bar #mt-filePreview:not(:focus) .split-title > span:first-child {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .split-title > span:last-child,
+  .html-reader-bar #mt-filePreview:not(:focus) .split-title > span:last-child {
+    flex: none;
+    max-width: 80%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .html-reader-bar #mt-filePreview:focus {
+    max-height: 24dvh;
+    overflow: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

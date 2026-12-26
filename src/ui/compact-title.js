@@ -7,5 +7,5 @@ export function compactTitle(name, tail = 12) {
 
 export function compactFileTitle(name) {
   const suffix = String(name).match(/(?:[ _-]v?\d{1,4})?\.[a-z0-9]{1,8}$/i)?.[0];
-  return compactTitle(name, suffix?.length || 7);
+  return compactTitle(name, Math.max(8, suffix?.length || 0));
 }
