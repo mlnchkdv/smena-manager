@@ -905,9 +905,22 @@ handlers.A.toggleHtmlWidth = el => {
 handlers.A.toggleHtmlInteraction = el => {
   const m = S.ui.modals.at(-1);
   if (m?.type !== 'filePreview' || m.preview?.kind !== 'html' || el.dataset.id !== m.file.id) return;
-  m.interactiveHtml = !m.interactiveHtml;
-  render();
-  document.getElementById('html-reader-mode')?.focus({ preventScroll: true });
+  const toggle = () => {
+    if (S.ui.modals.at(-1) !== m) return;
+    m.interactiveHtml = !m.interactiveHtml;
+    render();
+    document.getElementById('html-reader-mode')?.focus({ preventScroll: true });
+  };
+  if (m.interactiveHtml) return toggle();
+  confirmDlg({
+    title: isRussian() ? 'Включить скрипты?' : 'Enable scripts?',
+    body: isRussian()
+      ? 'Браузер запустит код внутри HTML-файла. Продолжайте, только если доверяете источнику.'
+      : 'The browser will run code embedded in this HTML file. Continue only if you trust its source.',
+    ok: isRussian() ? 'Включить скрипты' : 'Enable scripts',
+    danger: false,
+    run: toggle,
+  });
 };
 handlers.A.stepFilePreview = el => {
   const m = S.ui.modals.at(-1),

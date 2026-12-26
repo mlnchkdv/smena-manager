@@ -403,10 +403,10 @@ export function filePreviewModal(m, H) {
     return `<header class="html-reader-bar">
       <h2 id="mt-filePreview" tabindex="0" title="${esc(f.name)}" translate="no">${compactReaderTitle(f.name)}</h2>
       ${navigation}
-      <button type="button" id="html-reader-mode" class="btn btn-secondary html-reader-mode" data-a="toggleHtmlInteraction" data-id="${esc(f.id)}" aria-label="${action}" aria-describedby="html-reader-mode-help" title="${action}" translate="no">${ic(m.interactiveHtml ? 'code' : 'shield-check', 15)}${m.interactiveHtml ? interactiveMode : safeMode}</button>
+      <button type="button" id="html-reader-mode" class="btn btn-secondary html-reader-mode" data-a="toggleHtmlInteraction" data-id="${esc(f.id)}" aria-label="${action}" aria-describedby="html-reader-mode-help" title="${action}" translate="no">${ic(m.interactiveHtml ? 'code' : 'shield-check', 15)}${action}</button>
       <details class="ui-menu html-reader-menu" ${disclosureAttributes('html-reader:' + m.previewInstance)}><summary class="ibtn" aria-label="More actions" title="${tr('More actions')}">${ic('ellipsis', 18)}</summary><div>
       <p class="html-reader-name" translate="no">${esc(f.name)}</p>
-      <button class="btn btn-ghost" data-a="toggleHtmlWidth" aria-pressed="${!m.originalWidth}" translate="no">${ic('maximize', 15)}${isRussian() ? 'По ширине' : 'Fit width'}</button><p id="html-reader-mode-help" translate="no">${hint}</p>${metadata}
+      <button class="btn btn-ghost" data-a="toggleHtmlWidth" aria-pressed="${!m.originalWidth}" translate="no">${ic('maximize', 15)}${isRussian() ? 'По ширине' : 'Fit width'}</button><strong translate="no">${m.interactiveHtml ? interactiveMode : safeMode}</strong><p id="html-reader-mode-help" translate="no">${hint}</p>${metadata}
       ${f.storageName ? `<button class="btn btn-ghost" data-a="downloadStoredFile" data-id="${esc(f.id)}">${ic('download', 15)}Download</button>` : ''}
       ${fileActions}${related}</div></details>
       <button class="ibtn html-reader-close" data-a="closeModal" aria-label="Close" title="${tr('Close')}">${ic('x', 18)}</button>
