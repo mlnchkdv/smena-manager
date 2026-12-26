@@ -257,12 +257,12 @@ A.setKnowledgePresentation = () => {
   S.ui.knowledgePresentation = 'drawer';
   render();
 };
-A.clearSearchInput = el => {
+A.clearSearchInput = (el, refocus = true) => {
   const input = document.getElementById(el.dataset.input);
   if (!input?.matches('#search-page-q,#bookmark-search,input[data-in="viewQ"]')) return;
   input.value = '';
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  document.getElementById(el.dataset.input)?.focus({ preventScroll: true });
+  if (refocus) document.getElementById(el.dataset.input)?.focus({ preventScroll: true });
 };
 A.closeKnowledgeDrawer = () => {
   S.ui.knowledgeWikiTrail = [];
@@ -388,13 +388,13 @@ A.clearKnowledgeTag = () => {
   S.ui.knowledgeLimit = 200;
   render();
 };
-A.clearKnowledgeQuery = () => {
+A.clearKnowledgeQuery = (_el, refocus = true) => {
   S.ui.knowledgeOffset = 0;
   S.ui.knowledgeQuery = '';
   S.ui.knowledgeActive = null;
   S.ui.knowledgeLimit = 200;
   render();
-  document.getElementById('knowledge-search')?.focus({ preventScroll: true });
+  if (refocus) document.getElementById('knowledge-search')?.focus({ preventScroll: true });
 };
 A.loadMoreKnowledge = () => {
   S.ui.knowledgeLimit = Math.min(1000, (S.ui.knowledgeLimit || 200) + 200);

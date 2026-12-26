@@ -274,12 +274,19 @@ document.addEventListener('keydown', e => {
     }
     if (t.value && ['workspace-file-q', 'knowledge-search'].includes(t.id)) {
       e.preventDefault();
-      (t.id === 'workspace-file-q' ? A.clearFileQuery : A.clearKnowledgeQuery)();
+      if (t.id === 'workspace-file-q') A.clearFileQuery();
+      else {
+        const refocus = !globalThis.SmenaSession;
+        if (!refocus) t.blur();
+        A.clearKnowledgeQuery(null, refocus);
+      }
       return;
     }
     if (t.value && ['search-page-q', 'bookmark-search'].includes(t.id)) {
       e.preventDefault();
-      A.clearSearchInput({ dataset: { input: t.id } });
+      const refocus = !globalThis.SmenaSession;
+      if (!refocus) t.blur();
+      A.clearSearchInput({ dataset: { input: t.id } }, refocus);
       return;
     }
     const disclosure = document.querySelector('.files-filter-options.is-mobile[open], .knowledge-view-options[open], .knowledge-filter-options[open]');
