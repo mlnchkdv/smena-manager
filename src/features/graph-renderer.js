@@ -460,7 +460,13 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
       const compact = container.clientWidth <= 420 && graph.nodes.length <= 40;
       const limit = compact ? 1.65 : 1.2;
       cy.fit(undefined, compact ? 22 : padding);
-      if (cy.zoom() > limit) {
+      // Keep the explicit Fit command available for a whole-network overview.
+      if (container.clientWidth > 640 && container.clientHeight < 360 && cy.zoom() < 0.68 && cy.nodes().length) {
+        const chosen = cy.nodes(':selected').first();
+        const hub = chosen.length ? chosen : cy.nodes().max(node => node.degree(false)).ele;
+        cy.zoom(0.68);
+        cy.center(hub);
+      } else if (cy.zoom() > limit) {
         cy.zoom(limit);
         cy.center();
       }
