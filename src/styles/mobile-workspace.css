@@ -726,3 +726,16 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
     margin-block: 0;
   }
 }
+@media (pointer: coarse), (max-width: 1024px) {
+  .inbox-tabs .tab,
+  .panel-b button[class*='portfolio-status'],
+  .files-page .file-row-details > summary,
+  .notification-queue-review > summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .files-page .file-row-details > summary,
+  .notification-queue-review > summary {
+    padding-block: 12px;
+  }
+}
