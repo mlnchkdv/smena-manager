@@ -223,10 +223,10 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
 
     ${
       links.length || filtersApplied || query || folders.length
-        ? `<div class="seg bookmark-search-scope" role="group" aria-label="${kc('Search in', 'Область поиска')}" translate="no">
+        ? `<div class="bookmark-scope-row"><div class="seg bookmark-search-scope" role="group" aria-label="${kc('Search in', 'Область поиска')}" translate="no">
       <button type="button" class="on" data-a="searchBookmarkCatalog" aria-pressed="true">${kc('Bookmarks', 'Закладки')}</button>
       <button type="button" data-a="searchBookmarkArchives" id="bookmark-search-saved" ${globalThis.SmenaSession ? 'aria-pressed="false"' : 'aria-haspopup="dialog"'} >${kc('Saved copies', 'Сохранённые копии')}</button>
-    </div>
+    </div>${!readOnly && filtered.length && !S.ui.bookmarkSelecting ? `<button class="btn btn-secondary btn-sm bookmark-select-trigger" data-a="startBookmarkSelection" aria-label="${kc('Select', 'Выбрать')}" title="${kc('Select', 'Выбрать')}" translate="no">${ic('list-checks', 16)}<span>${kc('Select', 'Выбрать')}</span></button>` : ''}</div>
     ${collectionToolbar(
       `
       <div class="inwrap bookmark-search">${ic('search', 14)}<input class="input" id="bookmark-search" data-in="bookmarkQuery" value="${esc(S.ui.bookmarkQuery || '')}" placeholder="Search bookmarks, tags, and URLs" aria-label="Search bookmarks" style="padding-right:44px">${query ? `<button class="ibtn search-clear" data-a="clearSearchInput" data-input="bookmark-search" aria-label="Clear search">${ic('x', 16)}</button>` : ''}</div>
@@ -265,10 +265,10 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
       'Bookmark filters and view',
       'bookmark-toolbar',
     )}
-    <div class="collection-results-row bookmark-results-row">
+    <div class="collection-results-row bookmark-results-row${folderFilter === 'all' && !filtersApplied && !S.ui.bookmarkSelecting && page.total <= 60 ? ' root-only' : ''}">
     <nav class="bookmark-location" aria-label="${kc('Bookmark location', 'Расположение закладок')}" translate="no">${folderNavigation('bookmarks', folderFilter === 'all' ? null : { folder: folderIndex.get(folderFilter)?.parentId || 'all' })}${folderFilter === 'all' ? `<strong>${kc('All bookmarks', 'Все закладки')}</strong>` : `<button class="btn btn-ghost btn-sm" data-a="collectionFolderUp" data-kind="bookmarks" data-folder="all">${kc('All bookmarks', 'Все закладки')}</button><span aria-hidden="true">/</span>${bookmarkCrumbs}`}</nav>
-    ${!readOnly && filtered.length ? (S.ui.bookmarkSelecting ? `<div class="bookmark-bulk row" style="flex-wrap:wrap;gap:8px"><label class="row"><input type="checkbox" data-in="bookmarkSelectPage" ${filtered.every(item => S.ui.bookmarkSelection?.includes(item.id)) ? 'checked' : ''}>${kc('Select page', 'Выбрать страницу')}</label><span role="status">${kc('Selected: ', 'Выбрано: ')}${S.ui.bookmarkSelection?.length || 0}</span><button class="btn btn-secondary" data-a="bookmarkBatch" ${!S.ui.bookmarkSelection?.length ? 'disabled' : ''}>${kc('Actions', 'Действия')}</button><button class="btn btn-ghost" data-a="clearBookmarkSelection">${kc('Done', 'Готово')}</button></div>` : `<button class="btn btn-secondary btn-sm" data-a="startBookmarkSelection" translate="no">${ic('list-checks', 16)}${kc('Select', 'Выбрать')}</button>`) : ''}
-    ${filtered.length ? `<span class="hint num bookmark-result-count" role="status">${page.page * 60 + 1}–${page.page * 60 + filtered.length} / ${page.total}</span>` : ''}
+    ${!readOnly && filtered.length ? (S.ui.bookmarkSelecting ? `<div class="bookmark-bulk row" style="flex-wrap:wrap;gap:8px"><label class="row"><input type="checkbox" data-in="bookmarkSelectPage" ${filtered.every(item => S.ui.bookmarkSelection?.includes(item.id)) ? 'checked' : ''}>${kc('Select page', 'Выбрать страницу')}</label><span role="status">${kc('Selected: ', 'Выбрано: ')}${S.ui.bookmarkSelection?.length || 0}</span><button class="btn btn-secondary" data-a="bookmarkBatch" ${!S.ui.bookmarkSelection?.length ? 'disabled' : ''}>${kc('Actions', 'Действия')}</button><button class="btn btn-ghost" data-a="clearBookmarkSelection">${kc('Done', 'Готово')}</button></div>` : '') : ''}
+    ${filtered.length && page.total > 60 ? `<span class="hint num bookmark-result-count" role="status">${page.page * 60 + 1}–${page.page * 60 + filtered.length} / ${page.total}</span>` : ''}
     ${filtersApplied && (filtered.length || !filteredEmpty) ? `<button class="btn btn-ghost btn-sm" data-a="resetBookmarkFilters" translate="no">${kc('Reset filters', 'Сбросить фильтры')}</button>` : ''}
     </div>
     ${S.ui.bookmarkSelectionNotice ? `<p class="hint" role="status">${kc('Selection cleared because the view changed.', 'Выбор снят после изменения представления.')}</p>` : ''}`

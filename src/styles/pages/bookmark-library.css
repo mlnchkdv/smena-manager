@@ -490,3 +490,38 @@ button.bookmark-save-state {
   grid-area: auto;
   inset-inline: 4px auto;
 }
+.bookmark-scope-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bookmark-scope-row .bookmark-search-scope {
+  margin-bottom: 0;
+}
+@media (max-width: 640px) {
+  .bookmark-scope-row {
+    flex-wrap: nowrap;
+    margin-block: 0;
+  }
+  .bookmark-scope-row .bookmark-search-scope {
+    min-width: 0;
+  }
+  .bookmark-scope-row .bookmark-search-scope > button {
+    padding-inline: 7px;
+  }
+  .bookmark-scope-row .bookmark-select-trigger {
+    flex: 0 0 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .bookmark-select-trigger span {
+    display: none;
+  }
+  .bookmark-results-row.root-only,
+  .bookmark-library:has(.bookmark-bulk) .bookmark-scope-row {
+    display: none;
+  }
+}
