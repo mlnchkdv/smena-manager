@@ -69,6 +69,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SystemBars.apply(this);
         prefs = getSharedPreferences("navigation", MODE_PRIVATE);
         ScrollView root = new ScrollView(this);
         root.setId(R.id.navigation_scroll);
@@ -189,6 +190,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        SystemBars.apply(this);
         if (!appearance.equals(prefs.getString("appearance", ""))) { recreate(); return; }
         String route = prefs.getString("confirmed", "");
         home.setText(R.string.home);
