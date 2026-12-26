@@ -531,8 +531,10 @@ button.bookmark-save-state {
     min-height: 0;
     padding-block: 10px;
   }
-  .bookmark-library[data-selecting='true'] .bookmark-grid .bookmark-card.is-selectable >
-    :is(.bookmark-thumbnail, .bookmark-description, .bookmark-tags, .bookmark-preview-row, .bookmark-card-foot) {
+  .bookmark-library[data-selecting='true']
+    .bookmark-grid
+    .bookmark-card.is-selectable
+    > :is(.bookmark-thumbnail, .bookmark-description, .bookmark-tags, .bookmark-preview-row, .bookmark-card-foot) {
     display: none;
   }
   .bookmark-library[data-selecting='true'] .is-selectable .bookmark-title {

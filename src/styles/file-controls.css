@@ -987,12 +987,23 @@
     display: none;
   }
 }
-.files-short-label { display: none; }
+.files-short-label {
+  display: none;
+}
 @media (max-width: 640px) {
-  .project-files-page .files-context-summary .files-scope-label { display: none; }
-  .project-files-page .files-context-summary .files-short-label { display: inline; }
-  .project-files-page .files-page-head { margin-block: 0 4px; padding-block: 0; }
-  .project-files-page .files-folders-head[data-empty='true'] { margin-block: 0; }
+  .project-files-page .files-context-summary .files-scope-label {
+    display: none;
+  }
+  .project-files-page .files-context-summary .files-short-label {
+    display: inline;
+  }
+  .project-files-page .files-page-head {
+    margin-block: 0 4px;
+    padding-block: 0;
+  }
+  .project-files-page .files-folders-head[data-empty='true'] {
+    margin-block: 0;
+  }
 }
 @media (max-width: 640px) {
   .files-page .files-filter-summary:has(.files-search-selection):not(:has([data-a='clearFileFilters'])) {
@@ -1002,10 +1013,21 @@
     gap: 4px;
     margin-block: 0;
   }
-  .files-page .files-filter-summary .files-search-selection { flex: 0 0 auto; margin: 0; }
-  .files-page .files-filter-summary .files-search-selection button { width: 44px; padding: 0; justify-content: center; }
-  .files-page .files-filter-summary .files-search-selection button span { display: none; }
+  .files-page .files-filter-summary .files-search-selection {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .files-page .files-filter-summary .files-search-selection button {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .files-page .files-filter-summary .files-search-selection button span {
+    display: none;
+  }
 }
 @media (max-width: 640px) and (max-height: 490px) {
-  .files-page:has(#workspace-file-q:focus) .files-page-head { display: none; }
+  .files-page:has(#workspace-file-q:focus) .files-page-head {
+    display: none;
+  }
 }

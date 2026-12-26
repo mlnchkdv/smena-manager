@@ -57,7 +57,12 @@ export function projOverview(p) {
             }</div>
           </div></section>
         ${p.desc?.trim() ? `<section class="panel"><div class="panel-h"><h2 translate="no">${isRussian() ? 'О проекте' : 'About the project'}</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="editProject" data-id="${p.id}">${ic('pencil', 13)}Edit</button></div></div><div class="panel-b" style="font-size:14px;line-height:1.6;color:var(--text)">${esc(p.desc)}</div></section>` : canManageMilestones ? `<button class="btn btn-ghost btn-sm" data-a="editProject" data-id="${p.id}" translate="no">${ic('pencil', 14)}${isRussian() ? 'Добавить описание' : 'Add description'}</button>` : ''}
-        ${projectCycleSummary(p, ts)}${knowledgeHub('project', p.id)}<section class="panel"><div class="panel-h"><h2>Coming up</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="list">View list</button></div></div>${soon.slice(!nearest && soon.length > 1 ? 1 : 0, 4).map(t => miniRow(t, { noProj: true })).join('') || empty('circle-check', 'Nothing scheduled', 'Tasks with due dates will show up here.', '', 'sm')}</section>
+        ${projectCycleSummary(p, ts)}${knowledgeHub('project', p.id)}<section class="panel"><div class="panel-h"><h2>Coming up</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="project" data-id="${p.id}" data-tab="list">View list</button></div></div>${
+          soon
+            .slice(!nearest && soon.length > 1 ? 1 : 0, 4)
+            .map(t => miniRow(t, { noProj: true }))
+            .join('') || empty('circle-check', 'Nothing scheduled', 'Tasks with due dates will show up here.', '', 'sm')
+        }</section>
       </div>
       <div class="stack">
         <section class="panel"><div class="panel-h"><h2>Details</h2></div><div class="panel-b"><dl class="kv">

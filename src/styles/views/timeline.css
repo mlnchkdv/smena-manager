@@ -347,9 +347,14 @@
     white-space: normal;
   }
 }
-.tl-date-display > span { display: none; }
+.tl-date-display > span {
+  display: none;
+}
 @media (pointer: coarse) {
-  .tl-date-display { position: relative; min-width: 0; }
+  .tl-date-display {
+    position: relative;
+    min-width: 0;
+  }
   .tl-date-display > span {
     display: flex;
     align-items: center;
@@ -362,6 +367,16 @@
     font-size: 13px;
     white-space: nowrap;
   }
-  .tl-date-display:focus-within { outline: 2px solid var(--accent); }
-  .tl-date-display .tl-date-picker { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; opacity: 0; cursor: pointer; }
+  .tl-date-display:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .tl-date-display .tl-date-picker {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
 }

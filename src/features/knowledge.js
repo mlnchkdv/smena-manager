@@ -218,9 +218,7 @@ IN.knowledgeSelect = el => {
       const bar = scroller.querySelector('.knowledge-bulk.active');
       const bounds = scroller.getBoundingClientRect();
       const sticky = bar && getComputedStyle(bar).position === 'sticky';
-      const target = sticky
-        ? Math.max(bounds.top + bar.offsetHeight + 8, Math.min(top, bounds.bottom - card.height - 8))
-        : top;
+      const target = sticky ? Math.max(bounds.top + bar.offsetHeight + 8, Math.min(top, bounds.bottom - card.height - 8)) : top;
       scroller.scrollTop += card.top - target;
     };
     // Revealing folder-receive actions can settle their grid sizing on the next
