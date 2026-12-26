@@ -917,7 +917,13 @@ handlers.A.stepFilePreview = el => {
 };
 handlers.A.chooseStoredFiles = async el => {
   const input = document.getElementById(el.dataset.picker);
-  if (input?.matches('input[type="file"][data-in="uploadFiles"]') && canEditProject(proj(input.dataset.project), D().me, S.ui.currentUser?.role)) {
+  const incoming = input?.id === 'android-share' && window.SmenaShare;
+  const material = incoming && window.smenaIncoming === 'text' && ['bookmark', 'note'].includes(el.dataset.share);
+  if (material && !['admin', 'editor'].includes(S.ui.currentUser?.role)) return;
+  if (
+    input?.matches('input[type="file"][data-in="uploadFiles"]') &&
+    (material || (incoming && el.dataset.share === 'discard') || canEditProject(proj(input.dataset.project), D().me, S.ui.currentUser?.role))
+  ) {
     const generation = getSessionGeneration();
     const workspace = S.ui.activeWorkspace;
     const path = location.pathname;
@@ -950,6 +956,10 @@ handlers.A.chooseStoredFiles = async el => {
         if (el.dataset.share === 'bookmark') {
           await import('../pages/bookmarks.js');
           if (!isCurrent() || !el.isConnected || path !== location.pathname) return;
+        }
+        if (el.dataset.share === 'note') {
+          const { knowledgeEditBlocked } = await import('../ui/knowledge-save-status.js');
+          if (!isCurrent() || !el.isConnected || S.ui.knowledgeImportReading || knowledgeEditBlocked()) return;
         }
         sharing.onmessage = async event => {
           if (!isCurrent()) return;
