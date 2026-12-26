@@ -1459,3 +1459,20 @@
     overflow-x: auto;
   }
 }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .graph-hit-choices > button {
+    min-height: 56px;
+    padding: 10px 12px;
+    justify-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .graph-hit-choices > button > span {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .graph-hit-choices small {
+    color: var(--text-2);
+    line-height: 1.4;
+  }
+}

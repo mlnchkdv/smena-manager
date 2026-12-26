@@ -185,7 +185,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
           selector: 'node',
           style: {
             'background-color': 'data(color)',
-            'background-opacity': 0.12,
+            'background-opacity': document.documentElement.dataset.theme === 'dark' ? 0.24 : 0.12,
             'background-image': 'data(icon)',
             'background-width': 18,
             'background-height': 18,
@@ -206,7 +206,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
             'text-max-width': 125,
             width: 38,
             height: 38,
-            'border-width': 1.5,
+            'border-width': document.documentElement.dataset.theme === 'dark' ? 2.5 : 1.5,
             'border-color': 'data(color)',
           },
         },
@@ -528,7 +528,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
       const ids = graphHitCandidates(
         cy.nodes().map(node => ({ id: node.id(), ...node.renderedPosition() })),
         event.renderedPosition,
-        touch ? 22 : 12,
+        touch ? 26 : 12,
       );
       if (ids.length === 1) onSelect(ids[0]);
       else if (ids.length > 1) chooseGraphHit(ids.map(id => graph.nodes.find(node => node.key === id)).filter(Boolean), onSelect);
