@@ -1708,3 +1708,36 @@
     display: none;
   }
 }
+@media (max-width: 900px), (pointer: coarse) {
+  .whiteboard-tool-dialog .whiteboard-card-form :is(.select, .input, button[aria-haspopup]),
+  .whiteboard-tool-dialog .whiteboard-card-form-footer .btn {
+    min-height: 44px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form {
+    scroll-padding-block: 16px;
+    padding-bottom: 24px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form > * {
+    flex-shrink: 0;
+  }
+  .whiteboard-card-form-footer [data-a='whiteboardRemoveInModal'] {
+    margin-right: auto;
+  }
+}
+@media (max-width: 520px) {
+  .whiteboard-endpoints > .field:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .whiteboard-tool-dialog .whiteboard-form-grid .field {
+    min-width: 0;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form-footer .btn {
+    padding-inline: 8px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form-footer {
+    gap: 4px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form-footer .sp {
+    display: none;
+  }
+}
