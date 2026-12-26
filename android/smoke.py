@@ -100,10 +100,13 @@ for lang, edit, files in [("ru", "Изменить", "Файлы"), ("en", "Edit
 tap(items["Edit"])
 dialog = screen("preferences", "Inbox")
 tap(dialog["Inbox"])
+# Move Files above My tasks and confirm the order survives a cold start.
+tap(next(n for n in ElementTree.parse(OUT / "preferences.xml").iter("node") if n.get("content-desc") == "Move Files up"))
 tap(dialog.get("Save") if "Save" in dialog else dialog["SAVE"])
 screen("updated", "Inbox")
 launch()
 items = screen("restored", "Inbox")
+assert int(re.findall(r"\d+", items["Files"].get("bounds"))[0]) < int(re.findall(r"\d+", items["My tasks"].get("bounds"))[0])
 for width, height in [(768, 1024), (390, 844), (320, 640)]:
     shell("wm", "size", f"{width}x{height}")
     time.sleep(2)
