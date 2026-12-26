@@ -247,23 +247,11 @@ const run=async(r,tag,fn)=>{
 }
 const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click();await a.fill(value);await delay(750)}
 const hide=async()=>{if(isKeyboard())await press()}
-await run('files','files',async snap=>{
- await input('#workspace-file-q','3DGS');await snap('type');await hide();await snap('q')
- await by('previewFile').click();await page.locator('#mt-filePreview').waitFor();await delay(750)
- await snap('html')
- await page.locator('#mt-filePreview').click();await snap('name')
- await press();await snap('back');if(await by('clearFileQuery').count()){await by('clearFileQuery').click();await snap('clear');await hide()}
-})
-await run('files','upload',async snap=>{await page.locator('#file-upload-trigger').click();await snap('start');await press();await snap('back')})
-await run('bookmarks','bookmark',async snap=>{
- await by('newBookmark').click();await input('#bookmark-url','https://example.test/2026/long/sample');await snap('ime');await hide();await snap('filled');await press();await snap('back');if(await by('newBookmark').count()){await by('newBookmark').click();await snap('again')}
-})
-await run('bookmarks','bulk',async snap=>{await by('startBookmarkSelection').click();await by('toggleSelectedBookmark').click();await snap('one');await press();await snap('back')})
-await run('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').click()
- const field=page.locator('#knowledge-body');await field.click();await page.keyboard.press('End');await page.keyboard.type(' AUDIT230');await delay(1000);await snap('edit');await hide();await snap('hide');await press();await snap('back')
- await go('note/knowledge1');await snap('loaded');emit(pfx+'saved-note',await page.locator('body').innerText().then(s=>s.includes('AUDIT230')))})
-await run('knowledge','select',async snap=>{await by('startKnowledgeSelection').click();await page.locator('#main-content input[type=checkbox]:visible').nth(1).check();await snap('one');await press();await snap('back')})
-await run('settings/profile','settings',async snap=>{await by('toggleSettingsSearch').click()
- await input('#settings-find-mobile',lang==='en'?'notif':'уведом');await snap('ime');await by('findSetting').click();await hide();await snap('open');await press();await snap('back')})
+await run('project/'+id+'/board','board',async snap=>{await by('startComposer').click();await input('#composer-in','draft');await snap('edit');await hide();await press();await snap('back');await by('startComposer').click();await snap('again');await hide()})
+await run('project/'+id+'/research','research',async snap=>{await input('#research-query','3DGS');await page.keyboard.press('Enter');await delay(900);await snap('res');await hide();await by('researchOpen').click();await snap('entry');await press();await snap('back');await by('researchNew').click();await snap('new');await by('researchSave').click();await snap('save')})
+await run('whiteboard/board1','canvas',async snap=>{await by('whiteboardSelect').click();await snap('select');await press();await snap('back');await by('whiteboardToggleFocus').click();await snap('focus');await press();await snap('return')})
+await run('task/sprint0','task',async snap=>{await page.locator('#d-title').click();await snap('edit');await hide();await press();await snap('back')})
+await run('project/'+id+'/list','list',async snap=>{await input('[data-in=viewQ]:visible','3DGS');await snap('ime');await hide();await snap('search');await press();await snap('back')})
+await run('graph','graph',async snap=>{await snap('start');await input('#graph-search','Spatial');await snap('ime');await hide();await snap('search');writeFileSync(out+pfx+'graph.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}));await press();await snap('back')})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
