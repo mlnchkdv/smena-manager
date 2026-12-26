@@ -536,3 +536,45 @@
 [data-inbox-state] ~ [data-a='connectPush'][hidden] {
   display: none;
 }
+
+.research-toolbar > .research-section {
+  display: none;
+}
+@media (max-width: 640px) {
+  .research-page .research-catalog-tools .research-toolbar > .seg {
+    display: none;
+  }
+  .research-page .research-catalog-tools > .research-toolbar {
+    display: flex;
+    grid-column: 1/-1;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .research-page .research-catalog-tools .research-toolbar > .research-section {
+    display: block;
+    min-width: 0;
+    flex: 1;
+    height: 44px;
+  }
+  .research-page .research-catalog-tools:has(.research-add) .research-toolbar > .research-add,
+  .research-page .research-toolbar > .ui-menu summary {
+    font-size: 12px;
+    inline-size: auto;
+    max-width: 45vw;
+    white-space: normal;
+    gap: 3px;
+    padding: 4px 7px;
+    line-height: 1.2;
+  }
+  .research-page .research-catalog-tools:has(.research-add) .research-search {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  .research-page .research-search .ibtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .research-page .research-scope:empty {
+    display: none;
+  }
+}
