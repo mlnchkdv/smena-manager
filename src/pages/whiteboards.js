@@ -89,6 +89,18 @@ export function pageWhiteboards() {
         const el = document.getElementById('main-content');
         if (el) el.scrollTop = state.scroll || 0;
         state.restoreScroll = false;
+        const id = state.returnBoard;
+        if (id)
+          requestAnimationFrame(() => {
+            if (S.ui.route !== 'whiteboards' || state.returnBoard !== id || S.ui.modals.length) return;
+            delete state.returnBoard;
+            if (document.activeElement !== document.body && document.activeElement !== el) return;
+            const control =
+              el?.querySelector(`[data-a="openWhiteboardDocument"][data-id="${CSS.escape(id)}"]`) || el?.querySelector('[data-in="whiteboardsFilter"]');
+            control?.focus({ preventScroll: true });
+            if (control && (control.getBoundingClientRect().top < 0 || control.getBoundingClientRect().bottom > innerHeight))
+              control.scrollIntoView({ block: 'nearest' });
+          });
       }
     });
   const project = S.ui.params.project || state.project;
