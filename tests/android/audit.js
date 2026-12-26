@@ -238,7 +238,7 @@ const run=async(r,tag,fn)=>{
  const e=document.activeElement,b=e.getBoundingClientRect(),m=document.querySelector('[role=dialog],.modal')
  const q=s=>document.querySelector(s)?.value
  const rect=s=>{const el=document.querySelector(s); if(!el)return; const v=el.getBoundingClientRect();return [Math.round(v.top),Math.round(v.bottom),Math.round(el.scrollTop)]}
- return {bar:rect('.knowledge-bulk.active'),note:rect('.knowledge-preview-card:has(input:checked)'),reader:rect('.file-preview-content'),bookmark:rect('.bookmark-card:nth-child(2)'),url:location.pathname,lang:document.documentElement.lang,w:innerWidth,h:innerHeight,focus:e.id||e.dataset?.a||e.tagName,top:Math.round(b.top),bot:Math.round(b.bottom),modal:m?.innerText.slice(0,55),q:q('#workspace-file-q')||q('#research-query')||q('#settings-find-mobile')||q('#composer-in')||q('#bookmark-url'),main:rect('#main-content'),frame:rect('iframe'),nav:rect('.bottomnav'),card:rect('.whiteboard-card'),tools:rect('.whiteboard-navigation'),has:document.querySelector('.project-whiteboard')?.dataset.hasSelection,action:rect('[data-a=researchSave]'),first:document.querySelector('#main-content')?.innerText.slice(0,90)}
+ return {url:location.pathname,lang:document.documentElement.lang,w:innerWidth,h:innerHeight,focus:e.id||e.dataset?.a||e.tagName,top:Math.round(b.top),bot:Math.round(b.bottom),modal:m?.innerText.slice(0,55),q:q('#workspace-file-q')||q('#research-query')||q('#settings-find-mobile')||q('#composer-in')||q('#bookmark-url'),main:rect('#main-content'),frame:rect('iframe'),nav:rect('.bottomnav'),card:rect('.whiteboard-card'),tools:rect('.whiteboard-navigation'),has:document.querySelector('.project-whiteboard')?.dataset.hasSelection,action:rect('[data-a=researchSave]'),first:document.querySelector('#main-content')?.innerText.slice(0,90)}
  })
  emit(pfx+tag+label,isKeyboard(),d);await shot(tag+label)
  }
@@ -247,22 +247,28 @@ const run=async(r,tag,fn)=>{
 }
 const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click();await a.fill(value);await delay(750)}
 const hide=async()=>{if(isKeyboard())await press()}
-await run('knowledge','select',async snap=>{
- await by('startKnowledgeSelection').click()
- const cards=page.locator('#main-content input[data-in="knowledgeSelect"]:visible')
- for(const [idx,name] of [[1,'one'],[2,'middle'],[-1,'last'],[0,'first']]){
-   const card=cards.nth(idx)
-   await card.check();await snap(name)
-   const hit=await card.evaluate(el=>{const r=el.getBoundingClientRect();const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return top===el||!!top?.closest('label')?.contains(el)})
-   if(!hit)emit(pfx+'hit-'+name,'problem','covered checkbox')
- }
- await press();await snap('back')
+await run('project/'+id+'/files','project',async snap=>{await delay(1100);await snap('main');emit(pfx+'extensions',await page.locator('.workspace-file-table .file-extension').evaluateAll(ns=>ns.map(n=>[n.textContent,n.getBoundingClientRect().bottom,document.querySelector('.bottomnav')?.getBoundingClientRect().top])))})
+await run('settings/teams','create',async snap=>{
+ const name='Studio '+w
+ await page.locator('.set-body [data-a="newTeam"]').click();await input('#tm-name',name);await hide();await by('submitTeam').click();await saved();await snap('result')
+ await go('settings/teams');await page.locator('.set-body').getByText(name,{exact:true}).first().waitFor();await snap('settings')
+ await go('teams');await page.locator('#main-content').getByText(name,{exact:true}).first().waitFor();await snap('catalog')
 })
-await run('project/'+id+'/activity','feed',async snap=>{
- await delay(1700);await snap('main')
- const file=page.locator('.feed [data-a="previewFile"]').first()
- if(await file.count()){await file.click();await page.locator('#mt-filePreview').waitFor();await snap('file');await press()}else emit(pfx+'file','problem','missing file')
- await page.locator('.feed [data-r=whiteboard]').first().click();await page.locator('.project-whiteboard').waitFor();await snap('canvas')
+await run('whiteboard/board1','resize',async snap=>{
+ await by('whiteboardSelect').click()
+ const card=page.locator('.whiteboard-card').first()
+ for(const dir of ['se','sw']){
+  await delay(700)
+  const target=page.locator('.whiteboard-card [data-board-resize='+dir+']').first()
+  const b=await target.boundingBox(),before=await card.boundingBox()
+  if(!b)throw Error('missing '+dir)
+  const hit=await target.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.dataset.boardResize})
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down()
+  await page.mouse.move(b.x+b.width/2+(dir==='se'?-24:24),b.y+b.height/2-24,{steps:5});await page.mouse.up();await delay(600)
+  const after=await card.boundingBox()
+  emit(pfx+dir,hit,[before.width,before.height,after.width,after.height])
+  await snap(dir)
+ }
 })
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
