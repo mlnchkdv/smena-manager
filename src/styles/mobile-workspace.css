@@ -532,7 +532,8 @@
   display: none;
 }
 
-.research-toolbar > .research-section {
+.research-toolbar > .research-section,
+.research-toolbar > .research-section + .select-btn {
   display: none;
 }
 @media (max-width: 640px) {
@@ -545,7 +546,8 @@
     flex-wrap: nowrap;
     gap: 6px;
   }
-  .research-page .research-catalog-tools .research-toolbar > .research-section {
+  .research-page .research-catalog-tools .research-toolbar > .research-section:not(.select-native),
+  .research-page .research-catalog-tools .research-toolbar > .research-section + .select-btn {
     display: block;
     min-width: 0;
     flex: 1;
