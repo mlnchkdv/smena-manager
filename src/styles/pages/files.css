@@ -1458,3 +1458,17 @@
     min-height: 44px;
   }
 }
+
+.files-page [data-share-destination] + .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.files-page [data-share-destination] + .row > button {
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex: 1 0 auto;
+}
