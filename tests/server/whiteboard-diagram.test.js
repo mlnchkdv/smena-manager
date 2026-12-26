@@ -7,6 +7,15 @@ import { reconnectWhiteboardEdge } from '../../src/shared/whiteboard-connect.js'
 import { patchWhiteboardContext } from '../../src/shared/whiteboard-context.js';
 import { mergeClientWorkspace, projectWorkspace } from '../../src/server/workspace-policy.js';
 import { whiteboardEdgeText } from '../../src/shared/whiteboard-edge.js';
+import { whiteboardCurve } from '../../src/shared/whiteboard-diagram.js';
+
+test('stacked shapes connect at facing edges in either direction and short links do not loop', () => {
+  const a = card('a', 0),
+    b = { ...card('b', 30), y: 200 };
+  assert.equal(whiteboardCurve(a, b).d, 'M120,180 C120,190 150,190 150,200');
+  assert.equal(whiteboardCurve(b, a).d, 'M150,200 C150,190 120,190 120,180');
+  assert.equal(whiteboardCurve(a, card('c', 260)).d, 'M240,90 C250,90 250,90 260,90');
+});
 const card = (id, x) => ({ id, type: 'shape', shape: 'diamond', x, y: 0, width: 240, height: 180, color: 'blue', title: id, text: 'Decision / Решение' });
 const source = () => ({
   version: 3,

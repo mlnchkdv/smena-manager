@@ -1,11 +1,23 @@
 // Pure geometry shared by the live diagram and its version comparison.
 export function whiteboardCurve(from, to) {
-  const right = to.x + to.width / 2 >= from.x + from.width / 2;
+  const dx = to.x + to.width / 2 - (from.x + from.width / 2);
+  const dy = to.y + to.height / 2 - (from.y + from.height / 2);
+  // Route between facing sides. Normalising by the combined size keeps
+  // wide, vertically stacked cards connected through their top and bottom.
+  if (Math.abs(dy) * (from.width + to.width) > Math.abs(dx) * (from.height + to.height)) {
+    const x1 = from.x + from.width / 2,
+      x2 = to.x + to.width / 2;
+    const y1 = from.y + (dy > 0 ? from.height : 0),
+      y2 = to.y + (dy > 0 ? 0 : to.height);
+    const mid = (y1 + y2) / 2;
+    return { x1, y1, x2, y2, d: `M${x1},${y1} C${x1},${mid} ${x2},${mid} ${x2},${y2}` };
+  }
+  const right = dx >= 0;
   const x1 = from.x + (right ? from.width : 0),
     y1 = from.y + from.height / 2,
     x2 = to.x + (right ? 0 : to.width),
     y2 = to.y + to.height / 2;
-  const bend = Math.max(60, Math.abs(x2 - x1) / 2) * (right ? 1 : -1);
+  const bend = (x2 - x1) / 2;
   return { x1, y1, x2, y2, d: `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}` };
 }
 export function whiteboardShapeSvg(node, attributes = '') {

@@ -263,6 +263,34 @@
   stroke-width: 5px;
   stroke-linejoin: round;
 }
+.whiteboard-viewport .whiteboard-card[data-kind='shape']:not(:has(.whiteboard-card-content)),
+.whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='shape'] {
+  justify-content: center;
+  & .whiteboard-card-head {
+    padding: 0;
+  }
+  & .whiteboard-drag {
+    justify-content: center;
+    text-align: center;
+    padding: 0;
+  }
+  & .whiteboard-card-head > .ibtn,
+  &:not([data-position-locked]) .whiteboard-drag svg {
+    display: none;
+  }
+}
+.whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='shape'] .whiteboard-card-content {
+  display: none;
+}
+.whiteboard-viewport[data-overview='false'] .whiteboard-card[data-kind='shape']:not(:has(.whiteboard-card-content)) .whiteboard-drag strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.25;
+  font-size: 14px;
+}
 .whiteboard-card {
   position: absolute;
   z-index: 2;
