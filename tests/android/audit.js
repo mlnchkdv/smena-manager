@@ -141,9 +141,21 @@ async function saved() {
 import {writeFileSync,appendFileSync,readFileSync} from 'node:fs';
 const out='android/build/';
 async function seed(id) {
- const context=await page.context().cookies(origin); const req=await (await import('playwright')).request.newContext({storageState:{cookies:context,origins:[]}});
- if(!req) throw Error('Request context unavailable');
- 
+ const makeRequest = method => async (url, opts={})=>{
+   const multipart=opts.multipart
+   const response=await page.evaluate(async({url,method,data,upload})=>{
+     let body,headers={};
+     if(upload){
+       body=new FormData();
+       body.append('file',new File([upload.text],upload.name,{type:upload.mime}));
+       body.append('revision',upload.revision);body.append('project',upload.project)
+     }else if(data){headers['Content-Type']='application/json';body=JSON.stringify(data)}
+     const r=await fetch(url,{method,headers,body});
+     return {status:r.status,text:await r.text()}
+   },{url,method,data:opts.data,upload:multipart?{text:multipart.file.buffer.toString(),mime:multipart.file.mimeType,name:multipart.file.name,revision:multipart.revision,project:multipart.project}:null})
+   return {ok:()=>response.status>=200&&response.status<300,status:()=>response.status,json:()=>JSON.parse(response.text)}
+ }
+ const req={get:makeRequest('GET'),post:makeRequest('POST'),put:makeRequest('PUT')}
  const now=Date.now();
  for (const [name,text,mime] of [['3DGS - Сравнение траекторий и качества обучения камер на длинном маршруте.html','<h1>3DGS</h1><p>Document</p>'.repeat(35),'text/html'],['notes.txt','Example','text/plain']]){
  const initial=(await (await req.get(origin+'/api/workspace')).json()).data;
@@ -208,10 +220,16 @@ await page.goto(origin+'/e2e-team/settings/language')
 await page.locator('select[data-k="lang"]').selectOption(lang==='ru'?'Русский':'English (US)')
 await saved()
 const go=async route=>{await page.goto(origin+'/e2e-team/'+route);await page.locator('#main-content').waitFor();await delay(700)}
-for(const [w,h] of [[320,640],[390,844],[768,1024]]){
+for(const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]){
 adb('shell','wm','size',w+'x'+h)
-await page.waitForFunction(w=>innerWidth===w,w)
+await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
 const pfx=lang+'-'+w+'-'
+for(const route of cases){
+ const tag=route.replace(id+'/','').replace('/'+record,'-entry').replaceAll('/','-')
+ try{await scan(page,lang,w,h,route,tag)}catch(e){emit('MISS',lang,w,route,e.message.slice(0,160));if(page.isClosed()){await device.close();await open();}}
+}
+emit(lang,w,cases.length,errors.slice(-2))
+if (w===844) continue
 const shot=async label=>{await delay(450);await page.screenshot({path:out+pfx+label+'.png',timeout:7000})}
 const isKeyboard=()=>/mInputShown=true/.test(adb('shell','dumpsys','input_method'))
 const press=async()=>{adb('shell','input','keyevent','BACK');await delay(900)}
@@ -231,8 +249,8 @@ emit(pfx+tag,ime,before,after)
 await shot(tag+'-back')
 }catch(e){emit(pfx+tag,'problem',e.message.slice(0,150));if(page.isClosed()){await device.close();await open()}}
 }
-await report('project/'+id+'/board','composer',async()=>{await by('startComposer').click();await page.locator('#composer-in').fill('Review new task')})
-await report('project/'+id+'/calendar','calendar',async()=>{await by('toggleCalendarControls').click()})
+await report('project/'+id+'/board','composer',async()=>{await by('startComposer').click();await page.locator('#composer-in:visible,#f-title:visible').first().fill('Review new task')})
+if(w<768) await report('project/'+id+'/calendar','calendar',async()=>{await by('toggleCalendarControls').click()})
 await report('project/'+id+'/research','research',async()=>{await page.fill('#research-query','3DGS');await page.keyboard.press('Enter');await delay(650)})
 await report('files','files',async()=>{await page.locator('#workspace-file-q').click();await page.fill('#workspace-file-q','notes');await delay(650)})
 await report('whiteboard/board1','outline',async()=>{await by('whiteboardToggleOutline').click()})
