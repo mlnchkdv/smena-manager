@@ -937,6 +937,7 @@ A.whiteboardOutlineGroups = el => {
   );
   writeLayoutPreference('whiteboard-outline:' + s.id, s.collapsedGroups);
   render();
+  document.querySelector('[data-a="whiteboardOutlineGroups"]')?.focus({ preventScroll: true });
 };
 document.addEventListener(
   'toggle',

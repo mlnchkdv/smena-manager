@@ -89,7 +89,9 @@ function outlineHtml(board, editable, state, lockedIds, renderEdges) {
   const related = query ? board.edges.filter(edge => ids.has(edge.from) || ids.has(edge.to)) : board.edges;
   const others = board.edges.filter(edge => !related.includes(edge));
   const emptyLabel = query ? T('No connections for these results.', 'У найденных объектов нет связей.') : T('No connections yet.', 'Связей пока нет.');
-  return `${frames.length ? `<div class="whiteboard-outline-group-tools"><button class="btn btn-ghost btn-sm" data-a="whiteboardOutlineGroups" data-collapse="false">${T('Expand all', 'Развернуть все')}</button><button class="btn btn-ghost btn-sm" data-a="whiteboardOutlineGroups" data-collapse="true" ${query ? 'disabled' : ''}>${T('Collapse all', 'Свернуть все')}</button></div>` : ''}<label class="field"><span class="sr">${T('Search cards', 'Поиск карточек')}</span><input class="input" data-in="whiteboardOutlineQuery" value="${esc(state.outlineQuery || '')}" placeholder="${T('Search cards', 'Поиск карточек')}"></label><p class="hint" role="status">${C(matches.length + frames.filter(f => matchingFrames.includes(f) || matches.some(n => owner(n) === f.id)).length, 'result')}</p>${matches
+  const collapse = frames.every(f => !state.collapsedGroups?.[f.id]);
+  const toggleLabel = collapse ? T('Collapse all', 'Свернуть все') : T('Expand all', 'Развернуть все');
+  return `<div class="whiteboard-outline-search">${frames.length && !query ? `<button class="ibtn" data-a="whiteboardOutlineGroups" data-collapse="${collapse}" aria-label="${toggleLabel}" title="${toggleLabel}">${ic(collapse ? 'chevrons-up' : 'chevrons-down', 16)}</button>` : ''}<label class="field"><span class="sr">${T('Search cards', 'Поиск карточек')}</span><input class="input" data-in="whiteboardOutlineQuery" value="${esc(state.outlineQuery || '')}" placeholder="${T('Search cards', 'Поиск карточек')}"></label><p class="hint" role="status">${C(matches.length + frames.filter(f => matchingFrames.includes(f) || matches.some(n => owner(n) === f.id)).length, 'result')}</p></div>${matches
     .filter(n => !owner(n))
     .map(card)
     .join('')}${frames
