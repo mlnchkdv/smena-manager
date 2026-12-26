@@ -1306,6 +1306,10 @@
   min-height: 44px;
   justify-content: flex-start;
 }
+.html-reader-menu [data-a='toggleHtmlWidth'][aria-pressed='true']::after {
+  content: '✓';
+  margin-inline-start: auto;
+}
 .html-reader > .document-preview-frame {
   display: block;
   flex: 1 1 0;

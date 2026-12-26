@@ -7,6 +7,11 @@ import { isRussian } from './i18n.js';
 import { closeModal } from '../overlays/modals.js';
 
 const previews = new Map();
+let widthObserver;
+export function fitHtmlReader() {
+  const frame = document.querySelector('.html-reader iframe');
+  if (frame) frame.contentWindow?.postMessage({ type: 'smena:reader-width', width: S.ui.modals.at(-1)?.originalWidth ? 0 : frame.clientWidth }, '*');
+}
 
 window.addEventListener('message', event => {
   if (event.origin !== 'null' || !event.data?.type?.startsWith?.('smena:reader-')) return;
@@ -20,8 +25,15 @@ window.addEventListener('message', event => {
     // messages cannot request another Back navigation while the reader closes.
     frame.closest('.html-reader')?.querySelector('.html-reader-close')?.focus({ preventScroll: true });
     closeModal(true);
-  } else if (type === 'smena:reader-ready' && modal.readingPosition) {
-    event.source.postMessage({ type: 'smena:reader-restore', ...modal.readingPosition }, '*');
+  } else if (type === 'smena:reader-ready') {
+    widthObserver?.disconnect();
+    widthObserver = new ResizeObserver(() => {
+      if (!frame.isConnected) return widthObserver.unobserve(frame);
+      fitHtmlReader();
+    });
+    widthObserver.observe(frame);
+    fitHtmlReader();
+    if (modal.readingPosition) event.source.postMessage({ type: 'smena:reader-restore', ...modal.readingPosition }, '*');
   } else if (
     type === 'smena:reader-position' &&
     Array.isArray(path) &&

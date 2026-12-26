@@ -1,3 +1,4 @@
+import { fitHtmlReader } from '../core/file-preview.js';
 import { $, $$, TODAY, dOff, diffD, esc, fmtTimestamp, parse, uid } from '../core/utils.js';
 
 import { deviceDraft, writeDeviceDraft } from '../core/device-drafts.js';
@@ -890,6 +891,16 @@ handlers.A.continueFilePreviewPage = el => {
     heading.focus();
     heading.scrollIntoView({ block: 'start' });
   }
+};
+handlers.A.toggleHtmlWidth = el => {
+  const modal = S.ui.modals.at(-1);
+  if (modal?.preview?.kind !== 'html') return;
+  modal.originalWidth = !modal.originalWidth;
+  el.setAttribute('aria-pressed', String(!modal.originalWidth));
+  const menu = el.closest('details');
+  menu.open = false;
+  menu.querySelector('summary')?.focus({ preventScroll: true });
+  fitHtmlReader();
 };
 handlers.A.toggleHtmlInteraction = el => {
   const m = S.ui.modals.at(-1);
