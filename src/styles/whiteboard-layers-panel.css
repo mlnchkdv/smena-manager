@@ -137,15 +137,21 @@
 }
 @media (max-width: 900px) {
   .whiteboard-board-area {
+    position: relative;
     grid-template-columns: minmax(0, 1fr);
   }
-  .whiteboard-layers-panel {
-    grid-row: 1;
-    height: clamp(120px, 38dvh, 320px);
-    border-inline-start: 0;
-    border-bottom: 1px solid var(--divider);
+  .whiteboard-board-area > .whiteboard-layers-panel {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 8;
+    contain: layout;
+    width: min(100%, 340px);
+    max-height: min(100%, 360px);
+    border: 1px solid var(--divider);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-sm);
   }
   .project-whiteboard.is-focused > .whiteboard-board-area {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 }
