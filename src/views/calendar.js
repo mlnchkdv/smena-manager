@@ -19,7 +19,8 @@ A.toggleCalendarControls = () => {
   render();
 };
 A.jumpSchedule = el => {
-  S.ui.calAgendaAnchor = S.ui.calDate = el.dataset.date;
+  S.ui.calAgendaAnchor = el.dataset.date;
+  rememberScheduleDate(el.dataset.date);
   render();
   document.querySelector('[data-calendar-anchor]')?.focus();
 };
@@ -30,7 +31,9 @@ function emptyAgenda(ts, opt, start) {
   const undated = ts.filter(t => !t.due && t.status !== 'done');
   return `<div class="stack"><p role="status">No dates in the selected calendar layers this month.</p><span class="hint" translate="no">${labels.join(' · ') || (isRussian() ? 'Выберите слои' : 'Choose layers')}</span><div class="row" style="flex-wrap:wrap"><button class="btn btn-secondary" data-a="calNav" data-d="0">Today</button>${next ? `<button class="btn btn-secondary" data-a="jumpSchedule" data-date="${esc(next)}" translate="no">${isRussian() ? 'Ближайшая дата' : 'Nearest date'} · ${fmtDate(next)}</button>` : ''}</div>${undated.length && !next ? `<details><summary translate="no">${isRussian() ? 'Задачи без срока' : 'Undated tasks'} · ${undated.length}</summary>${undated.map(t => `<button class="addrow" data-a="openTask" data-id="${esc(t.id)}" translate="no">${esc(t.title)}</button>`).join('')}</details>` : ''}</div>`;
 }
+import { enterSchedule, rememberScheduleDate } from '../core/schedule-date.js';
 export function calendarHtml(ts, opt = {}) {
+  enterSchedule();
   const cur = parse(S.ui.calDate);
   const mode = calendarMode();
   const itemsOn = ds => calendarItemsForView(ts, ds, opt);
