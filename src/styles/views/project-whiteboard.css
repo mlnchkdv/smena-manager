@@ -249,6 +249,12 @@
   overflow: visible;
   padding: var(--shape-pad-y) var(--shape-pad-x);
 }
+.whiteboard-viewport[data-navigation='move'][data-overview='false'] .whiteboard-card[data-kind='shape']:not([data-position-locked]) {
+  cursor: grab;
+}
+.whiteboard-extend > summary {
+  color: var(--accent);
+}
 .whiteboard-card[data-kind='shape']:not(.in-outline) > .whiteboard-card-head,
 .whiteboard-card[data-kind='shape']:not(.in-outline) > .whiteboard-card-content {
   position: relative;

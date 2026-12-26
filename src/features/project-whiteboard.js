@@ -70,6 +70,7 @@ import { overlayAboveDiagram } from '../ui/diagram-focus.js';
 import { syncDiagramWindow } from '../ui/diagram-window.js';
 import { whiteboardPickCandidates } from '../shared/whiteboard-picking.js';
 import { whiteboardConnection, reconnectWhiteboardEdge } from '../shared/whiteboard-connect.js';
+import { linkedWhiteboardStep, duplicateWhiteboardSelection } from '../shared/whiteboard-quick.js';
 import { whiteboardInsertionPoint } from '../shared/whiteboard-insertion.js';
 import { whiteboardPastedContent, whiteboardMaterialPositions } from '../shared/whiteboard-content.js';
 import { whiteboardNodeCamera } from '../shared/whiteboard-camera.js';
@@ -1075,8 +1076,10 @@ A.whiteboardContextApply = form => {
   if (!draft || form.dataset.scope !== s.scope) return;
   const input = form.querySelector('input');
   delete s.contextDrafts[key];
-  if (!contextEdit(input, draft.value.trim(), draft.base)) s.contextDrafts[key] = draft;
+  const saved = contextEdit(input, draft.value.trim(), draft.base);
+  if (!saved) s.contextDrafts[key] = draft;
   render();
+  if (saved && !s.outline) document.querySelector('.whiteboard-viewport')?.focus({ preventScroll: true });
 };
 A.whiteboardContextCancel = el => {
   const form = el.closest('form'),
@@ -1114,15 +1117,40 @@ A.whiteboardRemoveInModal = () => {
     closeModal();
   }
 };
+function quickInsertFailed() {
+  toast(
+    T(
+      'No room or board limit reached. Try moving cards or removing unused items.',
+      'Нет свободного места или достигнут лимит холста. Переместите карточки или уберите лишние элементы.',
+    ),
+    { kind: 'info' },
+  );
+}
+A.whiteboardNextStep = el => {
+  const s = whiteboardState();
+  if (!editable(current()) || s.selected !== el.dataset.id || selectedIds().length !== 1 || s.presentationId) return;
+  const result = linkedWhiteboardStep(whiteboardOf(current()), s.selected, el.dataset.direction, uid, T('Next step', 'Следующий шаг'));
+  if (!result) return quickInsertFailed();
+  if (!command(result.board)) return;
+  revealNode(result.node, true);
+  render();
+  const input = document.querySelector('.whiteboard-context-title input');
+  input?.focus({ preventScroll: true });
+  input?.select();
+};
 A.whiteboardDuplicate = () => {
-  const node = whiteboardOf(current()).nodes.find(n => n.id === whiteboardState().selected);
-  if (!node) return;
-  const copy = { ...structuredClone(node), id: uid('wc'), x: Math.min(50000, node.x + 30), y: Math.min(50000, node.y + 30) };
-  delete copy.locked;
-  if (command(board => board.nodes.push(copy))) {
-    revealNode(copy);
-    render();
-  }
+  const s = whiteboardState();
+  if (!editable(current()) || s.presentationId || !selectedIds().length) return;
+  const result = duplicateWhiteboardSelection(whiteboardOf(current()), selectedIds(), uid);
+  if (!result) return quickInsertFailed();
+  if (!command(result.board)) return;
+  selectNodes(s, result.ids);
+  const bounds = whiteboardBounds({ nodes: result.board.nodes.filter(n => result.ids.includes(n.id)) });
+  const camera = whiteboardNodeCamera(bounds, viewport?.getBoundingClientRect(), s.zoom);
+  if (camera) Object.assign(s, camera, { fit: false, autoFit: false });
+  render();
+  const card = document.querySelector(`[data-board-drag="${CSS.escape(s.selected)}"]`);
+  card?.focus({ preventScroll: !s.outline });
 };
 function history(back) {
   const p = current(),
@@ -1429,8 +1457,8 @@ function down(e) {
     e.preventDefault();
     return;
   }
-  const handle = e.target.closest('[data-board-drag]');
   const card = e.target.closest('[data-board-id]');
+  const handle = e.target.closest('[data-board-drag]') || (card?.dataset.kind === 'shape' && card.querySelector('[data-board-drag]'));
   const blank = !card || (card.dataset.kind === 'group' && !handle);
   if (handle && (e.shiftKey || e.ctrlKey || e.metaKey)) {
     pointers.delete(e.pointerId);
@@ -1766,6 +1794,7 @@ function up(e, cancel = false) {
       return;
     }
     render();
+    viewport?.querySelector(`[data-board-drag="${CSS.escape(g.nodeId)}"]`)?.focus({ preventScroll: true });
   }
 }
 export function mountProjectWhiteboard() {
@@ -1993,6 +2022,12 @@ document.addEventListener(
       }
     }
     const s = whiteboardState();
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD' && !e.shiftKey && !e.altKey && !s.presentationId && editable(current()) && selectedIds().length) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat && !gesture && !pendingConnection(s)) A.whiteboardDuplicate();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && ['c', 'a'].includes(e.key.toLowerCase())) {
       e.preventDefault();
       e.stopPropagation();
