@@ -206,7 +206,7 @@ export function pageBookmarks() {
         `<button class="btn btn-ghost" data-a="setBookmarkLayout" data-value="${value}" aria-pressed="${layout === value}" translate="no">${ic(icon, 16)}${label}${layout === value ? ic('check', 14) : ''}</button>`,
     )
     .join('')}`;
-  return `<div class="bookmarks-page bookmark-library layout-catalog">
+  return `<div class="bookmarks-page bookmark-library layout-catalog" data-selecting="${Boolean(S.ui.bookmarkSelecting)}">
 ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared links, references, and useful resources for the team.</p></div><div class="row acts">${pageIntroduction('Shared links, references, and useful resources for the team.')}${readOnly ? '' : `<details class="ui-menu bookmark-head-more" ${disclosureAttributes('bookmark-head:more')}><summary class="ibtn" aria-label="${kc('More actions', 'Другие действия')}">${ic('ellipsis', 16)}</summary><div><button data-a="webCaptureHelp">${kc('Web capture', 'Сбор из браузера')}</button></div></details><button class="btn btn-secondary bookmark-capture-wide" data-a="webCaptureHelp" aria-label="${kc('Web capture', 'Сбор из браузера')}" translate="no">${ic('globe', 14)}<span class="hide-m">${kc('Web capture', 'Сбор из браузера')}</span></button><button class="btn btn-primary" data-a="newBookmark" aria-label="Add bookmark" title="Add bookmark">${ic('bookmark-plus', 16)}<span class="hide-m">Add bookmark</span></button>`}</div>`, 'bookmarks-head compact-page-head')}
     ${links.length ? `<section class="bookmark-summary" aria-label="Bookmark summary"><span>${links.filter(link => !link.is_archived).length} active</span><span>${unread} unread</span><span translate="no">${uiCount(folders.length, 'folder')}</span></section>` : ''}
     ${
@@ -216,7 +216,7 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
             .filter(({ id }) => !id || links.some(link => link.id === id))
             .map(
               ({ id, draft }) =>
-                `<div class="bookmark-draft-row" translate="no"><span>${kc('Draft', 'Черновик')} · ${esc(draft.title || draft.url || kc('New bookmark', 'Новая закладка'))}</span><button class="btn btn-secondary" data-a="resumeBookmarkDraft" data-id="${esc(id)}">${kc('Continue', 'Продолжить')}</button><button class="btn btn-ghost" data-a="discardBookmarkDraft" data-id="${esc(id)}">${kc('Delete draft', 'Удалить черновик')}</button></div>`,
+                `<div class="bookmark-draft-row" translate="no"><small hidden>${kc('Draft saved', 'Черновик сохранён')}</small><span>${kc('Draft', 'Черновик')} · ${esc(draft.title || draft.url || kc('New bookmark', 'Новая закладка'))}</span><button class="btn btn-secondary" data-a="resumeBookmarkDraft" data-id="${esc(id)}">${kc('Continue', 'Продолжить')}</button><button class="btn btn-ghost" data-a="discardBookmarkDraft" data-id="${esc(id)}">${kc('Delete draft', 'Удалить черновик')}</button></div>`,
             )
             .join('')
     }

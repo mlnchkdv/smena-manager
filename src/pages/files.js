@@ -244,7 +244,7 @@ export function pageFiles(projectId = null) {
   <input id="workspace-folder-upload" type="file" multiple ${globalThis.SmenaTree ? 'accept="application/x-smena-tree"' : 'webkitdirectory'} hidden data-in="uploadFiles" data-project="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}">`;
   return `<div class="files-page layout-catalog ${projectId ? 'project-files-page' : ''}" data-preview-page-key="${esc(pageKey)}" data-preview-page="${window.page}" data-preview-pages="${window.pages}" ${uploadProject ? `data-dropzone="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}"` : ''}>
     ${collectionHeader(
-      `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span>${tr(scopeLabel)}: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
+      `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span><span class="files-scope-label">${tr(scopeLabel)}</span><span class="files-short-label">Files</span>: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
       ${readOnly || !projects.length ? '' : `<div class="files-upload-actions">${projectId ? '' : uploadTarget('files-upload-project')}${uploadMenu}</div>`}
       ${details}
     `,
@@ -294,7 +294,7 @@ export function pageFiles(projectId = null) {
 
     ${filterCriteria(criteria, 'clearFileCriterion')}
     ${folderMatches ? `<button class="btn btn-secondary btn-sm file-folder-results-jump" data-a="focusFileFolderResults" aria-controls="file-folder-search-results" translate="no">${ic('folder', 16)}${isRussian() ? 'Папки' : 'Folders'} · ${folderMatches.count}</button>` : ''}
-    ${filtered && (!projectId || query || typeFilter !== 'all' || currentFolder) ? `<div class="files-filter-summary"><span role="status" aria-live="polite">${remote?.loading ? 'Loading files…' : `<span>Files found</span>: <b>${window.total}</b> / ${allTotal}`}</span>${currentFolder ? '<button class="btn btn-ghost btn-sm" data-a="searchAllFiles">Search all folders</button>' : ''}<button class="btn btn-ghost btn-sm" data-a="clearFileFilters">${ic('x', 13)}<span>Clear filters</span></button>${query && !S.ui.fileSelecting && window.items.length ? `<div class="files-search-selection"><button class="btn btn-ghost btn-sm" data-a="startFileSelection" aria-label="${tr('Select files')}">${ic('list-checks', 16)}<span>${tr('Select files')}</span></button></div>` : ''}</div>` : ''}
+    ${filtered && (!projectId || query || typeFilter !== 'all' || currentFolder) ? `<div class="files-filter-summary"><span role="status" aria-live="polite">${remote?.loading ? 'Loading files…' : `<span>Files found</span>: <b>${window.total}</b> / ${allTotal}`}</span>${currentFolder ? '<button class="btn btn-ghost btn-sm" data-a="searchAllFiles">Search all folders</button>' : ''}${!query || criteria.length || currentFolder ? `<button class="btn btn-ghost btn-sm" data-a="clearFileFilters">${ic('x', 13)}<span>Clear filters</span></button>` : ''}${query && !S.ui.fileSelecting && window.items.length ? `<div class="files-search-selection"><button class="btn btn-ghost btn-sm" data-a="startFileSelection" aria-label="${tr('Select files')}">${ic('list-checks', 16)}<span>${tr('Select files')}</span></button></div>` : ''}</div>` : ''}
 
     ${
       readOnly || !projects.length

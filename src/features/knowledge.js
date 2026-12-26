@@ -214,7 +214,11 @@ IN.knowledgeSelect = el => {
   if (scroller && top != null) {
     const align = () => {
       if (!current.isConnected) return stop();
-      scroller.scrollTop += current.getBoundingClientRect().top - top;
+      const card = current.getBoundingClientRect();
+      const bar = document.querySelector('.knowledge-bulk.active');
+      const limit = bar && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top - 8 : Infinity;
+      const target = Math.min(top, Math.max(scroller.getBoundingClientRect().top, limit - card.height));
+      scroller.scrollTop += card.top - target;
     };
     // Revealing folder-receive actions can settle their grid sizing on the next
     // frame. Follow that bounded reflow, but never fight a new user interaction.

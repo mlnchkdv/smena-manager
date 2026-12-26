@@ -363,7 +363,7 @@ function fileReadingControls(modal) {
   const text = kind === 'text';
   const pressed = text ? !modal.unwrapped : Boolean(modal.actualSize);
   const label = text ? (ru ? 'Перенос строк' : 'Wrap lines') : ru ? 'Исходный размер' : 'Actual size';
-  const toggle = `<button type="button" id="file-reading-mode" class="btn btn-secondary btn-sm" data-a="toggleFileReadingMode" aria-pressed="${pressed}" translate="no">${label}</button>`;
+  const toggle = `<button type="button" id="file-reading-mode" class="btn btn-secondary btn-sm" data-a="toggleFileReadingMode" aria-pressed="${pressed}" aria-label="${label}" title="${label}" translate="no">${text ? ic('wrap-text', 16) : ''}<span>${label}</span></button>`;
   if (kind !== 'pdf' || pages === 1) return toggle;
   const step = (direction, name) =>
     `<button type="button" class="ibtn" data-a="pdfPreviewPage" data-page="${page + direction}" aria-label="${name}" title="${name}" ${loading || page + direction < 1 || page + direction > pages ? 'disabled' : ''}>${ic(direction < 0 ? 'chevron-left' : 'chevron-right', 16)}</button>`;
