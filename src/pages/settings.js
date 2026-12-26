@@ -17,6 +17,7 @@ import { av, fsize, pIcon } from '../ui/helpers.js';
 import { permsTable, teamsWithActions } from './members.js';
 import { page404 } from './errors.js';
 import { shortcut } from '../ui/shortcut.js';
+import { sessionDeviceLabel } from '../shared/session-device.js';
 import { SHORTCUTS } from '../overlays/modals.js';
 import { LANGUAGES, isRussian, t as tr } from '../core/i18n.js';
 import { PRODUCT_NAME, productHost } from '../shared/product.js';
@@ -114,7 +115,7 @@ function authSessionsPanel() {
             .map(
               session => `<div class="auth-session-row" data-current="${session.current ? 'true' : 'false'}">
                 <span class="ftype auth-session-icon">${ic(session.mobile ? 'smartphone' : 'monitor', 18)}</span>
-                <div class="auth-session-copy"><div class="auth-session-title"><b>${esc(session.device)}</b>${session.current ? '<span class="badge green">This device</span>' : ''}<span class="badge">${session.authMethod === 'google' ? 'Google' : session.authMethod === 'access_id' ? 'Access ID' : 'Existing session'}</span></div>
+                <div class="auth-session-copy"><div class="auth-session-title"><b>${esc(sessionDeviceLabel(session.device, isRussian()))}</b>${session.current ? '<span class="badge green">This device</span>' : ''}<span class="badge">${session.authMethod === 'google' ? 'Google' : session.authMethod === 'access_id' ? 'Access ID' : 'Existing session'}</span></div>
                 <div class="auth-session-meta"><span>${ic('log-in', 13)}<span>Signed in</span> <time datetime="${esc(session.createdAt)}">${settingsTimestamp(session.createdAt)}</time></span><span>${ic('activity', 13)}${session.current ? '<span>Active now</span>' : `<span>Last active</span> <time datetime="${esc(session.lastSeenAt)}">${settingsTimestamp(session.lastSeenAt)}</time>`}</span></div></div>
                 ${session.current ? '' : `<button class="btn btn-secondary btn-sm auth-session-signout" data-a="revokeAuthSession" data-id="${esc(session.id)}">${ic('log-out', 13)}Sign out</button>`}
               </div>`,

@@ -56,6 +56,7 @@ import { whiteboardCopyTaskHtml } from '../shared/whiteboard-extract.js';
 import { graphOptions } from '../ui/relations.js';
 import { WORKSPACE_TRANSPORT_MAX_BYTES, jsonByteLength } from '../shared/workspace-size.js';
 
+import { sessionDeviceLabel } from '../shared/session-device.js';
 import { isRussian } from '../core/i18n.js';
 import { entityRouteKey } from '../shared/app-location.js';
 import { activeWorkspaceAdministrators, isWorkspaceAdministrator } from '../shared/workspace-membership.js';
@@ -1732,7 +1733,7 @@ handlers.A.revokeAuthSession = el => {
   if (!session) return;
   confirmDlg({
     title: 'Sign out this device?',
-    body: `<b>${esc(session.device)}</b> will need to sign in again to access the workspace.`,
+    body: `<b>${esc(sessionDeviceLabel(session.device, isRussian()))}</b> will need to sign in again to access the workspace.`,
     ok: 'Sign out',
     danger: true,
     run: async () => {
