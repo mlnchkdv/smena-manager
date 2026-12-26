@@ -14,7 +14,7 @@ import { ic, wsLogo } from '../core/icons.js';
 import { D, S, me, myNotificationPreferences } from '../core/store.js';
 import { viewStorageSettings } from '../ui/view-storage-settings.js';
 import { av, fsize, pIcon } from '../ui/helpers.js';
-import { permsTable, teamsGrid } from './members.js';
+import { permsTable, teamsWithActions } from './members.js';
 import { page404 } from './errors.js';
 import { shortcut } from '../ui/shortcut.js';
 import { SHORTCUTS } from '../overlays/modals.js';
@@ -383,7 +383,7 @@ ${srow(
       <div class="panel" style="overflow:hidden">${d.members.map(m => `<div class="mini settings-member" style="min-height:52px;cursor:default" data-ctx="member" data-id="${m.id}">${av(m.id, 'md', false)}<div class="grow"><div style="font-weight:500">${esc(m.name)}</div><div class="faint" style="font-size:12px">${esc(m.email)}</div></div>${m.status === 'invited' ? '<span class="badge amber">Invited</span>' : ''}${m.role === 'Owner' ? `<span class="pillbtn">${ic('crown', 13)}Owner</span>` : `<button class="pillbtn bordered" data-a="pop" data-pop="role" data-id="${m.id}">${esc(workspaceRoleLabel(m.role))}${ic('chevron-down', 12)}</button>`}<button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="member" data-id="${m.id}" aria-label="${actionLabel('Member options', m.name, m.email)}">${ic('ellipsis', 14)}</button></div>`).join('')}</div>`
       );
     case 'teams':
-      return H('Teams group people and projects.') + teamsGrid();
+      return H('Teams group people and projects.') + teamsWithActions();
     case 'projects': {
       const arch = d.projects.filter(p => p.archived);
       return (

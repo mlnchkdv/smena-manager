@@ -260,11 +260,11 @@ await run('whiteboard/board1','resize',async snap=>{
  for(const dir of ['se','sw']){
   await delay(700)
   const target=page.locator('.whiteboard-card [data-board-resize='+dir+']').first()
-  const b=await target.boundingBox(),before=await card.boundingBox()
+  if(!await target.count())await by('whiteboardSelect').click();await delay(400);const b=await target.boundingBox(),before=await card.boundingBox()
   if(!b)throw Error('missing '+dir)
   const hit=await target.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.dataset.boardResize})
   await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down()
-  await page.mouse.move(b.x+b.width/2+(dir==='se'?-24:24),b.y+b.height/2-24,{steps:5});await page.mouse.up();await delay(600)
+  await page.mouse.move(b.x+b.width/2+(dir==='se'?1:-1)*(w===320?-24:24),b.y+b.height/2+(w===320?-24:24),{steps:5});await page.mouse.up();await delay(600)
   const after=await card.boundingBox()
   emit(pfx+dir,hit,[before.width,before.height,after.width,after.height])
   await snap(dir)

@@ -61,7 +61,7 @@ export function pageMembers() {
       .join('')}</div>
     <div id="members-panel" role="tabpanel" aria-labelledby="members-tab-${tab}" tabindex="0">${
       tab === 'teams'
-        ? `<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px">${uiCount(teamsList().length, 'team')}</span><span class="sp"></span><button class="btn btn-secondary btn-sm" data-a="newTeam">${ic('plus', 13)}New team</button></div>${teamsGrid()}`
+        ? teamsWithActions()
         : tab === 'roles'
           ? permsTable()
           : `
@@ -118,7 +118,12 @@ export function permsTable() {
       '',
     )}</tbody></table></div><p class="muted">Permissions apply to the current workspace. Project visibility, commenting and editing also depend on project access.</p><details class="permission-notes"><summary>About workspace roles</summary><p class="hint">Creating a workspace makes you its owner; it does not change your role here. Guests have read-only project access.</p>${!archivable ? '<p class="hint">The original workspace cannot be archived.</p>' : ''}<p class="hint">Clearing content retains the workspace identity and member access. Archiving retains its content.</p></details>`;
 }
-export function teamsGrid() {
+export function teamsWithActions() {
+  if (!teamsList().length || !canManageTeams(S.ui.currentUser?.role)) return teamsGrid();
+  return `<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px">${uiCount(teamsList().length, 'team')}</span><span class="sp"></span><button class="btn btn-secondary btn-sm" data-a="newTeam">${ic('plus', 13)}New team</button></div>${teamsGrid()}`;
+}
+
+function teamsGrid() {
   const canManage = canManageTeams(S.ui.currentUser?.role);
   if (!teamsList().length)
     return `<div class="panel">${empty('users', 'No teams yet', 'An administrator can create a team to group people and projects.', canManage ? `<button class="btn btn-primary btn-sm" data-a="newTeam">${ic('plus', 14)}New team</button>` : '')}</div>`;

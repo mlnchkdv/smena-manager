@@ -271,22 +271,23 @@ public final class MainActivity extends Activity {
         Button cancel = button(android.R.string.cancel, R.color.surface, false);
         Button save = button(R.string.save, R.color.action, true);
         save.setTextSize(15);
-        actions.addView(cancel, new LinearLayout.LayoutParams(0, MATCH, 1));
+        cancel.setMinHeight(dp(56));
+        actions.addView(cancel, new LinearLayout.LayoutParams(0, WRAP, 1));
         actions.addView(new View(this), dp(6), 1);
         actions.addView(save, new LinearLayout.LayoutParams(0, WRAP, 1));
         content.addView(actions, MATCH, WRAP);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.choose).setView(content).create();
         cancel.setOnClickListener(v -> dialog.cancel());
         save.setOnClickListener(v -> {
-                SharedPreferences.Editor editor = prefs.edit();
-                java.util.List<String> order = new java.util.ArrayList<>();
-                for (Section item : items) {
-                    order.add(item.route);
-                    editor.putBoolean(item.route, choices.get(item).isChecked());
-                }
-                editor.putString("tileOrder", android.text.TextUtils.join(",", order)).apply();
-                renderSections();
-                dialog.dismiss();
+            SharedPreferences.Editor editor = prefs.edit();
+            java.util.List<String> order = new java.util.ArrayList<>();
+            for (Section item : items) {
+                order.add(item.route);
+                editor.putBoolean(item.route, choices.get(item).isChecked());
+            }
+            editor.putString("tileOrder", android.text.TextUtils.join(",", order)).apply();
+            renderSections();
+            dialog.dismiss();
         });
         for (Section section : items) {
             LinearLayout row = stack(true);
