@@ -87,6 +87,47 @@ test('quick whiteboard return keeps the filtered card focused across a catalog r
   }
 });
 
+test('whiteboard connection settings close target fits phones and tablets in both languages', async ({ page }) => {
+  test.setTimeout(120000);
+  await signIn(page);
+  await waitForSaved(page);
+  const data = (await (await page.request.get('/api/workspace')).json()).data;
+  const project = data.projects[0];
+  project.whiteboard = {
+    version: 1,
+    nodes: ['a', 'b'].map((id, i) => ({ id, type: 'text', title: id, text: '', x: i * 320, y: 0, width: 240, height: 160, color: 'neutral' })),
+    edges: [{ id: 'edge', from: 'a', to: 'b', label: 'Next', arrow: true, color: 'blue' }],
+  };
+  expect((await page.request.put('/api/workspace', { data: { revision: data.revision, data } })).ok()).toBeTruthy();
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitForSaved(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/e2e-team/project/${project.id}/whiteboard`);
+    await expect(page.locator('.project-whiteboard')).toBeVisible();
+    if (!(await page.locator('.whiteboard-outline').isVisible())) await toggleBoardView(page);
+    await page.locator('.whiteboard-outline [data-a="whiteboardSelectEdge"]').press('Enter');
+    const settings = page.locator('[data-a="whiteboardEditEdge"]');
+    const close = page.locator('.whiteboard-tool-dialog .modal-h [data-a="closeModal"]');
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await settings.press('Enter');
+      await expect(close).toBeVisible();
+      // Wait for the opening scale transition before measuring the hit area.
+      await expect.poll(() => close.evaluate(el => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await close.click({ position: { x: 4, y: 4 } });
+      await expect(close).toBeHidden();
+      await expect(settings).toBeFocused();
+    }
+  }
+});
+
 test('focused whiteboards yield keyboard ownership to readers and command menus in both languages', async ({ page }) => {
   await signIn(page);
   await waitForSaved(page);

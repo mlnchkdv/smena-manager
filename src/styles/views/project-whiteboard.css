@@ -1709,6 +1709,10 @@
   }
 }
 @media (max-width: 900px), (pointer: coarse) {
+  .whiteboard-tool-dialog:has(.whiteboard-endpoints) .modal-h [data-a='closeModal'] {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .whiteboard-tool-dialog .whiteboard-card-form :is(.select, .input, button[aria-haspopup]),
   .whiteboard-tool-dialog .whiteboard-card-form-footer .btn {
     min-height: 44px;
