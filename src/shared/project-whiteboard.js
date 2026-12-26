@@ -20,6 +20,7 @@ export const WHITEBOARD_IMAGE_VERSION = 7;
 export const WHITEBOARD_GROUP_VERSION = 8;
 export const WHITEBOARD_LOCK_VERSION = 9;
 export const WHITEBOARD_VISIBILITY_VERSION = 10;
+export const WHITEBOARD_ROUTE_VERSION = 11;
 export const WHITEBOARD_CARD_LIMIT = 200;
 export const whiteboardEdgeEnd = (edge, side) => edge[side + 'End'] ?? (side === 'to' && edge.arrow ? 'arrow' : 'none');
 export const emptyWhiteboard = () => ({ version: 1, nodes: [], edges: [] });
@@ -32,7 +33,7 @@ export function validWhiteboard(board) {
     !object(board) ||
     !Number.isInteger(board.version) ||
     board.version < 1 ||
-    board.version > WHITEBOARD_VISIBILITY_VERSION ||
+    board.version > WHITEBOARD_ROUTE_VERSION ||
     !Array.isArray(board.nodes) ||
     !Array.isArray(board.edges)
   )
@@ -93,12 +94,28 @@ export function validWhiteboard(board) {
   const edges = new Set();
   for (const edge of board.edges) {
     if (!object(edge) || !identity(edge.id) || edges.has(edge.id) || !ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to) return false;
-    if (Object.keys(edge).some(k => !['id', 'from', 'to', 'label', 'arrow', 'color', ...(board.version >= 3 ? ['fromEnd', 'toEnd', 'style'] : [])].includes(k)))
+    if (
+      Object.keys(edge).some(
+        k =>
+          ![
+            'id',
+            'from',
+            'to',
+            'label',
+            'arrow',
+            'color',
+            ...(board.version >= WHITEBOARD_ROUTE_VERSION ? ['route', 'bend'] : []),
+            ...(board.version >= 3 ? ['fromEnd', 'toEnd', 'style'] : []),
+          ].includes(k),
+      )
+    )
       return false;
     if (!text(edge.label, 120) || typeof edge.arrow !== 'boolean' || !BOARD_COLORS.includes(edge.color)) return false;
     if (Object.hasOwn(edge, 'style') && !BOARD_LINE_STYLES.includes(edge.style)) return false;
     if (['from', 'to'].some(side => Object.hasOwn(edge, side + 'End') && !BOARD_ENDINGS.includes(edge[side + 'End']))) return false;
     if (Object.hasOwn(edge, 'toEnd') && edge.arrow !== (edge.toEnd === 'arrow')) return false;
+    if (Object.hasOwn(edge, 'route') && !['auto', 'x', 'y'].includes(edge.route)) return false;
+    if (['x', 'y'].includes(edge.route) ? !Number.isInteger(edge.bend) || Math.abs(edge.bend) > 5000 : Object.hasOwn(edge, 'bend')) return false;
     edges.add(edge.id);
   }
   if (Object.hasOwn(board, 'groups')) {

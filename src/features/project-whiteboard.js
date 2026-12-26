@@ -45,6 +45,7 @@ import {
   BOARD_COLORS,
   BOARD_SHAPES,
   LEGACY_BOARD_SHAPES,
+  WHITEBOARD_ROUTE_VERSION,
   BOARD_LINE_STYLES,
   BOARD_ENDINGS,
   whiteboardEdgeEnd,
@@ -158,7 +159,7 @@ function modalForm(m, H) {
         .nodes.map(n => `<option value="${esc(n.id)}" ${m[key] === n.id ? 'selected' : ''}>${esc(whiteboardLabel(n))}</option>`)
         .join('')}</select></label>`;
     const ends = [T('None', 'Нет'), T('Arrow', 'Стрелка'), T('Dot', 'Точка')];
-    body = `<p class="hint">${T('Visual connection on this canvas. It does not create a relation between source materials.', 'Визуальная связь на этом холсте. Она не создаёт отношение между исходными материалами.')}</p><div class="whiteboard-form-grid">${select('from', T('From card', 'От карточки'))}${select('to', T('To card', 'К карточке'))}${optionField(m, 'fromEnd', T('Start', 'Начало'), BOARD_ENDINGS, ends)}${optionField(m, 'toEnd', T('End', 'Конец'), BOARD_ENDINGS, ends)}</div>${field('label', T('Label', 'Подпись'), m.label, 'text', 'maxlength="120"')}<div class="whiteboard-form-grid">${colorField(m)}${optionField(m, 'style', T('Line style', 'Стиль линии'), BOARD_LINE_STYLES, [T('Solid', 'Сплошная'), T('Dashed', 'Штриховая'), T('Dotted', 'Пунктирная')])}</div>`;
+    body = `<p class="hint">${T('Visual connection on this canvas. It does not create a relation between source materials.', 'Визуальная связь на этом холсте. Она не создаёт отношение между исходными материалами.')}</p><div class="whiteboard-form-grid">${select('from', T('From card', 'От карточки'))}${select('to', T('To card', 'К карточке'))}${optionField(m, 'fromEnd', T('Start', 'Начало'), BOARD_ENDINGS, ends)}${optionField(m, 'toEnd', T('End', 'Конец'), BOARD_ENDINGS, ends)}</div>${field('label', T('Label', 'Подпись'), m.label, 'text', 'maxlength="120"')}<div class="whiteboard-form-grid">${colorField(m)}${optionField(m, 'style', T('Line style', 'Стиль линии'), BOARD_LINE_STYLES, [T('Solid', 'Сплошная'), T('Dashed', 'Штриховая'), T('Dotted', 'Пунктирная')])}${optionField(m, 'route', T('Path', 'Маршрут'), ['curve', 'auto', 'x', 'y'], [T('Curve', 'Кривая'), T('Elbow · automatic', 'Ломаная · авто'), T('Vertical segment', 'Вертикальный участок'), T('Horizontal segment', 'Горизонтальный участок')])}${['x', 'y'].includes(m.route) ? field('bend', T('Offset from centre (px)', 'Сдвиг от центра (пикс.)'), m.bend ?? 0, 'number', 'min="-5000" max="5000" step="1"') : ''}</div>`;
   } else {
     const material = m.nodeType === 'material';
     const locked = m.id && whiteboardLockedIds(board).has(m.id);
@@ -307,6 +308,7 @@ IN.whiteboardField = el => {
   const m = activeModal();
   if (!m) return;
   m[el.dataset.field] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+  if (el.dataset.field === 'route') render();
 };
 function saveWhiteboardForm(addAnother = false) {
   const m = activeModal(),
@@ -335,6 +337,11 @@ function saveWhiteboardForm(addAnother = false) {
     render();
     return;
   }
+  if (m.kind === 'edge' && ['x', 'y'].includes(m.route) && (!Number.isInteger(m.bend ?? 0) || Math.abs(m.bend ?? 0) > 5000)) {
+    m.error = T('Use a whole number from −5000 to 5000.', 'Введите целое число от −5000 до 5000.');
+    render();
+    return;
+  }
   let item;
   if (m.kind === 'edge')
     item = {
@@ -347,6 +354,7 @@ function saveWhiteboardForm(addAnother = false) {
       fromEnd: m.fromEnd,
       toEnd: m.toEnd,
       style: m.style,
+      ...(m.route === 'auto' ? { route: 'auto' } : ['x', 'y'].includes(m.route) ? { route: m.route, bend: m.bend ?? 0 } : {}),
     };
   else {
     const position = old && whiteboardLockedIds(board).has(old.id) ? old : m;
@@ -374,6 +382,7 @@ function saveWhiteboardForm(addAnother = false) {
   }
   if (
     command(next => {
+      if (item.route) next.version = Math.max(next.version, WHITEBOARD_ROUTE_VERSION);
       if (item.media) next.version = Math.max(next.version, 2);
       if (item.type === 'shape' || m.kind === 'edge') next.version = Math.max(next.version, 3);
       if (item.type === 'shape' && !LEGACY_BOARD_SHAPES.includes(item.shape)) next.version = Math.max(next.version, 5);

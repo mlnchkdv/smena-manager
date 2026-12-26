@@ -96,3 +96,83 @@ export function whiteboardShapeInsets(shape) {
   if (['pentagon', 'hexagon', 'parallelogram', 'trapezoid'].includes(shape)) return { x: 0.2, y: 0.17 };
   return { x: 0.12, y: shape === 'cylinder' ? 0.22 : 0.12 };
 }
+
+// A corridor runs between the cards or around their outside edges.
+// Offsets are relative to the pair, so copying a branch preserves its bends.
+export function whiteboardRoute(a, b, edge, nodes) {
+  if (!edge.route) return whiteboardCurve(a, b);
+  const blocks = nodes.filter(n => n.id !== a.id && n.id !== b.id && n.type !== 'group' && !n.hidden);
+  let best,
+    score = Infinity;
+  for (const axis of ['x', 'y']) {
+    if (edge.route !== 'auto' && axis !== edge.route) continue;
+    const vertical = axis === 'x';
+    const dim = vertical ? 'width' : 'height';
+    const middle = (a[axis] + a[dim] / 2 + b[axis] + b[dim] / 2) / 2;
+    const low = Math.min(a[axis], b[axis]),
+      high = Math.max(a[axis] + a[dim], b[axis] + b[dim]);
+    const lanes = new Set([middle, low - 20, high + 20]);
+    if (edge.route === 'auto') {
+      for (const n of blocks) {
+        if (n[axis] > high + 400 || n[axis] + n[dim] < low - 400) continue;
+        lanes.add(n[axis] - 16);
+        lanes.add(n[axis] + n[dim] + 16);
+      }
+    } else {
+      lanes.clear();
+      lanes.add(middle + edge.bend);
+    }
+    for (const requested of lanes) {
+      let lane = requested;
+      // Never place a bend inside either endpoint.
+      if ([a, b].some(n => lane >= n[axis] - 2 && lane <= n[axis] + n[dim] + 2)) {
+        lane = lane - low < high - lane ? low - 20 : high + 20;
+      }
+      const cross = vertical ? 'y' : 'x',
+        span = vertical ? 'height' : 'width';
+      if ((lane < low || lane > high) && Math.abs(a[cross] + a[span] / 2 - b[cross] - b[span] / 2) < Math.max(a[span], b[span]) / 2) continue;
+      const exit = n => n[axis] + (lane > n[axis] ? n[dim] : 0);
+      const p = n => (vertical ? [exit(n), n.y + n.height / 2] : [n.x + n.width / 2, exit(n)]);
+      const turn = ([x, y]) => (vertical ? [lane, y] : [x, lane]);
+      const start = p(a),
+        end = p(b),
+        first = turn(start),
+        last = turn(end);
+      const points = [start, first, last, end];
+      let cost = 0;
+      for (let i = 1; i < points.length; i++) {
+        const [x, y] = points[i - 1],
+          [u, v] = points[i];
+        cost += Math.abs(u - x) + Math.abs(v - y);
+      }
+      if (cost >= score) continue;
+      for (const n of blocks) {
+        if (
+          points
+            .slice(1)
+            .some(
+              ([x, y], i) =>
+                Math.min(x, points[i][0]) < n.x + n.width + 5 &&
+                Math.max(x, points[i][0]) > n.x - 5 &&
+                Math.min(y, points[i][1]) < n.y + n.height + 5 &&
+                Math.max(y, points[i][1]) > n.y - 5,
+            )
+        )
+          cost += 1000000;
+        if (cost >= score) break;
+      }
+      if (cost >= score) continue;
+      score = cost;
+      best = {
+        x1: start[0],
+        y1: start[1],
+        x2: end[0],
+        y2: end[1],
+        labelX: (first[0] + last[0]) / 2,
+        labelY: (first[1] + last[1]) / 2,
+        d: 'M' + points.join(' L'),
+      };
+    }
+  }
+  return best || (edge.route === 'auto' ? whiteboardCurve(a, b) : whiteboardRoute(a, b, { route: 'auto' }, nodes));
+}

@@ -14,7 +14,7 @@ import { D, S } from '../core/store.js';
 import { canEditWhiteboard } from '../shared/whiteboards.js';
 import { whiteboardPresentationNavigation } from '../ui/whiteboard-presentation.js';
 import { whiteboardConnectionText } from '../ui/whiteboard-edge-text.js';
-import { whiteboardCurve, whiteboardShapeSvg, whiteboardShapeInsets } from '../shared/whiteboard-diagram.js';
+import { whiteboardRoute, whiteboardShapeSvg, whiteboardShapeInsets } from '../shared/whiteboard-diagram.js';
 import { whiteboardOf, whiteboardEdgeEnd, whiteboardLockedIds, whiteboardPaintOrder, whiteboardVisibleBoard } from '../shared/project-whiteboard.js';
 import { groupSelectionBox, groupSelectionToolbar, savedWhiteboardGroups } from '../ui/whiteboard-group-selection.js';
 import { expandWhiteboardSelection } from '../shared/whiteboard-selection.js';
@@ -118,13 +118,13 @@ export function whiteboardEdges(board) {
       const a = nodes.get(edge.from),
         b = nodes.get(edge.to);
       if (!a || !b) return '';
-      const { x1, y1, x2, y2, d } = whiteboardCurve(a, b);
+      const { x1, y1, x2, y2, d, labelX = (x1 + x2) / 2, labelY = (y1 + y2) / 2 } = whiteboardRoute(a, b, edge, board.nodes);
       const ends = side => {
         const value = whiteboardEdgeEnd(edge, side);
         return value === 'none' ? '' : `marker-${side === 'from' ? 'start' : 'end'}="url(#whiteboard-${value})"`;
       };
       const label = esc(T('Select visual connection', 'Выбрать визуальную связь') + ': ' + whiteboardConnectionText(board, edge, whiteboardLabel));
-      return `<g data-color="${edge.color}" data-line-style="${edge.style || 'solid'}" ${whiteboardState().selectedEdge === edge.id ? 'data-selected="true"' : ''}><path d="${d}" aria-hidden="true" ${ends('from')} ${ends('to')}/><path class="whiteboard-edge-hit" d="${d}" data-a="whiteboardSelectEdge" data-id="${esc(edge.id)}" data-board-edge="${esc(edge.id)}" role="button" tabindex="0" aria-label="${label}"><title>${label}</title></path>${edge.label ? `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 8}">${esc(edge.label.slice(0, 40))}</text>` : ''}</g>`;
+      return `<g data-color="${edge.color}" data-line-style="${edge.style || 'solid'}" ${whiteboardState().selectedEdge === edge.id ? 'data-selected="true"' : ''}><path d="${d}" aria-hidden="true" ${ends('from')} ${ends('to')}/><path class="whiteboard-edge-hit" d="${d}" data-a="whiteboardSelectEdge" data-id="${esc(edge.id)}" data-board-edge="${esc(edge.id)}" role="button" tabindex="0" aria-label="${label}"><title>${label}</title></path>${edge.label ? `<text x="${labelX}" y="${labelY - 8}">${esc(edge.label.slice(0, 40))}</text>` : ''}</g>`;
     })
     .join('')}</svg>`;
 }
@@ -133,7 +133,7 @@ function connectionHandles(board, state, editable) {
   const a = edge && board.nodes.find(n => n.id === edge.from),
     b = edge && board.nodes.find(n => n.id === edge.to);
   if (!a || !b) return '';
-  const { x1, y1, x2, y2 } = whiteboardCurve(a, b);
+  const { x1, y1, x2, y2 } = whiteboardRoute(a, b, edge, board.nodes);
   return [
     ['from', x1, y1],
     ['to', x2, y2],
