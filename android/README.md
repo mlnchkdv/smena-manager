@@ -1,4 +1,4 @@
-# smena.team для Android 2.3.0
+# smena.team для Android 2.4.0
 
 ## Установка
 
