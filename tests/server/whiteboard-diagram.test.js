@@ -123,3 +123,12 @@ test('routed arrows avoid the middle card and keep editable bends on copy', () =
     assert.equal(validWhiteboard(board), false);
   }
 });
+
+test('an outside segment stays adjustable when the endpoints are aligned', () => {
+  const a = card('a', 0),
+    b = { ...card('b', 0), y: 230 };
+  const route = bend => whiteboardRoute(a, b, { route: 'y', bend }, [a, b]);
+  assert.equal(route(180).labelY, 430);
+  assert.equal(route(240).labelY, 445);
+  assert.notEqual(route(180).d, route(240).d);
+});

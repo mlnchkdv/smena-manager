@@ -130,7 +130,23 @@ export function whiteboardRoute(a, b, edge, nodes) {
       }
       const cross = vertical ? 'y' : 'x',
         span = vertical ? 'height' : 'width';
-      if ((lane < low || lane > high) && Math.abs(a[cross] + a[span] / 2 - b[cross] - b[span] / 2) < Math.max(a[span], b[span]) / 2) continue;
+      if ((lane < low || lane > high) && Math.abs(a[cross] + a[span] / 2 - b[cross] - b[span] / 2) < Math.max(a[span], b[span]) / 2) {
+        if (edge.route === 'auto') continue;
+        // A manual outside bend on aligned cards needs two extra legs.
+        // Leave via opposite sides rather than retracing through the nearer card.
+        const point = (along, across) => (vertical ? [along, across] : [across, along]);
+        const left = Math.min(a[cross], b[cross]) - 16,
+          right = Math.max(a[cross] + a[span], b[cross] + b[span]) + 16;
+        const forward = a[cross] + a[span] / 2 <= b[cross] + b[span] / 2;
+        const leg = (n, lower) => {
+          const center = n[axis] + n[dim] / 2;
+          const side = lower ? left : right;
+          return [point(center, n[cross] + (lower ? 0 : n[span])), point(center, side), point(lane, side)];
+        };
+        const steps = [...leg(a, forward), ...leg(b, !forward).reverse()];
+        const [labelX, labelY] = point(lane, (left + right) / 2);
+        return { x1: steps[0][0], y1: steps[0][1], x2: steps.at(-1)[0], y2: steps.at(-1)[1], labelX, labelY, d: 'M' + steps.join(' L') };
+      }
       const exit = n => n[axis] + (lane > n[axis] ? n[dim] : 0);
       const p = n => (vertical ? [exit(n), n.y + n.height / 2] : [n.x + n.width / 2, exit(n)]);
       const turn = ([x, y]) => (vertical ? [lane, y] : [x, lane]);
