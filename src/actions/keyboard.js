@@ -161,7 +161,8 @@ document.addEventListener('keydown', e => {
       render();
       return;
     }
-    if (S.ui.composer) {
+    if (S.ui.composer && !S.ui.modals.length) {
+      e.preventDefault();
       A.cancelComposer();
       return;
     }
