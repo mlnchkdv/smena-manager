@@ -1018,3 +1018,39 @@
     height: 1px;
   }
 }
+
+.settings-is-searching .settings-section-nav .settings-search:has([data-a='closeSettingsSearch']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px auto;
+  grid-template-rows: 44px minmax(0, 1fr);
+  gap: 4px;
+}
+.settings-section-nav .settings-search:has([data-a='closeSettingsSearch']) input::-webkit-search-cancel-button {
+  display: none;
+}
+.settings-section-nav .settings-search:has([data-a='closeSettingsSearch']) > :is(button, input) {
+  height: 44px;
+  min-width: 0;
+}
+.settings-section-nav .settings-search [data-a='clearSettingsQuery'].ibtn {
+  width: 44px;
+  font-size: 22px;
+}
+.settings-section-nav .settings-search-results {
+  grid-column: 1/-1;
+}
+@media (max-height: 500px) {
+  #app:has(.settings-section-nav [data-a='closeSettingsSearch']) .bottomnav {
+    display: none;
+  }
+  #app:has(.settings-section-nav [data-a='closeSettingsSearch']) :is(.content, .settings-section-nav) {
+    padding-bottom: 0;
+  }
+  .settings-section-nav .settings-search-result {
+    padding-block: 4px;
+    gap: 0;
+  }
+  .settings-section-nav .settings-search-results > p {
+    padding: 4px 8px;
+  }
+}

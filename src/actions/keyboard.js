@@ -230,6 +230,15 @@ document.addEventListener('keydown', e => {
       A.toggleGraphFocus();
       return;
     }
+    if (S.ui.route === 'settings' && S.ui.settingsSearchReturn && S.ui.settingsSearchReturn.params === S.ui.params) {
+      e.preventDefault();
+      S.ui.settingsQuery = S.ui.settingsSearchReturn.query;
+      S.ui.settingsSearchReturn = null;
+      S.ui.settingsSearchOpen = true;
+      render();
+      document.querySelector('.settings-section-nav .settings-search-result')?.focus({ preventScroll: true });
+      return;
+    }
     if (S.ui.route === 'settings' && globalThis.SmenaSession && document.getElementById('settings-find-mobile')?.getClientRects().length) {
       e.preventDefault();
       A.closeSettingsSearch();
