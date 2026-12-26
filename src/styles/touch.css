@@ -243,3 +243,20 @@
     max-width: 23vw;
   }
 }
+
+@media (min-width: 641px) {
+  .drawer:not(.knowledge-drawer) .drawer-h > .pillbtn {
+    flex-basis: 110px;
+    min-width: 86px;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h .task-completion-action {
+    min-width: 44px;
+    flex-shrink: 1;
+  }
+  .drawer-h .task-completion-action .hide-m {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+}

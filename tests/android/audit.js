@@ -242,61 +242,22 @@ const actions=async(r,tag,run)=>{try{
  emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
  await run(collect)
  }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
-if(w===844) continue
-await actions('home','pin',async snap=>{
- await saved()
- await device.close()
- adb('shell','am','force-stop',pkg)
- adb('shell','am','start','-W','-n',pkg+'/team.smena.app.MainActivity')
- async function tap(re,label){
- let b
- for(let i=0;i<3&&!b;i++){
- await delay(700)
- const path='/sdcard/quick-'+i+'.xml'
- if(!adb('shell','uiautomator','dump',path).includes('dumped'))continue
- const xml=adb('exec-out','cat',path)
- const node=(xml.match(/<node\b[^>]*>/g)||[]).find(n=>re.test(n))
- if(!node)continue
- b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
- }
- writeFileSync(out+pfx+label+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))
- if(!b)throw Error('Missing '+label)
- const [,x,y,r,d]=b.map(Number)
- adb('shell','input','tap',String((x+r)>>1),String((y+d)>>1))
- }
- try{
- await tap(/text="(?:Изменить|Edit)"/i,'editAccess')
- await tap(/text="(?:Журнал|Journal)"/i,'chooseJournal')
- ;[device]=await _android.devices()
- const view=await device.webView({pkg},{timeout:20000})
- page=await view.page()
- await page.waitForURL(origin+'/**',{timeout:20000})
- await delay(2400)
- await snap('select')
- const goJournal=page.locator('[data-r=project][data-tab=research]:visible').first()
- await goJournal.click({timeout:8000})
- const btn=page.locator('[data-a=researchPinAndroid]').first()
- await btn.waitFor({state:'attached',timeout:8500})
- await btn.evaluate(el=>{el.closest('details').open=true});await btn.click()
- await snap('journal')
- }catch(e){try{await device.close()}catch{}await open();throw e}
-})
+if(w===844)continue
+await actions('task/sprint0','normal',async snap=>{await page.locator('#d-title').waitFor();await snap('title')})
 if(w===768){
- await go('home')
- const resp=await page.evaluate(async()=>{
- const data=(await(await fetch('/api/workspace')).json()).data
- data.projects.forEach(p=>p.archived=true)
- return (await fetch('/api/workspace',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:data.revision,data})})).status
- })
- emit(pfx+'archive',resp)
- for(const ww of [768,390,320]){
- adb('shell','wm','size',ww+'x'+(ww===320?640:ww===390?844:1024));await delay(1000)
+ for(const scale of ['1.3','1.5']){
  await device.close()
- await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/'])
- await page.locator('[data-share-destination]').waitFor({timeout:18000})
- emit(lang+'-'+ww+'-share',await page.locator('[data-share-destination]').evaluateAll(els=>els.map(el=>el.parentElement.innerText.slice(0,200))))
- await shot('empty'+ww)
+ adb('shell','settings','put','system','font_scale',scale);await delay(1450)
+ await open();await delay(900)
+ for(const x of [768,390,320]){
+ adb('shell','wm','size',x+'x'+(x===768?1024:x===390?844:640));await delay(800)
+ await go('task/sprint0')
+ await page.locator('#d-title').waitFor()
+ await shot('title'+scale+'-'+x)
+ const m=await page.locator('.drawer-h .pillbtn .trunc').evaluate(e=>{const t=document.querySelector('#d-title');const b=document.querySelector('.drawer-h');return [e.textContent,e.clientWidth,e.scrollWidth,t.clientHeight,t.scrollHeight,b.clientWidth,b.scrollWidth]})
+ emit(pfx+'project'+scale+'-'+x,m)
+ assert.ok(m[1]>=m[2] && m[3]>=m[4] && m[5]>=m[6],JSON.stringify(m))
  }
-}
-}
+ }
+}}
 }finally{await device?.close();web.httpServer.close();api.close()}
