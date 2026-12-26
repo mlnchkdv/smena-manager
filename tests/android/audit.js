@@ -241,26 +241,27 @@ const actions=async(r,tag,run)=>{try{
  })
  emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
  await run(collect)
- }catch(e){emit(pfx+tag,'problem',e.message.slice(0,108))}}
+ }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
 await actions('project/'+id+'/board','draft',async snap=>{
- await by('startComposer').tap();await page.locator('#composer-in').fill('Review new task');await snap('edit')
+ await by('startComposer').click();await page.locator('#composer-in').fill('Review new task');await snap('edit')
  if(isKeyboard())await press()
  await press();await snap('left')
- await go('project/'+id+'/board');if(!(await page.locator('#composer-in').count()))await by('startComposer').tap()
+ await go('project/'+id+'/board');if(!(await page.locator('#composer-in').count()))await by('startComposer').click()
  await snap('retry');if(isKeyboard())await press()
 })
-await actions('files','help',async snap=>{await page.locator('.files-search-help summary').tap();await snap('open')})
+await actions('files','help',async snap=>{await page.locator('.files-search-help summary').click();await snap('open')})
 await actions('files','input',async snap=>{
- await page.locator('#workspace-file-q').tap();await page.fill('#workspace-file-q','notes');await snap('first')
+ await page.locator('#workspace-file-q').click();await page.fill('#workspace-file-q','notes');await snap('first')
  for(let step=1;step<=3;step++){await press();await snap(String(step));if(page.url().endsWith('e2e-team'))break}
 })
 await actions('whiteboard/board1','list',async snap=>{
- await page.locator('[data-a=whiteboardToggleOutline][data-view=list]:visible,.whiteboard-view-toggle:visible').first().tap()
+ await page.locator('[data-a=whiteboardToggleOutline][data-view=list]:visible,.whiteboard-view-toggle:visible').first().click()
  await snap('open');await press();await snap('back')
 })
-await actions('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').tap()
- await page.locator('textarea:visible,[contenteditable=true]:visible').last().tap();await snap('edit');if(isKeyboard())await press()})
-await actions('graph','graph',async snap=>{await by('toggleGraphFocus').tap();await page.fill('#graph-search','Spatial');await delay(700)
+await actions('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').click()
+ await page.locator('textarea:visible,[contenteditable=true]:visible').last().click();await snap('edit');if(isKeyboard())await press()})
+await actions('graph','graph',async snap=>{await by('toggleGraphFocus').click();await page.fill('#graph-search','Spatial');await delay(700)
  if(isKeyboard())await press();await snap('results')})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
+
