@@ -1,4 +1,6 @@
 /* ---------- BOARD ---------- */
+import { deviceDraft } from '../core/device-drafts.js';
+import { curProjectId, projectFromKey } from '../actions/actions.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { PR, STATUSES } from '../core/constants.js';
@@ -87,6 +89,8 @@ export function boardHtml(ts, key, opt = {}) {
       return `<button class="bcol collapsed" data-a="expandEmptyBoardColumn" data-ck="${esc(ck)}" data-drop-col="${s.id}" data-key="${esc(key)}" aria-label="${esc(tr('Expand') + ' ' + tr(s.name))}" title="${esc(tr('Expand') + ' ' + tr(s.name))}">${stIcon(s.id)}<span class="vname">${s.name}<span class="faint">0</span></span></button>`;
     if (S.ui.collapsedCols[ck])
       return `<div class="bcol collapsed" data-a="toggleCol" data-ck="${ck}" data-drop-col="${s.id}" data-key="${key}" role="button" aria-label="Expand ${s.name}" title="Expand">${stIcon(s.id)}<span class="vname">${s.name}<span class="faint">${col.length}</span></span></div>`;
+    const draftId = JSON.stringify([key, s.id, opt.project || projectFromKey(key) || curProjectId()]);
+    const draft = deviceDraft('quickTask', draftId);
     const comp = S.ui.composer && S.ui.composer.ctx === key && S.ui.composer.group === s.id;
     return `<section class="bcol" data-ck="${esc(ck)}" data-drop-col="${s.id}" data-key="${key}" aria-label="${s.name}">
       <div class="bcol-h">${navigation(s.id)}<span class="board-status-caption">${stIcon(s.id)}<span>${s.name}</span><span class="cnt">${col.length}</span></span>
@@ -97,7 +101,7 @@ export function boardHtml(ts, key, opt = {}) {
         ${
           comp
             ? `<div class="composer"><textarea id="composer-in" data-in="composer" data-key-enter="commitComposer" placeholder="Task name" rows="2" aria-label="New task name">${esc(S.ui.composer.title || '')}</textarea><div class="row"><span class="faint" style="font-size:11px">Enter to add · Esc to cancel</span><span class="sp"></span><button class="btn btn-sm btn-ghost" data-a="cancelComposer">${isRussian() ? 'Удалить черновик' : 'Discard draft'}</button><button class="btn btn-sm btn-primary" data-a="commitComposer">Add</button></div></div>`
-            : `<button class="addcard" data-a="startComposer" data-ctx="${key}" data-group="${s.id}" data-gb='${JSON.stringify({ status: s.id, ...(opt.project ? { project: opt.project } : {}) })}'>${ic('plus', 14)}Add task</button>`
+            : `<button class="addcard" data-a="startComposer" data-ctx="${key}" data-group="${s.id}" data-gb='${JSON.stringify({ status: s.id, ...(opt.project ? { project: opt.project } : {}) })}'>${typeof draft === 'string' && draft.trim() ? `${ic('pencil', 14)}<span translate="no">${isRussian() ? 'Продолжить черновик' : 'Resume draft'}</span><small class="trunc" translate="no">${esc(draft.trim().slice(0, 40))}</small>` : `${ic('plus', 14)}Add task`}</button>`
         }
       </div>
     </section>`;

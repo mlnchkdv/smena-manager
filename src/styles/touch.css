@@ -303,3 +303,5 @@
     min-width: 48px;
   }
 }
+.addcard:has(small.trunc) { flex-wrap: wrap; height: auto; min-height: 48px; }
+.addcard small.trunc { flex-basis: 100%; min-width: 0; text-align: start; }
