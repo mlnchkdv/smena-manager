@@ -9,7 +9,7 @@ import { registerRussianLabels, t as tr } from '../core/i18n.js';
 import { completedWithin } from '../shared/work-list-intent.js';
 import { matchesTaskCycle, taskCycleValue } from '../shared/task-cycles.js';
 
-registerRussianLabels({ 'Completed date': 'Дата завершения' });
+registerRussianLabels({ 'My overdue tasks': 'Мои просроченные', 'Completed date': 'Дата завершения' });
 
 const cycleFilterProject = key => proj(key?.startsWith('p:') ? key.slice(2) : D().savedViews.find(view => key === 'sv:' + view.id)?.project);
 
@@ -178,7 +178,7 @@ export function groupTasks(ts, g) {
   });
   return g === 'status' || g === 'priority' ? groups : groups.filter(G => G.tasks.length);
 }
-export function filterChips(key) {
+export function filterChips(key, overdueCount) {
   const v = viewOf(key);
   if (!v.filters.length) return '';
   const chips = v.filters
@@ -194,7 +194,10 @@ export function filterChips(key) {
       return `${i ? `<span>${tr('and')}</span>` : ''}<span class="chip"><button class="filter-chip-main" data-a="pop" data-pop="fvals" data-key="${key}" data-i="${i}" aria-label="${esc(label)}" title="${esc(label)}">${ic(F?.icon || 'filter', 12)}<b>${esc(tr(F?.name || 'Filter'))}</b> <span class="filter-chip-op">${tr(f.op === 'not' ? 'is not' : 'is')}</span> <span class="filter-chip-value" ${F?.dynamic ? 'translate="no"' : ''}>${esc(val)}</span></button><button class="ibtn" data-a="rmFilter" data-key="${key}" data-i="${i}" aria-label="Remove filter">${ic('x', 12)}</button></span>`;
     })
     .join('');
-  return `<div class="chipsbar">${ic('list-filter', 13)}${chips}<button class="btn btn-sm btn-ghost" data-a="pop" data-pop="filter" data-key="${key}">${ic('plus', 12)}Add</button><span class="sp"></span><button class="btn btn-sm btn-ghost" data-a="clearFilters" data-key="${key}">Clear all</button></div>`;
+  const bar = `<div class="chipsbar">${ic('list-filter', 13)}${chips}<button class="btn btn-sm btn-ghost" data-a="pop" data-pop="filter" data-key="${key}">${ic('plus', 12)}Add</button><span class="sp"></span><button class="btn btn-sm btn-ghost" data-a="clearFilters" data-key="${key}">Clear all</button></div>`;
+  if (overdueCount == null) return bar;
+  const mine = v.filters.some(f => f.f === 'assignee' && f.op === 'is' && f.v.length === 1 && f.v[0] === D().me);
+  return `<div class="overdue-summary"><details ${disclosureAttributes('overdue-filters')}><summary>${tr(mine ? 'My overdue tasks' : 'Overdue')} · ${overdueCount}</summary>${bar}</details><button class="ibtn" data-a="clearFilters" data-key="${key}" aria-label="${tr('Clear all')}">${ic('x', 14)}</button></div>`;
 }
 export function viewToolbar(key, opt = {}) {
   const v = viewOf(key);
@@ -222,5 +225,5 @@ export function viewToolbar(key, opt = {}) {
     ${opt.extra || ''}
     <span class="sp"></span>
     ${opt.right || ''}
-  </div>${filterChips(key)}`;
+  </div>${filterChips(key, opt.overdueCount)}`;
 }

@@ -161,7 +161,30 @@ document.addEventListener('keydown', e => {
       render();
       return;
     }
-    if (S.ui.composer) {
+    if (!S.ui.modals.length && !S.ui.drawer && !S.ui.mnav && !document.querySelector('.ui-menu[open]')) {
+      const calendar = document.querySelector('.cal-settings-toggle[aria-expanded=true]');
+      if (calendar?.getClientRects().length) {
+        e.preventDefault();
+        A.toggleCalendarControls();
+        document.querySelector('.cal-settings-toggle')?.focus({ preventScroll: true });
+        return;
+      }
+      if (document.querySelector('.whiteboard-outline')) {
+        e.preventDefault();
+        const canvas = document.querySelector('.whiteboard-mobile-view [data-view=canvas]');
+        A.whiteboardToggleOutline(canvas?.getClientRects().length ? canvas : undefined);
+        return;
+      }
+      if (t.id === 'research-query' || document.querySelector('.research-search[data-search-active]')) {
+        e.preventDefault();
+        t.blur();
+        document.querySelector('.research-search')?.removeAttribute('data-search-active');
+        document.getElementById('research-results')?.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (S.ui.composer && !S.ui.modals.length) {
+      e.preventDefault();
       A.cancelComposer();
       return;
     }
@@ -207,14 +230,46 @@ document.addEventListener('keydown', e => {
       A.toggleGraphFocus();
       return;
     }
+    if (S.ui.route === 'settings' && S.ui.settingsSearchReturn && S.ui.settingsSearchReturn.params === S.ui.params) {
+      e.preventDefault();
+      S.ui.settingsQuery = S.ui.settingsSearchReturn.query;
+      S.ui.settingsSearchReturn = null;
+      S.ui.settingsSearchOpen = true;
+      render();
+      document.querySelector('.settings-section-nav .settings-search-result')?.focus({ preventScroll: true });
+      return;
+    }
+    if (S.ui.route === 'settings' && globalThis.SmenaSession && document.getElementById('settings-find-mobile')?.getClientRects().length) {
+      e.preventDefault();
+      A.closeSettingsSearch();
+      return;
+    }
+    if (S.ui.route === 'bookmarks' && S.ui.bookmarkSelecting) {
+      e.preventDefault();
+      A.clearBookmarkSelection();
+      document.querySelector('[data-a="startBookmarkSelection"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (S.ui.route === 'knowledge' && S.ui.knowledgeSelecting) {
+      e.preventDefault();
+      A.clearKnowledgeSelection();
+      document.querySelector('[data-a="startKnowledgeSelection"]')?.focus({ preventScroll: true });
+      return;
+    }
     if (S.ui.fileSelecting && document.querySelector('.files-selection-bar')) {
       e.preventDefault();
       A.clearFileSelection();
       return;
     }
+    if (t.matches('input[data-in="viewQ"]')) {
+      e.preventDefault();
+      t.blur();
+      return;
+    }
     if (t.value && t.id === 'graph-search') {
       e.preventDefault();
-      A.clearGraphQuery();
+      t.blur();
+      A.clearGraphQuery(null, false);
       return;
     }
     if (t.value && ['workspace-file-q', 'knowledge-search'].includes(t.id)) {
@@ -266,7 +321,8 @@ document.addEventListener('keydown', e => {
   }
   if ((e.key === 'Enter' || e.key === ' ') && t.matches?.('[role="button"], [role="link"]') && t.tagName !== 'BUTTON') {
     e.preventDefault();
-    t.click();
+    if (typeof t.click === 'function') t.click();
+    else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
     return;
   }
   if (typing || mod || e.altKey) return;

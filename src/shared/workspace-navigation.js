@@ -31,5 +31,6 @@ export function workspaceSectionDestination(storage, account, target) {
   } catch {
     /* Invalid or unavailable memory falls back to Home. */
   }
-  return `/${encodeURIComponent(target.url)}/${route}${sec}`;
+  const root = `/${encodeURIComponent(target.url)}`;
+  return route === 'home' ? root : `${root}/${route}${sec}`;
 }

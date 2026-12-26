@@ -15,6 +15,10 @@ IN.bookmarkSelect = el => {
   S.ui.bookmarkSelectionNotice = false;
   render();
 };
+A.toggleSelectedBookmark = el => {
+  const box = el.closest('.bookmark-card')?.querySelector('[data-in="bookmarkSelect"]');
+  if (box && S.ui.bookmarkSelecting) box.click();
+};
 IN.bookmarkSelectPage = el => {
   S.ui.bookmarkSelection = el.checked ? [...(S.ui.bookmarkPageIds || [])] : [];
   S.ui.bookmarkSelectionNotice = false;

@@ -3,6 +3,47 @@ const tablist = document.querySelector('.demo-tabs');
 const tabs = [...(tablist?.querySelectorAll('a') || [])];
 if (tabs.length) {
   tablist.setAttribute('role', 'tablist');
+  const strip = document.createElement('div');
+  strip.className = 'demo-strip';
+  tablist.before(strip);
+  const more = document.createElement('select');
+  const moreLabel = document.documentElement.lang === 'ru' ? 'Ещё' : 'More';
+  more.className = 'demo-more';
+  more.setAttribute('aria-label', document.documentElement.lang === 'ru' ? 'Другие разделы' : 'More sections');
+  strip.append(tablist, more);
+  function fitTabs(active) {
+    for (const item of tabs) item.hidden = false;
+    more.hidden = true;
+    const style = getComputedStyle(tablist);
+    const gap = parseFloat(style.columnGap) || 0;
+    const width = tablist.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const sizes = tabs.map(item => Math.ceil(item.getBoundingClientRect().width) + gap);
+    if (sizes.reduce((a, b) => a + b, 0) - gap <= width) return;
+    more.hidden = false;
+    let remaining = width - more.offsetWidth - sizes[tabs.indexOf(active)];
+    const prompt = new Option(moreLabel, '', true, true);
+    prompt.disabled = true;
+    more.replaceChildren(prompt);
+    tabs.forEach((item, i) => {
+      if (item === active) return;
+      if (sizes[i] <= remaining) {
+        remaining -= sizes[i];
+        return;
+      }
+      item.hidden = true;
+      more.add(new Option(item.textContent, item.hash));
+    });
+  }
+  more.addEventListener('change', () =>
+    select(
+      tabs.find(item => item.hash === more.value),
+      true,
+      true,
+    ),
+  );
+  const refreshTabs = () => fitTabs(tabs.find(item => item.getAttribute('aria-selected') === 'true') || tabs[0]);
+  new ResizeObserver(refreshTabs).observe(strip);
+  document.fonts.ready.then(refreshTabs);
   function select(tab, focus = false, updateUrl = false) {
     for (const item of tabs) {
       const selected = item === tab;
@@ -13,6 +54,7 @@ if (tabs.length) {
       panel.hidden = !selected;
       panel.classList.toggle('demo-is-active', selected);
     }
+    fitTabs(tab);
     if (focus) tab.focus();
     if (updateUrl) history.replaceState(null, '', tab.hash);
   }

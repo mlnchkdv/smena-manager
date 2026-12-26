@@ -202,7 +202,8 @@ test('an ordinary member creates and configures owned workspaces without gaining
       await saved(member);
       await member.locator('.workspace-context[data-pop="ws"]').click();
       await member.locator('.pop [data-a="switchWs"][data-v="default"]').click();
-      await expect(member).toHaveURL(ru ? /\/e2e-team\/home$/ : /\/e2e-team\/knowledge$/);
+      await expect(member).toHaveURL(ru ? /\/e2e-team$/ : /\/e2e-team\/knowledge$/);
+      await expect(member.locator(ru ? '.home-page' : '.knowledge-shell')).toBeVisible();
       await expect(member.locator('html')).toHaveAttribute('lang', ru ? 'ru' : 'en');
       await member.goto('/e2e-team/knowledge');
       await expect(member.locator('.knowledge-shell')).toBeVisible();

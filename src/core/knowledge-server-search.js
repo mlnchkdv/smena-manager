@@ -11,7 +11,7 @@ export function clearKnowledgeSearch(mode = 'knowledge') {
     states.delete(key);
   }
 }
-export function knowledgeServerPage(options) {
+export function knowledgeServerPage(options, retry = false) {
   const mode = options.channel || options.mode || 'knowledge';
   const syntaxError = options.mode !== 'workspace' && parseKnowledgeQuery(options.query).error;
   if (syntaxError) {
@@ -31,9 +31,13 @@ export function knowledgeServerPage(options) {
     revision = S.ui.documentRevisions.knowledge;
   const favorites = S.prefs.favorites || '[]';
   const key = JSON.stringify([generation, owner, S.ui.activeWorkspace, revision, favorites, options]);
-  if (states.get(mode)?.key === key) return states.get(mode).result;
+  if (!retry && states.get(mode)?.key === key) return states.get(mode).result;
   clearKnowledgeSearch(mode);
-  const state = { key, controller: new AbortController(), result: { pending: true, ids: [], total: null, start: options.offset || 0, hasMore: false } };
+  const state = {
+    key,
+    controller: new AbortController(),
+    result: { retrying: retry, pending: true, ids: [], total: null, start: options.offset || 0, hasMore: false },
+  };
   states.set(mode, state);
   state.timer = setTimeout(async () => {
     const current = () =>
@@ -43,12 +47,26 @@ export function knowledgeServerPage(options) {
       revision === S.ui.documentRevisions.knowledge &&
       workspaceDocumentSyncIsClean('knowledge', S.data);
     try {
-      const result = await searchKnowledgePage({ ...options, signal: state.controller.signal });
+      // The catalogue re-applies personal ordering and favorites to the complete
+      // match set. A concurrent preference write cannot invalidate body hits.
+      const result = await searchKnowledgePage({
+        ...options,
+        folder: options.folder === 'favorites' ? 'all' : options.folder,
+        signal: state.controller.signal,
+      });
       if (!current()) return;
-      if (result.revision !== revision || result.favorites !== favorites) state.result = { ...state.result, pending: false, error: true };
-      else state.result = result;
-    } catch {
-      if (current()) state.result = { ...state.result, pending: false, error: true };
+      if (Number(result.revision) !== Number(revision)) {
+        const { refreshWorkspaceFromServer } = await import('./bootstrap.js');
+        if (!current()) return;
+        const refreshed = await refreshWorkspaceFromServer();
+        if (refreshed.status === 'updated' && states.get(mode) === state && generation === getSessionGeneration()) {
+          render();
+          if (!current()) return;
+        }
+        state.result = { ...state.result, retrying: false, pending: false, error: true, reason: 'stale' };
+      } else state.result = result;
+    } catch (error) {
+      if (current()) state.result = { ...state.result, retrying: false, pending: false, error: true, reason: error.code || 'request' };
     }
     if (current()) render();
   }, 250);

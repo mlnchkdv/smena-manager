@@ -1589,3 +1589,39 @@ dd {
     min-height: 32px;
   }
 }
+
+.demo-strip {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.workbench .demo-strip .demo-tabs {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  border-bottom: 0;
+}
+.workbench .demo-strip .demo-tabs a {
+  flex: none;
+  white-space: nowrap;
+  min-height: 44px;
+}
+.workbench .demo-strip .demo-tabs a[hidden] {
+  display: none;
+}
+.demo-more {
+  flex: none;
+  max-width: 76px;
+  min-height: 44px;
+  margin-right: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}

@@ -585,3 +585,244 @@
     min-height: 100px;
   }
 }
+
+@media (min-width: 641px) and (max-height: 500px) {
+  .whiteboard-page .whiteboard-document-heading .canvas-toolbar-toggle {
+    display: inline-flex;
+  }
+  .whiteboard-page:not(.show-toolbox)
+    .project-whiteboard:not(.is-focused):not(:has(.whiteboard-outline))[data-has-selection='false']:not([data-connecting='true'])
+    > .whiteboard-toolbar {
+    display: none;
+  }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused)[data-has-selection='false']:not([data-connecting='true']) .whiteboard-viewport {
+    height: max(180px, calc(100dvh - 118px));
+  }
+  .whiteboard-page .whiteboard-navigation {
+    inset: auto auto 4px 4px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .whiteboard-page .whiteboard-document-heading h1 {
+    font-size: 16px;
+  }
+  .whiteboard-page .whiteboard-document-heading p {
+    display: none;
+  }
+  .whiteboard-stage .board-overview-action {
+    max-width: 45%;
+  }
+}
+
+@media (max-width: 640px) {
+  .whiteboard-page .project-whiteboard[data-has-selection='true']:not(:has(.whiteboard-outline)) .whiteboard-toolbar {
+    gap: 3px;
+    padding: 3px;
+    min-height: 50px;
+    justify-content: space-between;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-primary-tools {
+    display: contents;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] :is(.whiteboard-mobile-view, .whiteboard-add > summary span) {
+    display: none;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-add > summary,
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-extra-tools > .whiteboard-view-toggle,
+  .whiteboard-page .project-whiteboard .whiteboard-extra-tools > [data-a='whiteboardUndo']:not(:disabled) {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .whiteboard-page .project-whiteboard:is(.is-focused, [data-has-selection='true']) .whiteboard-stage > .whiteboard-navigation {
+    position: absolute;
+    inset: auto 50% 5px auto;
+    transform: translateX(50%);
+    z-index: 3;
+    width: max-content;
+    max-width: 100%;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-pop);
+    background: var(--surface);
+  }
+}
+
+@media (max-height: 500px) and (max-width: 900px) {
+  .whiteboard-page:not(.show-toolbox)
+    .project-whiteboard:not(.is-focused)[data-has-selection='true']:has(> .whiteboard-context):not([data-connecting='true'])
+    > .whiteboard-toolbar {
+    display: none;
+  }
+  .whiteboard-page .project-whiteboard:not(.is-focused)[data-has-selection='true'],
+  .whiteboard-page .project-whiteboard:not(.is-focused)[data-has-selection='true'] :is(.whiteboard-board-area, .whiteboard-stage, .whiteboard-viewport) {
+    min-height: 0;
+    flex: 1 1 0;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] > .whiteboard-help:not([open]) {
+    display: none;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-navigation {
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+  }
+}
+@media (max-width: 640px) {
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused) > .whiteboard-help {
+    display: none;
+  }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused)[data-has-selection='false']:not(:has(.whiteboard-outline)) {
+    & .whiteboard-primary-tools {
+      flex: 1 1 auto;
+      gap: 4px;
+    }
+    & .whiteboard-extra-tools {
+      display: contents;
+    }
+    & .whiteboard-extra-tools > :not(.whiteboard-focus-toggle) {
+      display: none;
+    }
+    & .whiteboard-toolbar .whiteboard-focus-toggle {
+      display: inline-flex;
+      width: 44px;
+      height: 44px;
+      justify-content: center;
+      padding: 0;
+    }
+    & .whiteboard-focus-toggle span {
+      display: none;
+    }
+  }
+}
+@media (max-width: 380px) {
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused):not(:has(.whiteboard-outline)) .whiteboard-add > summary span {
+    display: none;
+  }
+  .whiteboard-page .project-whiteboard .whiteboard-add > summary {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .whiteboard-page .whiteboard-mobile-view > button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .whiteboard-page {
+    padding-block: 4px;
+  }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused) .whiteboard-toolbar {
+    padding-block: 2px;
+  }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused) {
+    margin-top: 0;
+  }
+}
+.whiteboard-outline-search {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.whiteboard-outline-search .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.whiteboard-outline-search .hint {
+  margin: 0;
+  white-space: nowrap;
+}
+.whiteboard-outline-other {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.whiteboard-outline-other summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--text-2);
+}
+@media (max-width: 640px) {
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused):has(.whiteboard-outline) .whiteboard-extra-tools {
+    display: none;
+  }
+  .whiteboard-outline-search button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .whiteboard-outline-search .hint {
+    font-size: var(--fs-xs);
+  }
+  .whiteboard-page .whiteboard-outline {
+    padding: 8px;
+    gap: 8px;
+  }
+}
+.whiteboards-heading .board-short-label,
+.whiteboard-document-actions .board-short-date {
+  display: none;
+}
+@media (max-width: 640px) {
+  .whiteboards-page .whiteboards-heading .board-full-label,
+  .whiteboards-grid[data-view='grid'] .whiteboard-document-info > small {
+    display: none;
+  }
+  .whiteboards-heading .board-short-label {
+    display: inline;
+  }
+  .whiteboards-grid[data-view='grid'] .whiteboard-document-actions .board-short-date {
+    display: block;
+    margin-right: auto;
+    padding-left: 4px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    overflow-wrap: anywhere;
+  }
+  .whiteboards-grid[data-view='grid'] .whiteboard-document-info {
+    padding-bottom: 2px;
+  }
+  .whiteboards-grid[data-view='grid'] .whiteboard-document-actions {
+    border-block-start: 0;
+    padding-block: 0 4px;
+  }
+  .content .whiteboards-page .whiteboards-heading {
+    display: flex;
+    flex-flow: row nowrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .content .whiteboards-page .whiteboards-heading > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .content .whiteboards-page .whiteboards-heading .btn {
+    width: auto;
+    min-width: 0;
+  }
+}
+@media (max-width: 640px), (max-height: 500px) and (max-width: 900px) {
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-stage > .whiteboard-navigation {
+    position: static;
+    order: 2;
+    transform: none;
+    align-self: center;
+    flex: none;
+    box-shadow: none;
+    margin-block: 2px;
+    max-width: 100%;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-stage > .whiteboard-viewport {
+    min-height: 0;
+    flex: 1 1 0;
+  }
+}

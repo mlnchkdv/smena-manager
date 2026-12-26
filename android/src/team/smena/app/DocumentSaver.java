@@ -23,6 +23,9 @@ final class DocumentSaver {
     private final WorkspaceActivity host;
     private final ExecutorService disk = Executors.newSingleThreadExecutor();
     private JavaScriptReplyProxy client;
+    private Uri destination;
+    private android.os.ParcelFileDescriptor descriptor;
+    private java.io.RandomAccessFile stage;
     private OutputStream output; // Only accessed on the disk executor.
     private boolean picking, writing;
     private String currentName;
@@ -85,14 +88,33 @@ final class DocumentSaver {
             try {
                 int count = 0;
                 if (uri != null) {
-                    output = host.getContentResolver().openOutputStream(uri, "wt");
-                    if (output == null) throw new IOException();
+                    destination = uri;
                 } else if (end) {
+                    if (output == null) openOutput();
+                    if (stage != null) {
+                        stage.seek(0);
+                        byte[] buffer = new byte[65536];
+                        for (int n; (n = stage.read(buffer)) != -1;) output.write(buffer, 0, n);
+                        stage.close();
+                        stage = null;
+                    }
                     output.close();
+                    descriptor = null;
                     output = null;
+                    destination = null;
                 } else {
                     byte[] data = Base64.decode(payload, Base64.NO_WRAP);
-                    output.write(data);
+                    if (output == null && stage == null) {
+                        // Defer provider writes until length verification for small files.
+                        if (total >= 0 && total <= 64L * 1024 * 1024 &&
+                                host.getCacheDir().getUsableSpace() > 2 * total + 16777216L) {
+                            java.io.File temp = java.io.File.createTempFile("download-", ".part", host.getCacheDir());
+                            try { stage = new java.io.RandomAccessFile(temp, "rw"); }
+                            finally { if (!temp.delete()) throw new IOException(); }
+                        } else openOutput();
+                    }
+                    if (stage != null) stage.write(data);
+                    else output.write(data);
                     count = data.length;
                 }
                 final int accepted = count;
@@ -118,17 +140,30 @@ final class DocumentSaver {
         });
     }
 
+    private void openOutput() throws IOException {
+        descriptor = host.getContentResolver().openFileDescriptor(destination, "wt");
+        if (descriptor == null) throw new IOException();
+        output = new android.os.ParcelFileDescriptor.AutoCloseOutputStream(descriptor);
+    }
+
     private void fail(JavaScriptReplyProxy reply) {
         if (client != reply) return;
-        reply.postMessage("error");
-        host.notice(R.string.save_error);
         cancel();
+        if (host.isFinishing() || host.isDestroyed()) return;
+        new android.app.AlertDialog.Builder(host)
+            .setTitle(currentName).setMessage(R.string.incomplete_save)
+            .setNegativeButton(android.R.string.cancel, (d, w) -> reply.postMessage("error"))
+            .setOnCancelListener(d -> reply.postMessage("error"))
+            .setPositiveButton(R.string.save_again, (d, w) -> reply.postMessage("retry")).show();
     }
 
     boolean inProgress() { return client != null && !picking; }
 
     void stop() {
-        if (client != null) client.postMessage("cancel");
+        if (client != null) {
+            client.postMessage("cancel");
+            host.notice(R.string.partial_save);
+        }
         cancel();
     }
 
@@ -137,7 +172,13 @@ final class DocumentSaver {
         client = null;
         writing = false;
         disk.execute(() -> {
+            // A provider URI may refer to a user document. Never delete it.
+            try { if (descriptor != null) descriptor.closeWithError("Incomplete download"); } catch (IOException ignored) { }
             try { if (output != null) output.close(); } catch (IOException ignored) { }
+            try { if (stage != null) stage.close(); } catch (IOException ignored) { }
+            descriptor = null;
+            destination = null;
+            stage = null;
             output = null;
         });
     }

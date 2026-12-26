@@ -56,7 +56,23 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await expect(page.locator('footer a[href="https://smena.agency"] .agency-wordmark')).toBeVisible();
       await expect(page.locator('a[href^="/about.html"]')).toHaveCount(0);
       const chooseScenario = async label => {
-        await page.getByRole('tab', { name: label, exact: true }).click();
+        const tab = page.getByRole('tab', { name: label, exact: true });
+        if (await tab.isVisible()) await tab.click();
+        else {
+          const more = page.getByRole('combobox', { name: text('More sections', 'Другие разделы'), exact: true });
+          await expect(more).toBeVisible();
+          await more.selectOption({ label });
+          await expect(tab).toBeFocused();
+        }
+        await expect(tab).toBeVisible();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        expect(
+          await tab.evaluate(t => {
+            const b = t.getBoundingClientRect(),
+              p = t.parentElement.getBoundingClientRect();
+            return b.left >= p.left - 1 && b.right <= p.right + 1;
+          }),
+        ).toBe(true);
       };
       const project = page.getByRole('tabpanel').filter({ visible: true });
       await project.locator('[data-demo-action="task"]').first().click();

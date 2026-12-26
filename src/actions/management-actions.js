@@ -1,3 +1,4 @@
+import { fitHtmlReader } from '../core/file-preview.js';
 import { $, $$, TODAY, dOff, diffD, esc, fmtTimestamp, parse, uid } from '../core/utils.js';
 
 import { deviceDraft, writeDeviceDraft } from '../core/device-drafts.js';
@@ -666,18 +667,26 @@ handlers.A.submitTask = () => {
   });
 };
 handlers.A.startComposer = el => {
-  S.ui.composer = { ctx: el.dataset.ctx, group: el.dataset.group, gb: JSON.parse(el.dataset.gb || '{}'), title: '' };
+  const { ctx, group } = el.dataset;
+  const gb = JSON.parse(el.dataset.gb || '{}');
+  const draftId = JSON.stringify([ctx, group, gb.project || projectFromKey(ctx) || curProjectId()]);
+  const title = deviceDraft('quickTask', draftId);
+  S.ui.composer = { ctx, group, gb, draftId, title: typeof title === 'string' ? title : '' };
   S.ui.collapsedGroups[`${el.dataset.ctx}:${el.dataset.group}`] = false;
   S.ui.pop = null;
   render();
   setTimeout(() => $('#composer-in')?.focus(), 0);
 };
-handlers.A.cancelComposer = () => {
+handlers.A.cancelComposer = el => {
+  if (el?.dataset?.a === 'cancelComposer' && S.ui.composer) writeDeviceDraft('quickTask', S.ui.composer.draftId, null);
   S.ui.composer = null;
   render();
 };
 handlers.IN.composer = el => {
-  if (S.ui.composer) S.ui.composer.title = el.value;
+  if (S.ui.composer) {
+    S.ui.composer.title = el.value;
+    writeDeviceDraft('quickTask', S.ui.composer.draftId, el.value);
+  }
 };
 handlers.KEY.commitComposer = () => A.commitComposer();
 handlers.A.commitComposer = () => {
@@ -695,6 +704,7 @@ handlers.A.commitComposer = () => {
   if (c.ctx === 'mytasks') f.assignee = D().me;
   c.title = v;
   if (mutateTaskCommand(() => createTask(f))) {
+    writeDeviceDraft('quickTask', c.draftId, null);
     c.title = '';
     render();
   }
@@ -882,12 +892,35 @@ handlers.A.continueFilePreviewPage = el => {
     heading.scrollIntoView({ block: 'start' });
   }
 };
+handlers.A.toggleHtmlWidth = el => {
+  const modal = S.ui.modals.at(-1);
+  if (modal?.preview?.kind !== 'html') return;
+  modal.originalWidth = !modal.originalWidth;
+  el.setAttribute('aria-pressed', String(!modal.originalWidth));
+  const menu = el.closest('details');
+  menu.open = false;
+  menu.querySelector('summary')?.focus({ preventScroll: true });
+  fitHtmlReader();
+};
 handlers.A.toggleHtmlInteraction = el => {
   const m = S.ui.modals.at(-1);
   if (m?.type !== 'filePreview' || m.preview?.kind !== 'html' || el.dataset.id !== m.file.id) return;
-  m.interactiveHtml = !m.interactiveHtml;
-  render();
-  document.getElementById('html-reader-mode')?.focus({ preventScroll: true });
+  const toggle = () => {
+    if (S.ui.modals.at(-1) !== m) return;
+    m.interactiveHtml = !m.interactiveHtml;
+    render();
+    document.getElementById('html-reader-mode')?.focus({ preventScroll: true });
+  };
+  if (m.interactiveHtml) return toggle();
+  confirmDlg({
+    title: isRussian() ? 'Включить скрипты?' : 'Enable scripts?',
+    body: isRussian()
+      ? `Скрипты файла «${m.file.name}» будут выполнены. Продолжайте, только если доверяете источнику.`
+      : `Scripts in “${m.file.name}” will run. Continue only if you trust the source.`,
+    ok: isRussian() ? 'Включить скрипты' : 'Enable scripts',
+    danger: false,
+    run: toggle,
+  });
 };
 handlers.A.stepFilePreview = el => {
   const m = S.ui.modals.at(-1),
@@ -908,7 +941,13 @@ handlers.A.stepFilePreview = el => {
 };
 handlers.A.chooseStoredFiles = async el => {
   const input = document.getElementById(el.dataset.picker);
-  if (input?.matches('input[type="file"][data-in="uploadFiles"]') && canEditProject(proj(input.dataset.project), D().me, S.ui.currentUser?.role)) {
+  const incoming = input?.id === 'android-share' && window.SmenaShare;
+  const material = incoming && window.smenaIncoming === 'text' && ['bookmark', 'note'].includes(el.dataset.share);
+  if (material && !['admin', 'editor'].includes(S.ui.currentUser?.role)) return;
+  if (
+    input?.matches('input[type="file"][data-in="uploadFiles"]') &&
+    (material || (incoming && el.dataset.share === 'discard') || canEditProject(proj(input.dataset.project), D().me, S.ui.currentUser?.role))
+  ) {
     const generation = getSessionGeneration();
     const workspace = S.ui.activeWorkspace;
     const path = location.pathname;
@@ -933,8 +972,41 @@ handlers.A.chooseStoredFiles = async el => {
         return;
       }
       if (window.smenaIncoming === 'text') {
-        sharing.onmessage = event => {
+        if (el.dataset.share === 'bookmark' && deviceDraft('bookmark', '')) {
+          return toast(isRussian() ? 'Сначала завершите черновик закладки.' : 'Finish your bookmark draft first.');
+        }
+        // Files can be the first screen of a cold launch. Register the modal
+        // before consuming the one-shot Android share.
+        if (el.dataset.share === 'bookmark') {
+          await import('../pages/bookmarks.js');
+          if (!isCurrent() || !el.isConnected || path !== location.pathname) return;
+        }
+        if (el.dataset.share === 'note') {
+          const { knowledgeEditBlocked } = await import('../ui/knowledge-save-status.js');
+          if (!isCurrent() || !el.isConnected || S.ui.knowledgeImportReading || knowledgeEditBlocked()) return;
+        }
+        sharing.onmessage = async event => {
           if (!isCurrent()) return;
+          sharing.onmessage = null;
+          if (el.dataset.share === 'bookmark' || el.dataset.share === 'note') {
+            const material = await import('./material-actions.js');
+            if (!isCurrent()) return;
+            window.smenaIncoming = null;
+            if (el.dataset.share === 'note') {
+              const title = event.data
+                .trim()
+                .split(/\r?\n/)[0]
+                .replace(/[^\p{L}\p{N} -]/gu, '')
+                .slice(0, 64)
+                .trim();
+              await material.importKnowledgeFiles([new File([event.data], (title || 'Android') + '.txt', { type: 'text/plain' })], null);
+            } else {
+              A.newBookmark();
+              S.ui.bookmarkDraft.url = event.data.trim();
+              render();
+            }
+            return;
+          }
           const file = new File([event.data], /^https?:\/\/\S+$/i.test(event.data.trim()) ? 'link.txt' : 'shared.txt', { type: 'text/plain' });
           window.smenaIncoming = null;
           render();
@@ -943,6 +1015,16 @@ handlers.A.chooseStoredFiles = async el => {
         sharing.postMessage('text');
         return;
       }
+    }
+    let caption;
+    if (sharing && window.smenaShareKind === 'caption') {
+      caption = new Promise(resolve => {
+        sharing.onmessage = event => {
+          sharing.onmessage = null;
+          resolve(new File([event.data], 'caption.txt', { type: 'text/plain' }));
+        };
+        sharing.postMessage('caption');
+      });
     }
     const androidTree = input.accept === 'application/x-smena-tree';
     if (androidTree) delete window.smenaTreePaths;
@@ -993,7 +1075,13 @@ handlers.A.chooseStoredFiles = async el => {
         window.smenaIncoming = null;
         render();
       }
-      uploadPickedFiles(input, uploadOpener());
+      if (caption) {
+        const picked = Array.from(input.files);
+        input.value = '';
+        void caption.then(file => {
+          if (isCurrent()) void handleFiles([...picked, file], { project: input.dataset.project, folderId: input.dataset.folder }, uploadOpener());
+        });
+      } else uploadPickedFiles(input, uploadOpener());
     };
     input.oncancel = restoreFocus;
     input.click();
@@ -1831,6 +1919,7 @@ handlers.IN.npToggle = async el => {
 };
 handlers.A.connectPush = async el => {
   if (window.SmenaInbox) {
+    if (el?.dataset.mode === 'settings') return window.SmenaInbox.postMessage('settings');
     window.SmenaInbox.postMessage(el?.dataset.mode === 'off' ? 'off' : 'enable:' + getActiveWorkspace() + ':' + encodeURIComponent(S.ui.currentUser.id));
     return;
   }

@@ -370,6 +370,7 @@ export function projectFromKey(key) {
 
 /* ---------- navigation ---------- */
 A.go = el => {
+  if (globalThis.smenaPickJournal) globalThis.smenaPickJournal = false;
   const r = el.dataset.r;
   const p = {};
   if (el.dataset.id) p.id = el.dataset.id;
@@ -978,12 +979,14 @@ A.colSortPrio = el => {
   mutate(() => ts.forEach((t, i) => (t.order = base + i * 0.001)));
 };
 
+import { rememberScheduleDate } from '../core/schedule-date.js';
 /* calendar & timeline */
 A.calNav = el => {
   const d = +el.dataset.d;
   const cur = parse(S.ui.calDate);
   S.ui.calAgendaAnchor = d === 0 ? iso(TODAY) : null;
   S.ui.calDate = d === 0 ? iso(TODAY) : S.ui.calMode !== 'week' ? iso(new Date(cur.getFullYear(), cur.getMonth() + d, 1)) : iso(addD(cur, d * 7));
+  rememberScheduleDate(S.ui.calDate);
   render();
   if (d === 0 && S.ui.calMode === 'agenda') {
     const target = document.querySelector('[data-calendar-anchor]');

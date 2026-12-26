@@ -1,3 +1,4 @@
+import { getActiveWorkspace } from '../core/api.js';
 import { settingsSearch } from '../ui/settings-search.js';
 import { integrationsPanel } from '../ui/integrations.js';
 import { notificationOverview } from '../ui/notification-overview.js';
@@ -13,7 +14,7 @@ import { ic, wsLogo } from '../core/icons.js';
 import { D, S, me, myNotificationPreferences } from '../core/store.js';
 import { viewStorageSettings } from '../ui/view-storage-settings.js';
 import { av, fsize, pIcon } from '../ui/helpers.js';
-import { permsTable, teamsGrid } from './members.js';
+import { permsTable, teamsWithActions } from './members.js';
 import { page404 } from './errors.js';
 import { shortcut } from '../ui/shortcut.js';
 import { SHORTCUTS } from '../overlays/modals.js';
@@ -136,7 +137,7 @@ export function pageSettings() {
   return `<div class="set${S.ui.settingsQuery ? ' settings-is-searching' : ''}">
     <div class="settings-section-nav">${globalThis.SmenaSession && !S.ui.settingsQuery ? `<button class="ibtn" data-a="toggleSettingsSearch" aria-label="${isRussian() ? 'Поиск по настройкам' : 'Search settings'}" aria-expanded="${!!S.ui.settingsSearchOpen}">${ic(S.ui.settingsSearchOpen ? 'x' : 'search', 17)}</button>` : ''}${!globalThis.SmenaSession || S.ui.settingsQuery || S.ui.settingsSearchOpen ? settingsSearch(navigation, 'settings-find-mobile', true) : ''}<label class="sr" for="settings-section">Settings</label><select id="settings-section" class="settings-section-picker" data-in="settingsSection" title="${esc(tr(title[1]))}">${restricted ? `<option value="${esc(sec)}" selected disabled>${esc(tr(title[1]))}</option>` : ''}${navigation.map(([group, items]) => `<optgroup label="${esc(tr(group))}">${items.map(([key, name]) => `<option value="${key}" ${sec === key ? 'selected' : ''}>${esc(tr(name))}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <nav class="set-nav" aria-label="Settings">${settingsSearch(navigation, 'settings-find-desktop')}${navigation.map(([g, items]) => `<div class="gh">${g}</div>${items.map(([k, n, i]) => `<button class="sitem ${sec === k ? 'on' : ''}" ${sec === k ? 'aria-current="page"' : ''} data-a="go" data-r="settings" data-sec="${k}">${ic(i, 15)}<span>${n}</span></button>`).join('')}`).join('')}</nav>
-    <div class="set-body" data-keep="set:${sec}"><div class="set-in">${restricted ? `<section class="settings-access"><h1>${esc(tr(title[1]))}</h1><p class="muted"><span translate="no">${esc(D().ws.name)}</span> · ${esc(workspaceRoleLabel(S.ui.currentUser?.role))}</p><div class="panel"><div class="panel-h">${ic('lock', 18)}<h2>Administrator access required</h2></div><div class="panel-b"><p>These settings belong to the current workspace. Ask its owner or an administrator to make changes.</p><p>Switch to a workspace you own to manage its settings.</p><div class="settings-member-actions row"><button class="btn btn-secondary" data-a="pop" data-pop="ws">Switch workspace</button>${canCreateWorkspace(S.ui.currentUser?.role) ? '<button class="btn btn-primary" data-a="newWorkspace">Create workspace</button>' : ''}<button class="btn btn-ghost" data-a="go" data-r="settings" data-sec="appearance">Personal settings</button></div></div></div></section>` : settingsBody(sec, title[1])}</div></div>
+    <div class="set-body" data-keep="set:${sec}"><div class="set-in" data-panel="${esc(sec)}">${restricted ? `<section class="settings-access"><h1>${esc(tr(title[1]))}</h1><p class="muted"><span translate="no">${esc(D().ws.name)}</span> · ${esc(workspaceRoleLabel(S.ui.currentUser?.role))}</p><div class="panel"><div class="panel-h">${ic('lock', 18)}<h2>Administrator access required</h2></div><div class="panel-b"><p>These settings belong to the current workspace. Ask its owner or an administrator to make changes.</p><p>Switch to a workspace you own to manage its settings.</p><div class="settings-member-actions row"><button class="btn btn-secondary" data-a="pop" data-pop="ws">Switch workspace</button>${canCreateWorkspace(S.ui.currentUser?.role) ? '<button class="btn btn-primary" data-a="newWorkspace">Create workspace</button>' : ''}<button class="btn btn-ghost" data-a="go" data-r="settings" data-sec="appearance">Personal settings</button></div></div></div></section>` : settingsBody(sec, title[1])}</div></div>
   </div>`;
 }
 export function settingsBody(sec, title) {
@@ -294,8 +295,8 @@ ${srow(
               : 'Language for the workspace and app start screen.'
             : 'Language and regional formats.',
         ) +
+        srow('Language', '', sel('lang', LANGUAGES, P.lang === 'Русский' ? 'Русский' : 'English (US)')) +
         autoSave +
-        srow('Language', 'The language used throughout the interface.', sel('lang', LANGUAGES, P.lang === 'Русский' ? 'Русский' : 'English (US)')) +
         srow('Spellcheck', 'Check spelling in descriptions and comments.', tog('spell', P.spell !== false))
       );
     case 'datetime':
@@ -361,10 +362,10 @@ ${srow(
     case 'data-transfer':
       return (
         H(isRussian() ? 'Резервные копии, восстановление и перенос данных.' : 'Back up, restore and transfer workspace data.') +
-        `<details class="sblock settings-data-option" ${disclosureAttributes('settings-storage-inspection')}><summary><strong translate="no">${isRussian() ? 'Проверка хранилища знаний' : 'Knowledge storage check'}</strong><small translate="no">${isRussian() ? 'Тексты, версии и резервные копии' : 'Note bodies, versions and backups'}</small></summary><div class="settings-data-option-body" translate="no"><p class="lead">${isRussian() ? 'Проверяем ссылки и целостность объектов небольшими порциями, без изменения заметок и файлов.' : 'Inspect references and object integrity in bounded steps without changing notes or files.'}</p><button class="btn btn-secondary" data-a="knowledgeStorageInspection">${ic('database', 14)}${isRussian() ? 'Открыть проверку' : 'Open check'}</button></div></details>` +
-        `<div class="sblock settings-backups"><div class="row between settings-backup-head"><h2 translate="no">${isRussian() ? 'Копии и восстановление' : 'Backups and restore'}</h2><div class="row settings-backup-actions"><button class="btn btn-secondary" data-a="loadWorkspaceBackups">${ic('refresh-cw', 14)}Refresh</button><button class="btn btn-primary" data-a="createWorkspaceBackup">${ic('database-backup', 14)}Create backup</button></div></div><p class="muted settings-backup-description">Automatic backups require a working daily schedule. Check the copies below to confirm successful runs. The latest 30 automatic copies are retained; manual copies are not removed automatically.</p>
+        `<div class="sblock settings-backups"><div class="row between settings-backup-head"><h2 translate="no">${isRussian() ? 'Копии и восстановление' : 'Backups and restore'}</h2><div class="row settings-backup-actions"><button class="btn btn-secondary" data-a="loadWorkspaceBackups">${ic('refresh-cw', 14)}Refresh</button><button class="btn btn-primary" data-a="createWorkspaceBackup">${ic('database-backup', 14)}Create backup</button></div></div>${!S.ui.backupsLoading && !S.ui.backupsError && S.ui.backups?.length ? `<p class="hint" translate="no">${isRussian() ? 'Последняя доступная копия' : 'Latest available backup'} · ${settingsTimestamp([...S.ui.backups].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0].createdAt)}</p>` : ''}<p class="muted settings-backup-description">Automatic backups require a working daily schedule. Check the copies below to confirm successful runs. The latest 30 automatic copies are retained; manual copies are not removed automatically.</p>
         ${S.ui.backupsLoading ? `<div class="muted" style="padding:18px 0">${ic('loader', 14)} Loading…</div>` : S.ui.backupsError ? `<div class="alert warn" role="alert" style="margin-top:14px">${ic('triangle-alert', 15)}<span>${esc(tr(S.ui.backupsError))}</span></div>` : Array.isArray(S.ui.backups) ? (S.ui.backups.length ? `<div style="margin-top:14px">${S.ui.backups.map(backup => srow(esc(backupDisplayLabel(backup.label)), `${settingsTimestamp(backup.createdAt)} · ${fsize(backup.size || 0)}`, `<button class="btn btn-secondary btn-sm" data-a="restoreWorkspaceBackup" data-id="${esc(backup.id)}">${ic('history', 13)}Restore</button>`)).join('')}</div>` : '<p class="faint" style="padding:16px 0 0">No backups yet.</p>') : '<p class="faint" style="padding:16px 0 0">Select Refresh to show available backups.</p>'}
         </div>
+        ${`<details class="sblock settings-data-option" ${disclosureAttributes('settings-storage-inspection')}><summary><strong translate="no">${isRussian() ? 'Проверка хранилища знаний' : 'Knowledge storage check'}</strong><small translate="no">${isRussian() ? 'Тексты, версии и резервные копии' : 'Note bodies, versions and backups'}</small></summary><div class="settings-data-option-body" translate="no"><p class="lead">${isRussian() ? 'Проверяем ссылки и целостность объектов небольшими порциями, без изменения заметок и файлов.' : 'Inspect references and object integrity in bounded steps without changing notes or files.'}</p><button class="btn btn-secondary" data-a="knowledgeStorageInspection">${ic('database', 14)}${isRussian() ? 'Открыть проверку' : 'Open check'}</button></div></details>`}
         <details class="sblock settings-data-option" ${disclosureAttributes('settings-recovery-export')}><summary><strong>Independent recovery export</strong><small translate="no">${isRussian() ? 'Данные пространства и вложения · до 100 МБ' : 'Workspace data and attachments · up to 100 MB'}</small></summary><div class="settings-data-option-body"><p class="lead">Includes workspace data and attachments up to 100 MB total. Store this confidential export outside Google Drive.</p><a class="btn btn-secondary" href="/api/recovery/export?account=${encodeURIComponent(S.ui.currentUser?.id || '')}&workspace=${encodeURIComponent(S.ui.activeWorkspace || 'default')}" download>${ic('download', 14)}Download recovery bundle</a></div></details>
         <details class="sblock settings-data-option" ${disclosureAttributes('settings-kms-transfer')}><summary><strong>KMS Brain data transfer</strong><small translate="no">${isRussian() ? 'Заметки, папки и закладки · JSON' : 'Notes, folders and bookmarks · JSON'}</small></summary><div class="settings-data-option-body"><p class="lead">The JSON file includes knowledge notes, folders, and bookmarks. Existing items are preserved and duplicates are skipped.</p>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn btn-secondary" data-a="exportPortableWorkspace">${ic('download', 14)}Export JSON</button><label class="btn btn-primary" style="cursor:pointer">${ic('upload', 14)}Import JSON<input type="file" accept="application/json,.json" hidden data-in="importPortableWorkspace"></label></div>
@@ -382,7 +383,7 @@ ${srow(
       <div class="panel" style="overflow:hidden">${d.members.map(m => `<div class="mini settings-member" style="min-height:52px;cursor:default" data-ctx="member" data-id="${m.id}">${av(m.id, 'md', false)}<div class="grow"><div style="font-weight:500">${esc(m.name)}</div><div class="faint" style="font-size:12px">${esc(m.email)}</div></div>${m.status === 'invited' ? '<span class="badge amber">Invited</span>' : ''}${m.role === 'Owner' ? `<span class="pillbtn">${ic('crown', 13)}Owner</span>` : `<button class="pillbtn bordered" data-a="pop" data-pop="role" data-id="${m.id}">${esc(workspaceRoleLabel(m.role))}${ic('chevron-down', 12)}</button>`}<button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="member" data-id="${m.id}" aria-label="${actionLabel('Member options', m.name, m.email)}">${ic('ellipsis', 14)}</button></div>`).join('')}</div>`
       );
     case 'teams':
-      return H('Teams group people and projects.') + teamsGrid();
+      return H('Teams group people and projects.') + teamsWithActions();
     case 'projects': {
       const arch = d.projects.filter(p => p.archived);
       return (
@@ -432,17 +433,18 @@ ${srow(
         )
       );
     case 'notif-push': {
+      if (globalThis.SmenaInbox) requestAnimationFrame(refreshInboxState);
       if (/SmenaAndroid/.test(globalThis.navigator?.userAgent)) {
         const ru = isRussian();
         return (
           H(
             ru
-              ? 'Проверка новых непрочитанных событий в выбранном пространстве. Android определяет время проверки, возможна задержка от 15 минут. После перезагрузки телефона включите заново.'
-              : 'Checks for new unread events in this workspace. Android schedules checks, which may take 15 minutes or more. Enable again after reboot.',
+              ? 'Проверка новых непрочитанных событий в выбранном пространстве. Android определяет время проверки, возможна задержка от 15 минут. После перезагрузки проверьте состояние ниже.'
+              : 'Checks for new unread events in this workspace. Android schedules checks, which may take 15 minutes or more. Check the status below after reboot.',
           ) +
           '<div class="col" style="gap:12px">' +
           (globalThis.SmenaInbox
-            ? `<button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button>`
+            ? `<span class="hint" role="status" data-inbox-state></span><button class="btn btn-primary" data-a="connectPush">${ru ? 'Включить и проверить' : 'Enable and test'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="off">${ru ? 'Отключить на устройстве' : 'Disable on device'}</button><button class="btn btn-secondary" data-a="connectPush" data-mode="settings" hidden>${ru ? 'Настройки Android' : 'Android settings'}</button><button type="button" class="btn btn-secondary" data-inbox-retry hidden>${ru ? 'Проверить сейчас' : 'Check now'}</button>`
             : ru
               ? 'Обновите приложение для системных уведомлений.'
               : 'Update the app for Android notifications.') +
@@ -477,6 +479,17 @@ ${srow(
       );
     }
     case 'notif-delivery':
+      if (globalThis.SmenaInbox || /SmenaAndroid/.test(navigator.userAgent)) {
+        return (
+          H(
+            isRussian()
+              ? 'Здесь проверяются почта и Web Push для браузеров. Уведомления этого устройства настраиваются отдельно.'
+              : 'These checks cover email and browser push. Android alerts are managed separately.',
+          ) +
+          `<button class="btn btn-secondary" translate="no" data-a="go" data-r="settings" data-sec="notif-push">${isRussian() ? 'Открыть уведомления Android' : 'Open Android notifications'}</button>` +
+          deliveryStatusPanel({ standalone: true })
+        );
+      }
       return (
         H(
           isRussian()
@@ -558,3 +571,56 @@ ${srow(
   }
   return page404();
 }
+
+function refreshInboxState() {
+  const panel = document.querySelector('[data-inbox-state]');
+  const bridge = globalThis.SmenaInbox;
+  if (!panel || !bridge || !S.ui.currentUser) return;
+  const scope = getActiveWorkspace() + ':' + encodeURIComponent(S.ui.currentUser.id);
+  const ru = isRussian();
+  bridge.onmessage = event => {
+    if (!panel.isConnected) return;
+    if (event.data === 'refresh') return refreshInboxState();
+    const [state, at, result] = event.data.split(':');
+    const on = state === 'on';
+    const paused = state === 'paused';
+    const blocked = state === 'blocked' || paused;
+    const label = (en, russian) => (ru ? russian : en);
+    panel.textContent =
+      (on
+        ? label('Enabled for this workspace', 'Включено для этого пространства')
+        : paused
+          ? label('Checks are scheduled, but Android has blocked notifications', 'Проверка запланирована, но Android заблокировал уведомления')
+          : blocked
+            ? label('Notifications not permitted by Android', 'Уведомления не разрешены в Android')
+            : state === 'other'
+              ? label('Enabled for another workspace or account', 'Включено для другого пространства или аккаунта')
+              : label('Disabled on this device', 'Отключено на устройстве')) +
+      (Number(at) ? label(' · Last checked ', ' · Проверено ') + new Date(Number(at)).toLocaleString(ru ? 'ru' : 'en') : '');
+    const buttons = panel.parentElement.querySelectorAll('[data-a="connectPush"]');
+    buttons[0].hidden = on || paused;
+    buttons[1].hidden = !on && !paused && state !== 'other';
+    buttons[2].hidden = !blocked;
+    const retry = panel.parentElement.querySelector('[data-inbox-retry]');
+    if (!retry) return;
+    retry.hidden = !on || !result;
+    retry.disabled = false;
+    if (on && result) {
+      const reason = {
+        offline: label('Network unavailable. Will retry.', 'Нет сети. Повторим проверку.'),
+        auth: label('Sign in again', 'Войдите снова'),
+        failed: label('Server check failed', 'Сервер не подтвердил проверку'),
+        waiting: label('First check pending', 'Ожидаем первую проверку'),
+        ok: label('Check passed', 'Проверка успешна'),
+      }[result];
+      if (reason) panel.textContent += ' · ' + reason;
+      retry.onclick = () => {
+        retry.disabled = true;
+        panel.textContent = label('Checking…', 'Проверяем…');
+        bridge.postMessage('check:' + scope);
+      };
+    }
+  };
+  bridge.postMessage('status:' + scope);
+}
+globalThis.addEventListener?.('focus', refreshInboxState);

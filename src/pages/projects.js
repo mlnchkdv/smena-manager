@@ -6,7 +6,7 @@ import { ic } from '../core/icons.js';
 import { PSTAT } from '../core/constants.js';
 import { D, S, TM, canSee, mem, progressOf, tasksOf, visibleProjects } from '../core/store.js';
 import { recordedActivityIndex, compareProjectActivity } from '../shared/recorded-activity.js';
-import { locale, t } from '../core/i18n.js';
+import { isRussian, locale, t } from '../core/i18n.js';
 import { av, avStack, empty, pIcon, pStatus, progBar, projectDueHtml } from '../ui/helpers.js';
 import { collectionOptions } from '../ui/collection-layout.js';
 
@@ -64,6 +64,12 @@ export function pageProjects() {
       })
       .join('')}
     </tbody></table></div>`;
+  if (globalThis.smenaPickJournal && globalThis.SmenaResearchPin) {
+    const choices = visibleProjects().filter(canSee);
+    return `<div class="page layout-reading" translate="no"><h1>${isRussian() ? 'Выберите проект' : 'Choose a project'}</h1>
+    <p class="hint">${choices.length ? (isRussian() ? 'В меню «…» журнала нажмите «Закрепить журнал в Android».' : 'Open a journal, then choose “Pin journal in Android app” from its … menu.') : isRussian() ? 'Нет доступных проектов' : 'No accessible projects'}</p>
+    ${choices.map(p => `<button class="btn btn-secondary" style="min-height:48px;width:100%;margin-top:8px;white-space:normal;overflow-wrap:anywhere" data-a="go" data-r="project" data-id="${esc(p.id)}" data-tab="research">${pIcon(p)} ${esc(p.name)}</button>`).join('')}</div>`;
+  }
   return `<div class="page wide layout-catalog projects-catalog">
     <div class="ph compact-page-head"><div><h1>Projects</h1><p>${visibleProjects().filter(p => p.status !== 'complete').length} active · ${visibleProjects().filter(p => p.status === 'complete').length} completed</p></div><div class="acts" ${visibleProjects().length ? '' : 'hidden'}><button class="btn btn-primary" data-a="newProject" aria-label="New project" title="New project">${ic('plus', 14)}<span class="hide-m">New project</span></button></div></div>
     ${

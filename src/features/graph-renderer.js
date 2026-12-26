@@ -72,6 +72,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
     mountedKey = key;
     container.parentElement.dataset.graphScope = requestedScope;
     container.dataset.graphRenderer = String(++rendererSerial);
+    container.parentElement.querySelector('.graph-hub-label')?.remove();
     let previous =
       instance && context === scopeKey
         ? {
@@ -185,7 +186,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
           selector: 'node',
           style: {
             'background-color': 'data(color)',
-            'background-opacity': 0.12,
+            'background-opacity': document.documentElement.dataset.theme === 'dark' ? 0.24 : 0.12,
             'background-image': 'data(icon)',
             'background-width': 18,
             'background-height': 18,
@@ -206,7 +207,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
             'text-max-width': 125,
             width: 38,
             height: 38,
-            'border-width': 1.5,
+            'border-width': document.documentElement.dataset.theme === 'dark' ? 2.5 : 1.5,
             'border-color': 'data(color)',
           },
         },
@@ -303,17 +304,39 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
     const updateDensity = () => {
       if (!current() || !cy.renderer()) return;
       const zoom = instance.zoom();
-      const limit = cy.width() < 800 ? (zoom < 0.85 ? 14 : zoom < 1.5 ? 22 : 34) : 46;
+      const compact = !simple && zoom < 0.85 && cy.width() < 800;
+      const limit = compact ? 13 : cy.width() < 800 ? (zoom < 0.85 ? 14 : zoom < 1.5 ? 22 : 34) : 46;
       if (limit !== labelLimit) {
         labelLimit = limit;
+        const labels = new Map();
         cy.batch(() =>
           cy.nodes().forEach(node => {
             const title = node.data('title');
             if (typeof title !== 'string') return;
             const letters = Array.from(title);
-            node.data('label', letters.length > limit ? letters.slice(0, limit - 1).join('') + '…' : title);
+            const tail = Math.min(7, Math.floor(limit / 3));
+            const label = letters.length > limit ? letters.slice(0, limit - 1 - tail).join('') + '…' + letters.slice(-tail).join('') : title;
+            if (!labels.has(label)) labels.set(label, []);
+            labels.get(label).push({ node, letters });
+            node.data('label', label);
           }),
         );
+        // Keep the first distinguishing characters (often a date) for colliding labels.
+        cy.batch(() => {
+          for (const group of labels.values()) {
+            if (group.length < 2) continue;
+            const first = group[0].letters;
+            let start = 0;
+            while (start < first.length && group.every(item => item.letters[start] === first[start])) start++;
+            const seen = new Set();
+            group.forEach(({ node, letters }, i) => {
+              const short = letters.slice(0, 4).join('') + '…' + letters.slice(start, start + limit - 5).join('');
+              const label = seen.has(short) || start >= letters.length ? letters.slice(0, limit - 5).join('') + '…' + (i + 1) : short;
+              node.data('label', label);
+              seen.add(label);
+            });
+          }
+        });
       }
       const semantic = graphSemanticView({ width: cy.width(), height: cy.height(), nodes: graph.nodes.length, zoom });
       container.dataset.graphSemanticView = !simple && semantic.overview ? 'overview' : 'detail';
@@ -359,9 +382,37 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
               width: instance.width(),
               height: instance.height(),
               selected,
+              compact,
               ...(semantic.overview ? { limit: semantic.labelLimit } : {}),
             })
           : new Set();
+        const hub =
+          compact &&
+          !selected &&
+          instance
+            .nodes()
+            .filter(
+              n =>
+                n.degree() > 1 &&
+                n.renderedPosition().x > 0 &&
+                n.renderedPosition().x < instance.width() &&
+                n.renderedPosition().y > 0 &&
+                n.renderedPosition().y < instance.height(),
+            )
+            .sort((a, b) => b.degree() - a.degree())[0];
+        const surface = container.parentElement;
+        let anchor = surface.querySelector('.graph-hub-label');
+        if (hub && !labels.has(hub.id())) {
+          if (!anchor) {
+            anchor = document.createElement('button');
+            anchor.className = 'graph-hub-label';
+            anchor.type = 'button';
+            surface.append(anchor);
+          }
+          if (anchor.textContent !== hub.data('title')) anchor.textContent = hub.data('title');
+          anchor.title = hub.data('title');
+          anchor.onclick = () => onSelect(hub.id());
+        } else anchor?.remove();
         instance.batch(() => {
           instance.nodes().forEach(node => {
             const labeled = overview && labels.has(node.id());
@@ -373,11 +424,12 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
               node.style({
                 'font-size': 12 / zoom,
                 'text-max-width': 110 / zoom,
+                'text-wrap': compact ? 'ellipsis' : 'wrap',
                 'text-margin-y': 8 / zoom,
                 width: (point ? 12 : 30) / zoom,
                 height: (point ? 12 : 30) / zoom,
               });
-            else node.removeStyle('font-size text-max-width text-margin-y width height');
+            else node.removeStyle('font-size text-wrap text-max-width text-margin-y width height');
             if (container.clientWidth <= 640) {
               if (!labeled)
                 node.style({
@@ -408,7 +460,13 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
       const compact = container.clientWidth <= 420 && graph.nodes.length <= 40;
       const limit = compact ? 1.65 : 1.2;
       cy.fit(undefined, compact ? 22 : padding);
-      if (cy.zoom() > limit) {
+      // Keep the explicit Fit command available for a whole-network overview.
+      if (container.clientWidth > 640 && container.clientHeight < 360 && cy.zoom() < 0.68 && cy.nodes().length) {
+        const chosen = cy.nodes(':selected').first();
+        const hub = chosen.length ? chosen : cy.nodes().max(node => node.degree(false)).ele;
+        cy.zoom(0.68);
+        cy.center(hub);
+      } else if (cy.zoom() > limit) {
         cy.zoom(limit);
         cy.center();
       }
@@ -527,7 +585,7 @@ export function mountGraph(graph, selected, center, onSelect, simple = false, ph
       const ids = graphHitCandidates(
         cy.nodes().map(node => ({ id: node.id(), ...node.renderedPosition() })),
         event.renderedPosition,
-        touch ? 22 : 12,
+        touch ? 26 : 12,
       );
       if (ids.length === 1) onSelect(ids[0]);
       else if (ids.length > 1) chooseGraphHit(ids.map(id => graph.nodes.find(node => node.key === id)).filter(Boolean), onSelect);

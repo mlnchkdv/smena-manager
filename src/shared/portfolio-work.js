@@ -39,6 +39,7 @@ export function portfolioWork(projects, tasks, today) {
     if (task.status === 'done') row.done++;
     else {
       row.open++;
+      if (task.due && task.due >= today && (!row.nextDue || task.due < row.nextDue)) row.nextDue = task.due;
       if (task.due && task.due < today) row.overdue++;
       if (!task.assignee) row.unassigned++;
       else workload.set(task.assignee, (workload.get(task.assignee) || 0) + 1);

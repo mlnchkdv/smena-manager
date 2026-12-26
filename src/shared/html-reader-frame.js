@@ -1,5 +1,23 @@
 // Serialized into the isolated document. Keep this function self-contained.
 export function installHtmlReaderPosition() {
+  // Use the actual host width even in a scaled embedded viewport.
+  const layout = document.createElement('style');
+  document.head.append(layout);
+  addEventListener('message', event => {
+    if (event.source !== parent || event.data?.type !== 'smena:reader-width') return;
+    const width = Number(event.data.width);
+    if (!Number.isFinite(width) || width < 0 || width > 16384) return;
+    layout.textContent = width
+      ? `
+      html { overflow-wrap:anywhere!important; min-width:0!important; max-width:min(100%,${Math.floor(width)}px)!important }
+      body { box-sizing:border-box!important; min-width:0!important; width:auto!important; max-width:100%!important }
+      body :is(main,section,article,header,footer,div,figure) { box-sizing:border-box; min-width:0!important; max-width:100%!important }
+      body :is(img,video,canvas,svg) { max-width:100%!important; height:auto }
+      body :is(pre,table) { display:block; max-width:100%!important; overflow-x:auto }
+      @media(max-width:640px){body{margin:12px!important}}
+    `
+      : '';
+  });
   const selector = 'h1,h2,h3,h4,h5,h6';
   let sections;
   function getSections() {

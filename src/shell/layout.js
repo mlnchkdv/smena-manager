@@ -157,8 +157,9 @@ export function sItem(route, label, icon, opt = {}) {
 let lastAndroidRoute;
 export function renderSidebar() {
   const appearance = (isRussian() ? 'ru' : 'en') + ':' + (S.prefs.theme === 'dark' || S.prefs.theme === 'light' ? S.prefs.theme : 'system');
-  if (globalThis.SmenaSession && S.ui.currentUser && lastAndroidRoute !== S.ui.route + appearance) {
-    lastAndroidRoute = S.ui.route + appearance;
+  if (globalThis.SmenaSession && S.ui.currentUser && lastAndroidRoute !== S.ui.route + appearance + location.pathname) {
+    lastAndroidRoute = S.ui.route + appearance + location.pathname;
+    globalThis.SmenaSession.postMessage('resume:' + location.pathname);
     globalThis.SmenaSession.postMessage('appearance:' + appearance);
     globalThis.SmenaSession.postMessage('section:' + S.ui.route);
   }
@@ -336,12 +337,13 @@ export function renderTopbar() {
   </header>`;
 }
 export function renderBottomNav() {
-  const r = S.ui.route;
+  const slots = mobileSlots(sidebarPreferences(S.prefs.sidebar));
+  const r = S.ui.route === 'notifications' && !slots.includes('notifications') ? 'inbox' : S.ui.route;
   const unread = myNotifications().some(n => !n.read && inboxCategoryMatches(n, 'actionable'));
   const b = (route, label, icon, extra = '') =>
-    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" ${r === route ? 'aria-current="page"' : ''} aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'Mine') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
+    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" ${r === route ? 'aria-current="page"' : ''} aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'My tasks') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
   return `<nav class="bottomnav" aria-label="Primary">
-    ${mobileSlots(sidebarPreferences(S.prefs.sidebar))
+    ${slots
       .map(k => {
         const [, label, icon] = SIDEBAR_ITEMS.find(([key]) => key === k);
         return b(k, label, icon, k === 'inbox' && unread ? '<span class="bdot"></span>' : '');

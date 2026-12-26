@@ -50,6 +50,25 @@ async function open(launch = ['-a', 'team.smena.app.files']) {
     adb('shell', 'am', 'force-stop', pkg);
     adb('shell', 'am', 'start', '-W', '-n', pkg + '/team.smena.app.MainActivity', ...launch);
     [device] = await _android.devices();
+    if (!launch.length) {
+      // The workflow ships adb/UI Automator, not the optional Playwright Android driver.
+      let bounds,
+        xml = '';
+      for (let attempt = 0; attempt < 4 && !bounds; attempt++) {
+        const path = '/sdcard/journal-' + attempt + '.xml';
+        const result = adb('shell', 'uiautomator', 'dump', path);
+        if (result.includes('dumped')) {
+          xml = adb('exec-out', 'cat', path);
+          const node = xml.match(/<node\b[^>]*resource-id="[^"]*\/pinned_journal"[^>]*>/)?.[0];
+          bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+        }
+        if (!bounds) await delay(350);
+      }
+      if (!bounds) console.log('Launcher IDs', xml.match(/resource-id="[^"]+"/g));
+      assert.ok(bounds, 'Pinned journal should survive a cold start');
+      const [, left, top, right, bottom] = bounds.map(Number);
+      adb('shell', 'input', 'tap', String((left + right) >> 1), String((top + bottom) >> 1));
+    }
     const view = await device.webView({ pkg }, { timeout: 20000 });
     page = await view.page();
     await page.waitForURL(origin + '/**', { timeout: 20000 });
@@ -181,6 +200,7 @@ async function sections(project) {
       for (const route of routes) {
         await page.goto(origin + '/e2e-team/' + route, { waitUntil: 'domcontentloaded' });
         await check(route);
+        if (route.endsWith('/research')) await page.locator('.research-catalog-tools').waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.lang.slice(0, 2)), lang);
         if (route === 'files') {
           await backInSection(route, '#files-filter-toggle', '.files-filter-options.is-mobile[open]');
@@ -204,7 +224,11 @@ async function sections(project) {
           await toggle.click();
           await page.locator('#settings-find-mobile').waitFor();
           await toggle.click();
-          await page.locator('#settings-section').waitFor();
+          const picker = page.locator('#settings-section');
+          if (width >= 720) {
+            await picker.waitFor({ state: 'hidden' });
+            await page.locator('.set-nav .sitem[aria-current=page]').waitFor();
+          } else await picker.waitFor();
         }
         if (route === 'knowledge' && width <= 390)
           await backInSection(route, '.knowledge-content .knowledge-mobile-folder-button', '.knowledge-shell.folders-open');
@@ -237,12 +261,30 @@ try {
     await page.locator('.research-catalog-tools').waitFor();
     await page.locator('.research-list-menu summary').click();
     await page.locator('[data-a=researchPinAndroid]').click();
-    assert.ok(adb('shell', 'run-as', pkg, 'cat', 'shared_prefs/navigation.xml').includes('name="journal"'));
+    await page
+      .getByText(/Journal pinned in the Android app|Журнал закреплён в приложении Android/)
+      .first()
+      .waitFor();
+    const pin = new URL(page.url()).pathname;
+    const prefs = adb('shell', 'run-as', pkg, 'cat', 'shared_prefs/navigation.xml');
+    assert.ok(prefs.includes('name="journal">' + pin + '</string>'));
+    await device.close();
+    await open([]);
+    await check('project');
+    await page.locator('.research-catalog-tools').waitFor();
+    assert.equal(new URL(page.url()).pathname, pin);
     console.log('Android material intent restored the research journal');
     await device.close();
     await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/']);
     await check('files');
     assert.match(await page.locator('[data-share-destination]').innerText(), /E2E Team/);
+    await page.locator('[data-share=bookmark]').click();
+    await page.locator('#bookmark-url').waitFor();
+    assert.equal(await page.locator('#bookmark-url').inputValue(), 'https://example.test/');
+    console.log('Android shared link prefilled a bookmark from Files');
+    await device.close();
+    await open(['-a', 'android.intent.action.SEND', '-t', 'text/plain', '--es', 'android.intent.extra.TEXT', 'https://example.test/']);
+    await check('files');
     await page.locator('[data-share=review]').click();
     await page.locator('[data-a=confirmUploadReview]').waitFor();
     await page.locator('.modal-f [data-a=closeModal]:visible').last().click();

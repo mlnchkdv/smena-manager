@@ -3,6 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { unzipSync, strFromU8 } from 'fflate';
 import { chooseSelect } from './controls.js';
 
+async function revealBoardControl(page, selector) {
+  const button = page.locator(selector);
+  const tools = page.locator('.canvas-toolbar-toggle');
+  if (!(await button.isVisible()) && (await tools.isVisible()) && (await tools.getAttribute('aria-expanded')) === 'false') await tools.click();
+  await button.click();
+}
+async function toggleBoardView(page) {
+  const view = (await page.locator('.whiteboard-outline').isVisible()) ? 'canvas' : 'list';
+  const mobile = page.locator(`[data-a="whiteboardToggleOutline"][data-view="${view}"]`);
+  if (await mobile.isVisible()) await mobile.click();
+  else await revealBoardControl(page, '[data-a="whiteboardToggleOutline"]:not([data-view])');
+}
+
 test('a note opened from search returns to the same catalog card', async ({ page }) => {
   await signIn(page);
   const document = (await (await page.request.get('/api/workspace-documents/knowledge')).json()).data;
@@ -107,7 +120,10 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await waitForSaved(page);
     await page.goto(path);
     await expect(page.locator('.whiteboard-card')).toHaveCount(200);
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect.poll(() => page.locator('.whiteboard-viewport').evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(360);
+    await expect(page.locator('[data-a="whiteboardToggleFocus"]:visible')).toHaveCSS('height', '44px');
+    await toggleBoardView(page);
     const search = page.locator('[data-in="whiteboardOutlineQuery"]');
     await search.fill('Scope-39 /');
     await expect(page.locator('.whiteboard-outline .whiteboard-card')).toHaveCount(5);
@@ -133,11 +149,11 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await page.locator('[data-a="whiteboardOutlineGroups"][data-collapse="true"]').click();
     await expect(page.locator('.whiteboard-outline-group[open]')).toHaveCount(0);
     await page.reload();
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await expect(page.locator('.whiteboard-outline-group[open]')).toHaveCount(0);
     await page.locator('[data-a="whiteboardOutlineGroups"][data-collapse="false"]').click();
     await expect(page.locator('.whiteboard-outline-group[open]')).toHaveCount(40);
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await openBoardTools(page);
     if ((await boardCommand(page, 'whiteboardToggleMinimap').getAttribute('aria-pressed')) !== 'true')
       await boardCommand(page, 'whiteboardToggleMinimap').click();
@@ -148,7 +164,7 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await minimap.press('ArrowRight');
     expect(await page.locator('[data-minimap-camera]').getAttribute('x')).not.toBe(before);
     await page.setViewportSize({ width: 390, height: 845 });
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await page.locator('.whiteboard-outline [data-board-drag]').first().click();
     await expect
       .poll(() =>
@@ -159,7 +175,7 @@ test('whiteboard outline searches frame titles and children at the two hundred c
       )
       .toBeLessThanOrEqual(1);
     await page.locator('[data-a="whiteboardDeselect"]').click();
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
   }
   const after = (await (await page.request.get('/api/workspace')).json()).data;
   expect(after.projects.find(p => p.id === project.id).whiteboard.nodes).toEqual(nodes);
@@ -186,7 +202,7 @@ test('standalone whiteboards create save archive retain legacy access and fit bo
   await page.reload();
   await expect(page.locator('.whiteboard-card-content')).toHaveText('Saved outside projects');
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.locator('[data-a="whiteboardToggleFocus"]').click();
+  await revealBoardControl(page, '[data-a="whiteboardToggleFocus"]');
   const focusBox = await page.locator('.project-whiteboard.is-focused').boundingBox();
   expect(focusBox.height).toBeLessThanOrEqual(391);
   const canvasBox = await page.locator('.whiteboard-viewport').boundingBox();
@@ -627,7 +643,7 @@ test('whiteboard multi selection aligns copies and pastes connected cards with u
     await page.locator('select[data-k="lang"]').selectOption(language);
     await waitForSaved(page);
     await page.goto(await projectBoardPath(page, project.id));
-    await page.locator('[data-a="whiteboardToggleOutline"]').click();
+    await toggleBoardView(page);
     await page.locator('[data-a="whiteboardToggleSelection"]').click();
     await page.locator('[data-in="whiteboardSelection"]').first().check();
     for (const [width, height] of [
@@ -788,6 +804,66 @@ async function finishOnboarding(page) {
   await page.locator('[data-a="onbNext"][data-skip="1"]').click();
   await page.locator('[data-a="onbFinish"]').click();
 }
+
+test('HTML reader fits a fixed report in both languages and keeps scripts opt-in', async ({ page }) => {
+  test.setTimeout(150000);
+  await signIn(page);
+  const initial = (await (await page.request.get('/api/workspace')).json()).data;
+  const upload = await page.request.post('/api/files/upload', {
+    multipart: {
+      file: {
+        name: 'audit-report.html',
+        mimeType: 'text/html',
+        buffer: Buffer.from(
+          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1></main><script>document.querySelector("h1").textContent="Interactive"</script>',
+        ),
+      },
+      revision: String(initial.revision),
+      project: initial.projects[0].id,
+    },
+  });
+  expect(upload.status()).toBe(201);
+  const { file } = await upload.json();
+  for (const [language, locale] of [
+    ['Русский', 'ru'],
+    ['English (US)', 'en'],
+  ]) {
+    await page.goto('/e2e-team/settings/language');
+    const select = page.locator('select[data-k="lang"]');
+    if ((await select.inputValue()) !== language) await chooseSelect(page, select, language);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await waitForSaved(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/e2e-team/files');
+    await page.locator('#workspace-file-q').fill('audit-report');
+    await page.locator(`[data-a="previewFile"][data-id="${file.id}"]:visible`).first().click();
+    const frame = page.frameLocator('.html-reader iframe');
+    await expect(frame.locator('h1')).toHaveText('Research / Исследования');
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => frame.locator('main').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+      await expect.poll(() => page.locator('.html-reader-bar').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    const fit = page.locator('[data-a="toggleHtmlWidth"]');
+    for (const original of [true, false]) {
+      await page.locator('.html-reader-menu summary').first().click();
+      await fit.click();
+      await expect.poll(() => frame.locator('main').evaluate(el => el.clientWidth === 1024)).toBe(original);
+    }
+    await page.locator('#html-reader-mode').click();
+    await expect(page.locator('.modal').last()).toContainText(locale === 'ru' ? 'Включить скрипты' : 'Enable scripts');
+    await page.locator('.modal').last().locator('.modal-f .btn').last().click();
+    await expect(frame.locator('h1')).toHaveText('Interactive');
+    await page.locator('#html-reader-mode').click();
+    await expect(frame.locator('h1')).toHaveText('Research / Исследования');
+    await page.locator('.html-reader-close').click();
+    await expect(page.locator('#workspace-file-q')).toHaveValue('audit-report');
+  }
+});
 
 async function signIn(page, accessId = 'e2e-access-id-2026-secure') {
   await page.goto('/');
@@ -1482,7 +1558,10 @@ test('file actions follow project view comment edit permissions', async ({ page,
         permission === 'Can edit' ? 1 : 0,
       );
       await expect(editorPage.locator('[data-a="newFileFolder"]')).toHaveCount(permission === 'Can edit' ? 1 : 0);
-      if (permission === 'Can edit') await expect(editorPage.locator('#files-upload-project option')).toHaveCount(1);
+      if (permission === 'Can edit') {
+        await expect(editorPage.locator('#files-upload-project.files-fixed-project')).toHaveAttribute('data-project', /.+/);
+        await expect(editorPage.locator('select[data-in="fileUploadProject"]')).toHaveCount(0);
+      }
       await editorPage.locator(`.workspace-file-card[data-id="${file.id}"] [data-a="ctxBtn"]`).click();
       await expect(editorPage.locator('[data-a="renameFile"]')).toHaveCount(permission === 'Can edit' ? 1 : 0);
       await expect(editorPage.locator('[data-a="moveFileToFolder"]')).toHaveCount(permission === 'Can edit' ? 1 : 0);
@@ -2507,7 +2586,7 @@ test('project whiteboards persist cards connections layout and inherited access 
   await page.reload();
   await expect(page.locator('.whiteboard-card')).toHaveCount(4);
   await expect(page.locator('.whiteboard-edges g')).toHaveCount(1);
-  await page.locator('[data-a="whiteboardToggleOutline"]').click();
+  await toggleBoardView(page);
   await page.locator('[data-in="whiteboardOutlineQuery"]').fill('Scope / Область');
   await expect(page.locator('.whiteboard-outline .whiteboard-card[data-kind="group"]')).toHaveCount(1);
   await expect(page.locator('.whiteboard-outline')).not.toContainText('No matching cards.');
@@ -2547,7 +2626,7 @@ test('project whiteboards persist cards connections layout and inherited access 
     ]) {
       await page.setViewportSize({ width, height });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-      await page.locator('[data-a="whiteboardToggleOutline"]').click();
+      await toggleBoardView(page);
       await expect(page.locator('.whiteboard-outline')).toBeVisible();
       await page.locator(`[data-a="whiteboardEdit"][data-id="${first.id}"]`).click();
       await expect(page.locator('[data-field="text"]')).toHaveValue('A useful idea / Полезная идея');
@@ -2556,7 +2635,7 @@ test('project whiteboards persist cards connections layout and inherited access 
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
       await page.locator('.whiteboard-tool-dialog [data-a="closeModal"]').last().click();
       if ([390, 1366].includes(width)) await page.screenshot({ path: `output/playwright/whiteboard-${language === 'Русский' ? 'ru' : 'en'}-${width}.png` });
-      await page.locator('[data-a="whiteboardToggleOutline"]').click();
+      await toggleBoardView(page);
     }
   }
   const context = await browser.newContext();
@@ -2726,3 +2805,27 @@ async function openFileDetails(page) {
   const details = page.locator('.files-details');
   if ((await details.getAttribute('open')) === null) await details.locator(':scope > summary').click();
 }
+
+test('project board keeps horizontal scrolling inside the columns in both languages', async ({ page }) => {
+  await signIn(page);
+  const { projects } = (await (await page.request.get('/api/workspace')).json()).data;
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitForSaved(page);
+    await page.goto(`/e2e-team/project/${projects[0].id}`);
+    const board = page.locator('.board');
+    await expect(board).toBeVisible();
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => board.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+      await expect.poll(() => page.locator('#main-content').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      if (width <= 390) {
+        const picker = board.locator('.board-column-nav select').first();
+        await expect(picker).toHaveAccessibleName(language === 'Русский' ? 'Колонки доски' : 'Board columns');
+        await picker.selectOption('done');
+        await expect(board.locator('[data-drop-col="done"]')).toBeInViewport();
+      }
+    }
+  }
+});

@@ -152,3 +152,28 @@
     right: 48px;
   }
 }
+
+.knowledge-note-list .knowledge-preview-card:not(:has(.knowledge-note-select)) {
+  padding-inline-start: 0;
+}
+.knowledge-content .knowledge-preview-head strong.trunc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-height: none;
+}
+@container knowledge-catalog (max-width:699px) {
+  .knowledge-content .knowledge-preview-head {
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+  }
+  .knowledge-content .knowledge-preview-head .knowledge-note-time {
+    grid-column: 2;
+  }
+  .knowledge-content .knowledge-preview-card:not(:has(.knowledge-note-select)) .knowledge-preview-open {
+    padding-inline-end: 10px;
+  }
+}

@@ -1,4 +1,4 @@
-import { compactTitle } from '../ui/compact-title.js';
+import { compactFileTitle } from '../ui/compact-title.js';
 import { getSessionGeneration } from '../core/api.js';
 import { isHtmlFile } from '../shared/file-preview-policy.js';
 import { materialLocationLabel } from '../shared/material-location-label.js';
@@ -77,7 +77,32 @@ function fileCard(file) {
     .split('.')
     .pop()
     .toLowerCase();
-  const textual = isHtmlFile(file) || ['txt', 'md', 'markdown', 'json', 'csv', 'log'].includes(extension);
+  const textual =
+    isHtmlFile(file) ||
+    [
+      'txt',
+      'md',
+      'markdown',
+      'json',
+      'csv',
+      'log',
+      'zip',
+      'rar',
+      '7z',
+      'tar',
+      'gz',
+      'bz2',
+      'xz',
+      'doc',
+      'docx',
+      'xls',
+      'xlsx',
+      'ppt',
+      'pptx',
+      'rtf',
+      'odt',
+      'ods',
+    ].includes(extension);
   const preview = textual
     ? `<span class="workspace-file-text-type" aria-hidden="true">${ic(fileMeta(file).i, 23)}<small translate="no">${esc(isHtmlFile(file) ? 'HTML' : extension === 'markdown' ? 'MD' : extension.toUpperCase())}</small></span>`
     : filePrev(file);
@@ -85,7 +110,7 @@ function fileCard(file) {
     ${fileSelectButton(file)}
     <button class="workspace-file-open" data-a="previewFile" data-id="${file.id}"><span class="sr">${tr('Open')} </span>
       ${preview}
-      <span class="fi"><span id="file-card-title-${esc(file.id)}" class="fn trunc" translate="no" title="${esc(file.name)}">${compactTitle(file.name)}</span><span class="fm trunc"><span ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span> · ${esc(fsize(file.bytes, file.size))} · ${ago(file.at)}</span>${fileMatchHint(file)}</span>
+      <span class="fi"><span id="file-card-title-${esc(file.id)}" class="fn trunc" translate="no" title="${esc(file.name)}">${compactFileTitle(file.name)}</span><span class="fm trunc"><span translate="no">${esc(fsize(file.bytes, file.size))}</span> · ${ago(file.at)} · <span ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span></span>${fileMatchHint(file)}</span>
     </button>
     <div class="workspace-file-card-foot"><div class="workspace-file-card-context">${textFileLocation(file, linkedTask)}</div><span class="sp"></span>${materialFavorite('file', file)}<button class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="file" data-id="${file.id}" aria-label="${actionLabel('File options', file.name, fileContext(file))}" title="${actionLabel('File options', file.name, fileContext(file))}">${ic('ellipsis', 13)}</button></div>
   </article>`;
@@ -97,7 +122,7 @@ function fileTable(files, projectId) {
     .map(file => {
       const meta = fileMeta(file);
       const author = mem(file.by);
-      return `<tr data-ctx="file" data-id="${file.id}"><td data-label="${tr('Name')}"><div class="workspace-file-title">${fileSelectButton(file)}<div class="min0 grow"><button class="workspace-file-name" data-a="previewFile" data-id="${file.id}" title="${esc(file.name)}"><span class="ftype" style="--c:${meta.c}">${ic(meta.i, 14)}</span><span class="trunc" translate="no">${compactTitle(file.name)}</span></button>${file.folderId ? textFileLocation(file, null) : ''}${fileMatchHint(file)}</div></div><details class="file-row-details" ${disclosureAttributes(`file-row:${file.id}`)}><summary>${esc(tr(meta.n))} · ${esc(fsize(file.bytes, file.size))}<span class="sr"> · ${tr('Details')}</span></summary><dl><dt>${tr('Project')}</dt><dd>${projectChip(file) || '—'}</dd><dt>${tr('Uploaded by')}</dt><dd>${esc(author?.name || tr('Unknown member'))}</dd><dt>${tr('Date')}</dt><dd>${ago(file.at)}</dd></dl></details></td><td data-label="${tr('Project')}">${projectChip(file) || '—'}</td><td data-label="${tr('Type')}" class="muted">${esc(tr(meta.n))}</td><td data-label="${tr('Size')}" class="num muted">${esc(fsize(file.bytes, file.size))}</td><td data-label="${tr('Uploaded by')}"><span class="row workspace-file-author">${av(file.by, 'sm', false)}<span class="trunc" ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span></span></td><td data-label="${tr('Date')}" class="muted">${ago(file.at)}</td><td class="workspace-file-actions"><button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="file" data-id="${file.id}" aria-label="${actionLabel('File options', file.name, fileContext(file))}" title="${actionLabel('File options', file.name, fileContext(file))}">${ic('ellipsis', 14)}</button></td></tr>`;
+      return `<tr data-ctx="file" data-id="${file.id}"><td data-label="${tr('Name')}"><div class="workspace-file-title">${fileSelectButton(file)}<div class="min0 grow"><button class="workspace-file-name" data-a="previewFile" data-id="${file.id}" title="${esc(file.name)}"><span class="ftype" style="--c:${meta.c}">${ic(meta.i, 14)}</span><span class="trunc" translate="no">${compactFileTitle(file.name)}</span></button>${file.folderId ? textFileLocation(file, null) : ''}${fileMatchHint(file)}</div></div><details class="file-row-details" ${disclosureAttributes(`file-row:${file.id}`)}><summary>${esc(tr(meta.n))} · ${esc(fsize(file.bytes, file.size))}<span class="sr"> · ${tr('Details')}</span></summary><dl><dt>${tr('Name')}</dt><dd class="file-full-name" translate="no">${esc(file.name)}</dd><dt>${tr('Project')}</dt><dd>${projectChip(file) || '—'}</dd><dt>${tr('Uploaded by')}</dt><dd>${esc(author?.name || tr('Unknown member'))}</dd><dt>${tr('Date')}</dt><dd>${ago(file.at)}</dd></dl></details></td><td data-label="${tr('Project')}">${projectChip(file) || '—'}</td><td data-label="${tr('Type')}" class="muted">${esc(tr(meta.n))}</td><td data-label="${tr('Size')}" class="num muted">${esc(fsize(file.bytes, file.size))}</td><td data-label="${tr('Uploaded by')}"><span class="row workspace-file-author">${av(file.by, 'sm', false)}<span class="trunc" ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span></span></td><td data-label="${tr('Date')}" class="muted">${ago(file.at)}</td><td class="workspace-file-actions"><button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="file" data-id="${file.id}" aria-label="${actionLabel('File options', file.name, fileContext(file))}" title="${actionLabel('File options', file.name, fileContext(file))}">${ic('ellipsis', 14)}</button></td></tr>`;
     })
     .join('')}</tbody></table></div>`;
 }
@@ -176,6 +201,7 @@ export function pageFiles(projectId = null) {
     ...(sort !== 'date' ? [{ key: 'sort', label: 'Sort', value: tr({ name: 'Name', size: 'Size', project: 'Project' }[sort] || 'Newest') }] : []),
   ];
   const readOnly = !uploadProject;
+  const canShareText = ['admin', 'editor'].includes(S.ui.currentUser?.role);
   const filtered = Boolean(query || typeFilter !== 'all' || projectFilter !== 'all');
   const searched = Boolean(query || typeFilter !== 'all');
   const emptySearch = searched && !remote?.loading && window.total === 0;
@@ -196,7 +222,9 @@ export function pageFiles(projectId = null) {
     .filter(Boolean)
     .join(' / ');
   const uploadTarget = id =>
-    `<label class="files-upload-target" for="${id}"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="${id}" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${esc(project.id)}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`;
+    writable.length === 1
+      ? `<span class="files-fixed-project" id="${id}" data-project="${esc(uploadProject)}" title="${esc(uploadPath)}"><span>Upload to:</span> <strong translate="no">${esc(uploadPath)}</strong></span>`
+      : `<label class="files-upload-target" for="${id}"><span>Upload to:</span><select class="select" ${currentFolder || projectFilter !== 'all' ? 'disabled' : ''} id="${id}" data-in="fileUploadProject" aria-label="Upload to project" title="${esc(uploadPath)}">${writable.map(project => `<option value="${esc(project.id)}" ${uploadProject === project.id ? 'selected' : ''} translate="no">${esc(project.id === uploadProject ? uploadPath : project.name)}</option>`).join('')}</select></label>`;
   const actionsScope = esc(JSON.stringify([getSessionGeneration(), D().ws.id || D().ws.url, projectId || '', isRussian()]));
   const statistics = projectId
     ? ''
@@ -216,7 +244,7 @@ export function pageFiles(projectId = null) {
   <input id="workspace-folder-upload" type="file" multiple ${globalThis.SmenaTree ? 'accept="application/x-smena-tree"' : 'webkitdirectory'} hidden data-in="uploadFiles" data-project="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}">`;
   return `<div class="files-page layout-catalog ${projectId ? 'project-files-page' : ''}" data-preview-page-key="${esc(pageKey)}" data-preview-page="${window.page}" data-preview-pages="${window.pages}" ${uploadProject ? `data-dropzone="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}"` : ''}>
     ${collectionHeader(
-      `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span>${tr(scopeLabel)}: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
+      `${projectId ? `<div class="files-context-summary"><h2 class="sr">Files</h2><span><span class="files-scope-label">${tr(scopeLabel)}</span><span class="files-short-label">Files</span>: ${remote?.loading ? '—' : window.total}</span><span class="files-project-total muted">${totalSize}</span></div>` : `<div><h1>Files</h1><p>${scopeSummary} · ${totalSize}</p></div>`}
       ${readOnly || !projects.length ? '' : `<div class="files-upload-actions">${projectId ? '' : uploadTarget('files-upload-project')}${uploadMenu}</div>`}
       ${details}
     `,
@@ -226,7 +254,7 @@ export function pageFiles(projectId = null) {
 
 
 
-    ${globalThis.smenaIncoming && globalThis.SmenaShare && !readOnly && projects.length ? `<section class="panel panel-b" translate="no"><p>${isRussian() ? 'Получено через Android. Проверьте проект и папку перед загрузкой.' : 'Shared from Android. Review the project and folder before uploading.'}</p><p data-share-destination style="overflow-wrap:anywhere">${esc(D().ws.name)} / ${esc(uploadPath)}</p><div class="row wrap"><button class="btn btn-primary" data-a="chooseStoredFiles" data-picker="android-share" data-share="review">${isRussian() ? 'Проверить файлы' : 'Review files'}</button><button class="btn btn-secondary" data-a="chooseStoredFiles" data-picker="android-share" data-share="discard">${isRussian() ? 'Отмена' : 'Cancel'}</button></div><input id="android-share" hidden type="file" multiple accept="application/x-smena-share" data-in="uploadFiles" data-project="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}"></section>` : ''}
+    ${globalThis.smenaIncoming && globalThis.SmenaShare ? `<section class="panel panel-b" translate="no"><p>${globalThis.smenaIncoming === 'text' && canShareText ? (isRussian() ? 'Выберите, как сохранить материал.' : 'Choose how to save this item.') : readOnly ? (isRussian() ? 'Для загрузки нужен доступный проект.' : 'Uploading requires a writable project.') : isRussian() ? 'Получено через Android. Проверьте проект и папку перед загрузкой.' : 'Shared from Android. Review the project and folder before uploading.'}</p><p data-share-destination style="overflow-wrap:anywhere">${esc(D().ws.name)}${readOnly ? '' : ' / ' + esc(uploadPath)}</p><div class="row wrap">${globalThis.smenaIncoming === 'text' && canShareText ? `${globalThis.smenaShareKind === 'link' ? `<button class="btn btn-secondary" data-a="chooseStoredFiles" data-picker="android-share" data-share="bookmark">${isRussian() ? 'В закладки' : 'Save as bookmark'}</button>` : ''}<button class="btn btn-secondary" data-a="chooseStoredFiles" data-picker="android-share" data-share="note">${isRussian() ? 'В заметки' : 'Import as note'}</button>` : globalThis.smenaShareKind === 'caption' ? `<p class="hint">${isRussian() ? 'Подпись будет добавлена как caption.txt' : 'Caption included as caption.txt'}</p>` : ''}${readOnly ? '' : `<button class="btn btn-primary" data-a="chooseStoredFiles" data-picker="android-share" data-share="review">${isRussian() ? 'Проверить файлы' : 'Review files'}</button>`}<button class="btn btn-secondary" data-a="chooseStoredFiles" data-picker="android-share" data-share="discard">${isRussian() ? 'Отмена' : 'Cancel'}</button></div><input id="android-share" hidden type="file" multiple accept="application/x-smena-share" data-in="uploadFiles" data-project="${esc(uploadProject)}" data-folder="${esc(currentFolder?.id || '')}"></section>` : ''}
     ${fileCollectionPanel()}
     ${uploadsHtml()}
     ${collectionToolbar(
@@ -266,7 +294,7 @@ export function pageFiles(projectId = null) {
 
     ${filterCriteria(criteria, 'clearFileCriterion')}
     ${folderMatches ? `<button class="btn btn-secondary btn-sm file-folder-results-jump" data-a="focusFileFolderResults" aria-controls="file-folder-search-results" translate="no">${ic('folder', 16)}${isRussian() ? 'Папки' : 'Folders'} · ${folderMatches.count}</button>` : ''}
-    ${filtered && (!projectId || query || typeFilter !== 'all' || currentFolder) ? `<div class="files-filter-summary"><span role="status" aria-live="polite">${remote?.loading ? 'Loading files…' : `<span>Files found</span>: <b>${window.total}</b> / ${allTotal}`}</span>${currentFolder ? '<button class="btn btn-ghost btn-sm" data-a="searchAllFiles">Search all folders</button>' : ''}<button class="btn btn-ghost btn-sm" data-a="clearFileFilters">${ic('x', 13)}Clear filters</button></div>` : ''}
+    ${filtered && (!projectId || query || typeFilter !== 'all' || currentFolder) ? `<div class="files-filter-summary"><span role="status" aria-live="polite">${remote?.loading ? 'Loading files…' : `<span>Files found</span>: <b>${window.total}</b> / ${allTotal}`}</span>${currentFolder ? '<button class="btn btn-ghost btn-sm" data-a="searchAllFiles">Search all folders</button>' : ''}${!query || criteria.length || currentFolder ? `<button class="btn btn-ghost btn-sm" data-a="clearFileFilters">${ic('x', 13)}<span>Clear filters</span></button>` : ''}${query && !S.ui.fileSelecting && window.items.length ? `<div class="files-search-selection"><button class="btn btn-ghost btn-sm" data-a="startFileSelection" aria-label="${tr('Select files')}">${ic('list-checks', 16)}<span>${tr('Select files')}</span></button></div>` : ''}</div>` : ''}
 
     ${
       readOnly || !projects.length
@@ -274,7 +302,6 @@ export function pageFiles(projectId = null) {
         : `<label class="dropzone workspace-files-dropzone" data-dropzone="${uploadProject}" data-folder="${currentFolder?.id || ''}">${ic('upload-cloud', 18)}<span>Drop files here or <span class="link">browse</span> — up to ${maxSize} each</span><input type="file" multiple hidden data-in="uploadFiles" data-project="${uploadProject}" data-folder="${currentFolder?.id || ''}"></label>`
     }
     ${query || emptySearch ? '' : fileFolderBrowser(projects, projectFilter, currentFolder, files.length > 0, index, !!(remote?.countsLoading || remote?.loading) && !remote.error, !S.ui.fileSelecting && window.items.length > 0)}
-    ${query && !S.ui.fileSelecting && window.items.length ? `<div class="files-search-selection"><button class="btn btn-ghost btn-sm" data-a="startFileSelection">${ic('list-checks', 16)}${tr('Select files')}</button></div>` : ''}
     ${remote?.countsError ? `<p class="hint" role="alert">${tr('File counts are unavailable.')} <button class="btn btn-ghost btn-sm" data-a="retryFileCatalog">${tr('Try again')}</button></p>` : ''}
     <section class="files-operations" aria-label="File operations">
     ${fileDownloadProgress()}
@@ -326,7 +353,7 @@ export function pageFiles(projectId = null) {
               1,
             )
     }
-    ${window.total > 0 && !provisional ? `<div class="files-pagination"><label class="files-page-size"><span>Files per page</span><select class="select" id="files-page-size" data-in="filePageSize" aria-label="Files per page">${[25, 50, 100].map(size => `<option value="${size}" ${size === pageSize ? 'selected' : ''}>${size}</option>`).join('')}</select></label>${paginationHtml(window, pageKey)}${window.pages > 1 ? `<label class="files-page-size"><span>Go to page</span><input class="input files-page-input" id="files-page-jump" aria-label="Go to file page" type="number" min="1" max="${window.pages}" value="${window.page + 1}" data-key-enter="filePageJump" data-key="${esc(pageKey)}"></label>` : ''}</div>` : ''}
+    ${window.pages > 1 && !provisional ? `<div class="files-pagination"><label class="files-page-size"><span>Files per page</span><select class="select" id="files-page-size" data-in="filePageSize" aria-label="Files per page">${[25, 50, 100].map(size => `<option value="${size}" ${size === pageSize ? 'selected' : ''}>${size}</option>`).join('')}</select></label>${paginationHtml(window, pageKey)}${window.pages > 1 ? `<label class="files-page-size"><span>Go to page</span><input class="input files-page-input" id="files-page-jump" aria-label="Go to file page" type="number" min="1" max="${window.pages}" value="${window.page + 1}" data-key-enter="filePageJump" data-key="${esc(pageKey)}"></label>` : ''}</div>` : ''}
     ${folderMatches?.content || ''}
     ${remote?.refreshing ? `<div class="catalog-context-status" role="status"><span>${tr(remote.error || 'Updating files. The last loaded page remains visible.')}</span>${remote.error ? '<button class="btn btn-secondary btn-sm" data-a="retryFileCatalog">Try again</button>' : ''}</div>` : ''}
   </div>`;

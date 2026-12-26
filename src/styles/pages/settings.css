@@ -1003,3 +1003,106 @@
 .spacing-example[data-spacing='compact'] span {
   padding-block: 5px;
 }
+
+@media (max-width: 900px) {
+  .set-in:is([data-panel='language'], [data-panel='data-transfer']) > :is(h1, .lead, .settings-scope) {
+    margin-block: 4px;
+  }
+  .set-in[data-panel='language'] > .srow:has([data-k='lang']) {
+    padding-block: 6px;
+  }
+  .set-in[data-panel='language'] > .srow:has([data-k='lang']) > div:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+}
+
+.settings-is-searching .settings-section-nav .settings-search:has([data-a='closeSettingsSearch']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px auto;
+  grid-template-rows: 44px minmax(0, 1fr);
+  gap: 4px;
+}
+.settings-section-nav .settings-search:has([data-a='closeSettingsSearch']) input::-webkit-search-cancel-button {
+  display: none;
+}
+.settings-section-nav .settings-search:has([data-a='closeSettingsSearch']) > :is(button, input) {
+  height: 44px;
+  min-width: 0;
+}
+.settings-section-nav .settings-search [data-a='clearSettingsQuery'].ibtn {
+  width: 44px;
+  font-size: 22px;
+}
+.settings-section-nav .settings-search-results {
+  grid-column: 1/-1;
+}
+@media (max-height: 500px) {
+  #app:has(.settings-section-nav [data-a='closeSettingsSearch']) .bottomnav {
+    display: none;
+  }
+  #app:has(.settings-section-nav [data-a='closeSettingsSearch']) :is(.content, .settings-section-nav) {
+    padding-bottom: 0;
+  }
+  .settings-section-nav .settings-search-result {
+    padding-block: 4px;
+    gap: 0;
+  }
+  .settings-section-nav .settings-search-results > p {
+    padding: 4px 8px;
+  }
+}
+/* Keep the compact Android search and its Back stack, with the directory alongside. */
+@media (min-width: 720px) and (max-width: 1100px) and (min-height: 501px) {
+  .content .set:not(.settings-is-searching) {
+    grid-template-columns: clamp(212px, 30vw, 260px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .content .set:not(.settings-is-searching) > .set-nav {
+    display: block;
+    grid-area: 2 / 1;
+    overflow: auto;
+    border-right: 1px solid var(--border);
+    padding: 4px 8px 32px;
+  }
+  .content .set:not(.settings-is-searching) > .set-body {
+    grid-area: 1 / 2 / 3;
+    min-width: 0;
+  }
+  .content .set > .set-nav > .settings-search {
+    display: none;
+  }
+  .content .set > .set-nav .gh {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .content .set > .set-nav .sitem {
+    width: 100%;
+    min-height: 48px;
+    height: auto;
+    white-space: normal;
+    text-align: left;
+  }
+  .content .set .set-in {
+    padding: 20px 16px 70px;
+  }
+  .content .set:not(.settings-is-searching) > .settings-section-nav {
+    grid-area: 1 / 1;
+    padding: 6px;
+    border-right: 1px solid var(--border);
+  }
+  .content .set:not(.settings-is-searching) .settings-section-picker {
+    display: none;
+  }
+  .content .set [data-a='toggleSettingsSearch'][aria-expanded='false'] {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .content .set [data-a='toggleSettingsSearch'][aria-expanded='false']::after {
+    content: attr(aria-label);
+  }
+}

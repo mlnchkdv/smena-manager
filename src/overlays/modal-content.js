@@ -1,4 +1,4 @@
-import { compactTitle } from '../ui/compact-title.js';
+import { compactReaderTitle } from '../ui/compact-title.js';
 import { isHtmlFile } from '../shared/file-preview-policy.js';
 /* ---------------- MODALS ---------------- */
 import { MOD, TODAY, ago, diffD, esc, fmtDate, parse } from '../core/utils.js';
@@ -363,7 +363,7 @@ function fileReadingControls(modal) {
   const text = kind === 'text';
   const pressed = text ? !modal.unwrapped : Boolean(modal.actualSize);
   const label = text ? (ru ? 'Перенос строк' : 'Wrap lines') : ru ? 'Исходный размер' : 'Actual size';
-  const toggle = `<button type="button" id="file-reading-mode" class="btn btn-secondary btn-sm" data-a="toggleFileReadingMode" aria-pressed="${pressed}" translate="no">${label}</button>`;
+  const toggle = `<button type="button" id="file-reading-mode" class="btn btn-secondary btn-sm" data-a="toggleFileReadingMode" aria-pressed="${pressed}" aria-label="${label}" title="${label}" translate="no">${text ? ic('wrap-text', 16) : ''}<span>${label}</span></button>`;
   if (kind !== 'pdf' || pages === 1) return toggle;
   const step = (direction, name) =>
     `<button type="button" class="ibtn" data-a="pdfPreviewPage" data-page="${page + direction}" aria-label="${name}" title="${name}" ${loading || page + direction < 1 || page + direction > pages ? 'disabled' : ''}>${ic(direction < 0 ? 'chevron-left' : 'chevron-right', 16)}</button>`;
@@ -401,11 +401,12 @@ export function filePreviewModal(m, H) {
       ? 'В безопасном режиме скрипты отключены. Интерактивный режим запускает встроенные скрипты файла. Включайте его только для файлов из доверенного источника.'
       : 'Safe mode keeps scripts off. Interactive mode runs scripts embedded in the file. Use it only for files from a trusted source.';
     return `<header class="html-reader-bar">
-      <h2 id="mt-filePreview" tabindex="0" title="${esc(f.name)}" translate="no">${compactTitle(f.name)}</h2>
+      <h2 id="mt-filePreview" tabindex="0" title="${esc(f.name)}" translate="no">${compactReaderTitle(f.name)}</h2>
       ${navigation}
-      <button type="button" id="html-reader-mode" class="btn btn-secondary html-reader-mode" data-a="toggleHtmlInteraction" data-id="${esc(f.id)}" aria-label="${action}" aria-describedby="html-reader-mode-help" title="${action}" translate="no">${ic(m.interactiveHtml ? 'code' : 'shield-check', 15)}${m.interactiveHtml ? interactiveMode : safeMode}</button>
+      <button type="button" id="html-reader-mode" class="btn btn-secondary html-reader-mode" data-a="toggleHtmlInteraction" data-id="${esc(f.id)}" aria-label="${action}" aria-describedby="html-reader-mode-help" title="${action}" translate="no">${ic(m.interactiveHtml ? 'code' : 'shield-check', 15)}${action}</button>
       <details class="ui-menu html-reader-menu" ${disclosureAttributes('html-reader:' + m.previewInstance)}><summary class="ibtn" aria-label="More actions" title="${tr('More actions')}">${ic('ellipsis', 18)}</summary><div>
-      <p class="html-reader-name" translate="no">${esc(f.name)}</p><p id="html-reader-mode-help" translate="no">${hint}</p>${metadata}
+      <p class="html-reader-name" translate="no">${esc(f.name)}</p>
+      <button class="btn btn-ghost" data-a="toggleHtmlWidth" aria-pressed="${!m.originalWidth}" translate="no">${ic('maximize', 15)}${isRussian() ? 'По ширине' : 'Fit width'}</button><strong translate="no">${m.interactiveHtml ? interactiveMode : safeMode}</strong><p id="html-reader-mode-help" translate="no">${hint}</p>${metadata}
       ${f.storageName ? `<button class="btn btn-ghost" data-a="downloadStoredFile" data-id="${esc(f.id)}">${ic('download', 15)}Download</button>` : ''}
       ${fileActions}${related}</div></details>
       <button class="ibtn html-reader-close" data-a="closeModal" aria-label="Close" title="${tr('Close')}">${ic('x', 18)}</button>

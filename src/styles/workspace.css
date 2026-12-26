@@ -896,8 +896,13 @@
     grid-column: 1 / -1;
     white-space: normal;
   }
+  .knowledge-main .knowledge-bulk.active {
+    position: sticky;
+    inset: 0 auto auto;
+    margin-bottom: 8px;
+  }
   .knowledge-main:has(.knowledge-bulk.active) {
-    padding-bottom: 200px;
+    padding-bottom: 72px;
   }
 }
 .inbox-comment.is-target {

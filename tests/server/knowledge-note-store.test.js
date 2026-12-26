@@ -23,7 +23,7 @@ import { replaceKnowledgeCatalog } from '../../src/server/knowledge-catalog-writ
 import { updateKnowledgeTrash } from '../../src/server/knowledge-trash.js';
 import { readKnowledgeMigration, rebuildKnowledgeSearch, startKnowledgeMigration, stepKnowledgeMigration } from '../../src/server/knowledge-migration.js';
 import { stageKnowledgeSearch } from '../../src/server/knowledge-search-store.js';
-import { queryKnowledgeIndex } from '../../src/server/knowledge-search-query.js';
+import { queryKnowledgeIndex, searchKnowledge } from '../../src/server/knowledge-search-query.js';
 import { resetKnowledgeSearchCache } from '../../src/server/knowledge-search-cache.js';
 
 let directory, source, storage;
@@ -198,6 +198,8 @@ test('body edits update only the affected index part; corrupt and missing indexe
   assert.deepEqual((await queryKnowledgeIndex(after, profile('viewer'), [], { query: '"уникальным маркером" needle-new-index' })).matches, ['a']);
   delete after._knowledgeSearch;
   await assert.rejects(queryKnowledgeIndex(after, profile('viewer'), [], { query: 'needle' }), { code: 'KNOWLEDGE_SEARCH_UNAVAILABLE' });
+  assert.deepEqual((await searchKnowledge(after, profile('viewer'), [], { query: 'needle-new-index' })).matches, ['a']);
+  await assert.rejects(searchKnowledge(after, profile('removed'), [], { query: 'needle' }), { statusCode: 403 });
   const canonical = await getWorkspaceDatabase();
   resetKnowledgeSearchCache();
   storage.readKnowledgeSearch = async () => '{"broken":true}';

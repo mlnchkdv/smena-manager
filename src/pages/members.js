@@ -61,11 +61,11 @@ export function pageMembers() {
       .join('')}</div>
     <div id="members-panel" role="tabpanel" aria-labelledby="members-tab-${tab}" tabindex="0">${
       tab === 'teams'
-        ? `<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px">${uiCount(teamsList().length, 'team')}</span><span class="sp"></span><button class="btn btn-secondary btn-sm" data-a="newTeam">${ic('plus', 13)}New team</button></div>${teamsGrid()}`
+        ? teamsWithActions()
         : tab === 'roles'
           ? permsTable()
           : `
-    <div class="member-filter-toolbar"><div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="mem-q" data-in="memQ" placeholder="${isRussian() ? 'Имя, почта, должность или команда' : 'Name, email, job title or team'}" value="${esc(u.memQ || '')}" aria-label="Search members"></div>
+    <div class="member-filter-toolbar"><div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="mem-q" data-in="memQ" placeholder="${isRussian() ? 'Найти участника' : 'Find a member'}" aria-describedby="member-search-help" title="${isRussian() ? 'Имя, почта, должность или команда' : 'Name, email, job title or team'}" value="${esc(u.memQ || '')}" aria-label="Search members"><span id="member-search-help" class="sr" translate="no">${isRussian() ? 'Поиск по имени, почте, должности или команде' : 'Search by name, email, job title or team'}</span></div>
       <label class="member-role-filter"><span class="sr">Filter by role</span><select class="select" data-in="memberRoleFilter" aria-label="Filter by role">${['all', ...ROLES].map(r => `<option value="${r}" ${role === r ? 'selected' : ''}>${r === 'all' ? 'All roles' : esc(workspaceRoleLabel(r))}</option>`).join('')}</select></label><span class="hint num" role="status">${ms.length} / ${D().members.length}</span>${q || role !== 'all' ? '<button class="btn btn-ghost btn-sm" data-a="clearMemberFilters">Clear filters</button>' : ''}</div>
     ${mobileMembers(ms, isAdmin, activity)}<div class="panel hide-m member-catalog-table" style="overflow-x:auto">${
       ms.length
@@ -118,7 +118,15 @@ export function permsTable() {
       '',
     )}</tbody></table></div><p class="muted">Permissions apply to the current workspace. Project visibility, commenting and editing also depend on project access.</p><details class="permission-notes"><summary>About workspace roles</summary><p class="hint">Creating a workspace makes you its owner; it does not change your role here. Guests have read-only project access.</p>${!archivable ? '<p class="hint">The original workspace cannot be archived.</p>' : ''}<p class="hint">Clearing content retains the workspace identity and member access. Archiving retains its content.</p></details>`;
 }
-export function teamsGrid() {
+export function teamsWithActions() {
+  if (!teamsList().length || !canManageTeams(S.ui.currentUser?.role)) return teamsGrid();
+  return `<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px">${uiCount(teamsList().length, 'team')}</span><span class="sp"></span><button class="btn btn-secondary btn-sm" data-a="newTeam">${ic('plus', 13)}New team</button></div>${teamsGrid()}`;
+}
+
+function teamsGrid() {
+  const canManage = canManageTeams(S.ui.currentUser?.role);
+  if (!teamsList().length)
+    return `<div class="panel">${empty('users', 'No teams yet', 'An administrator can create a team to group people and projects.', canManage ? `<button class="btn btn-primary btn-sm" data-a="newTeam">${ic('plus', 14)}New team</button>` : '')}</div>`;
   return `<div class="pgrid">${teamsList()
     .map(t => {
       const ms = D().members.filter(m => m.team === t.id);
@@ -132,7 +140,7 @@ export function teamsGrid() {
 }
 export function pageTeams() {
   const canManage = canManageTeams(S.ui.currentUser?.role);
-  return `<div class="page teams-page"><div class="ph compact-page-head"><div><div class="row" style="gap:8px"><h1>Teams</h1>${pageIntroduction('Groups of people who work on projects together.')}</div><p class="page-description">Groups of people who work on projects together.</p></div>${canManage ? `<div class="acts"><button class="btn btn-primary" data-a="newTeam" aria-label="New team">${ic('plus', 14)}<span class="hide-m">New team</span></button></div>` : ''}</div>${teamsList().length ? teamsGrid() : `<div class="panel">${empty('users', 'No teams yet', 'An administrator can create a team to group people and projects.', canManage ? `<button class="btn btn-primary btn-sm" data-a="newTeam">${ic('plus', 14)}New team</button>` : '')}</div>`}</div>`;
+  return `<div class="page teams-page"><div class="ph compact-page-head"><div><div class="row" style="gap:8px"><h1>Teams</h1>${pageIntroduction('Groups of people who work on projects together.')}</div><p class="page-description">Groups of people who work on projects together.</p></div>${canManage ? `<div class="acts"><button class="btn btn-primary" data-a="newTeam" aria-label="New team">${ic('plus', 14)}<span class="hide-m">New team</span></button></div>` : ''}</div>${teamsGrid()}</div>`;
 }
 export function pageTeam() {
   const t = team(S.ui.params.id);

@@ -98,6 +98,7 @@ const repositionPop = () => {
 };
 let mobileNavigation = innerWidth <= 900;
 let compactControls = innerWidth <= 640;
+let tabletTable = innerWidth > 640 && innerWidth <= 1024;
 function reconcileViewport() {
   const mobile = innerWidth <= 900;
   if (mobile !== mobileNavigation) {
@@ -105,14 +106,30 @@ function reconcileViewport() {
     S.ui.mnav = false;
     render();
   }
+  const isTablet = innerWidth > 640 && innerWidth <= 1024;
+  if (tabletTable !== isTablet) {
+    tabletTable = isTablet;
+    if (document.querySelector('.tbl-wrap')) render();
+  }
   const compact = innerWidth <= 640;
   if (compact !== compactControls) {
     compactControls = compact;
     if (S.ui.route === 'calendar' || S.ui.route === 'tasks' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar')) render();
   }
+  if (innerHeight <= 560 && document.activeElement?.id === 'knowledge-body') document.activeElement.scrollIntoView({ block: 'nearest' });
+  revealCompactInput();
   repositionPop();
   revealActiveSetting();
 }
+function revealCompactInput() {
+  const field = document.activeElement;
+  if (innerWidth > 900 || !field?.matches('#composer-in,#research-query')) return;
+  const target = field.closest('.composer,.research-search') || field;
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+}
+document.addEventListener('focusin', event => {
+  if (event.target.matches?.('#composer-in,#research-query')) requestAnimationFrame(revealCompactInput);
+});
 let viewportFrame;
 const scheduleViewport = () => {
   if (viewportFrame) return;

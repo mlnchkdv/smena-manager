@@ -49,6 +49,8 @@ public final class WorkspaceActivity extends Activity {
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private WebView web;
+    private String lastPage;
+    private boolean rendererGone;
     private FrameLayout root;
     private ProgressBar progress;
     private Button retry;
@@ -74,8 +76,19 @@ public final class WorkspaceActivity extends Activity {
         return trusted(uri) && uri.getPath() != null && !uri.getPath().startsWith("/api/");
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) SystemBars.apply(this);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        SystemBars.apply(this);
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SystemBars.apply(this);
         root = new FrameLayout(this);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -142,10 +155,23 @@ public final class WorkspaceActivity extends Activity {
                 clearShare();
                 InboxJob.stop(this);
                 pendingAlerts = null;
-                getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("journal").remove("last").apply();
+                getSharedPreferences("navigation", MODE_PRIVATE).edit().remove("confirmed").remove("resume").remove("journal").remove("last").apply();
             }
-            if (msg.getData() != null && msg.getData().matches("appearance:(ru|en):(light|dark|system)"))
-                getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("appearance", msg.getData().substring(11)).apply();
+            if (msg.getData() != null && msg.getData().startsWith("resume:")) {
+                String path = msg.getData().substring(7);
+                android.content.SharedPreferences prefs = getSharedPreferences("navigation", MODE_PRIVATE);
+                if (path.matches("/[A-Za-z0-9_-]+/(file|note|task|project|whiteboard)/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+){0,2}/?"))
+                    prefs.edit().putString("resume", path).apply();
+                else prefs.edit().remove("resume").apply();
+            }
+            if (msg.getData() != null && msg.getData().matches("appearance:(ru|en):(light|dark|system)")) {
+                String value = msg.getData().substring(11);
+                android.content.SharedPreferences prefs = getSharedPreferences("navigation", MODE_PRIVATE);
+                if (!value.equals(prefs.getString("appearance", ""))) {
+                    prefs.edit().putString("appearance", value).apply();
+                    SystemBars.apply(this);
+                }
+            }
             if (msg.getData() != null && msg.getData().matches("section:[a-z]{3,30}"))
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("confirmed", msg.getData().substring(8)).apply();
             if ("flush".equals(msg.getData())) CookieManager.getInstance().flush();
@@ -158,14 +184,33 @@ public final class WorkspaceActivity extends Activity {
                 reply.postMessage("unavailable");
                 return;
             }
-            getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("journal", path).apply();
-            reply.postMessage("pinned");
+            android.content.SharedPreferences prefs = getSharedPreferences("navigation", MODE_PRIVATE);
+            prefs.edit().putString("journal", path).apply();
+            // Wait off the UI thread for pending writes. Never re-add a pin removed by logout.
+            new Thread(() -> {
+                boolean saved = prefs.edit().commit();
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && !rendererGone && !isFinishing())
+                        reply.postMessage(saved && path.equals(prefs.getString("journal", "")) ? "pinned" : "failed");
+                });
+            }, "journal-flush").start();
         });
         WebViewCompat.addWebMessageListener(web, "SmenaInbox", origins, (view, msg, origin, main, reply) -> {
             if (!main || !trusted(origin) || !appDocument() || msg.getData() == null) return;
             String[] fields = msg.getData().split(":");
-            if ("off".equals(fields[0])) { InboxJob.stop(this); notice(R.string.alert_off); }
+            if (fields.length == 0) return;
+            if (fields.length == 3 && "status".equals(fields[0])) {
+                reply.postMessage(InboxJob.status(this, fields[1], fields[2]));
+            } else if (fields.length == 3 && "check".equals(fields[0])) {
+                InboxJob.checkNow(getApplicationContext(), fields[1], fields[2], () -> {
+                    if (!isDestroyed() && !isFinishing() && appDocument()) reply.postMessage("refresh");
+                });
+            } else if ("settings".equals(fields[0])) {
+                startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            } else if ("off".equals(fields[0])) { InboxJob.stop(this); notice(R.string.alert_off); reply.postMessage("refresh"); }
             else if (fields.length == 3 && "enable".equals(fields[0])) {
+                pendingAlertReply = reply;
                 pendingAlerts = fields;
                 if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
                     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 57);
@@ -178,6 +223,8 @@ public final class WorkspaceActivity extends Activity {
             });
         }
         WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.SmenaTree=true;", origins);
+        if (getIntent().getBooleanExtra("pickJournal", false))
+            WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.smenaPickJournal=true;", origins);
         saver = new DocumentSaver(this, web, origins);
         sharedFiles = getIntent().getParcelableArrayListExtra("sharedFiles");
         sharedText = getIntent().getStringExtra("sharedText");
@@ -185,13 +232,16 @@ public final class WorkspaceActivity extends Activity {
             WebViewCompat.addWebMessageListener(web, "SmenaShare", origins, (view, msg, origin, main, reply) -> {
                 if (!main || !trusted(origin) || !appDocument()) return;
                 if ("discard".equals(msg.getData())) clearShare();
+                if ("caption".equals(msg.getData()) && sharedText != null) reply.postMessage(sharedText);
                 if ("text".equals(msg.getData()) && sharedText != null) {
                     reply.postMessage(sharedText);
                     clearShare();
                 }
             });
             shareScript = WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.smenaIncoming=" +
-                (sharedText == null ? "'files'" : "'text'") + ";", origins);
+                (sharedFiles != null ? "'files'" : "'text'") + ";if(window===top)window.smenaShareKind='" +
+                    (sharedFiles != null && sharedText != null ? "caption" :
+                     sharedText != null && sharedText.trim().matches("(?i)https?://\\S+") ? "link" : "text") + "';", origins);
         }
         String material = getIntent().getStringExtra("materialPath");
         String route = getIntent().getStringExtra("section");
@@ -209,6 +259,7 @@ public final class WorkspaceActivity extends Activity {
     }
 
     private String[] pendingAlerts;
+    private androidx.webkit.JavaScriptReplyProxy pendingAlertReply;
     private void enableAlerts() {
         String[] fields = pendingAlerts;
         pendingAlerts = null;
@@ -217,6 +268,8 @@ public final class WorkspaceActivity extends Activity {
             InboxJob.show(this, true);
             notice(R.string.alert_test);
         } else notice(R.string.alert_denied);
+        if (pendingAlertReply != null) pendingAlertReply.postMessage("refresh");
+        pendingAlertReply = null;
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
@@ -261,6 +314,35 @@ public final class WorkspaceActivity extends Activity {
     }
 
     private final class Navigation extends WebViewClient {
+        @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
+            Uri uri = Uri.parse(url);
+            String path = uri.getEncodedPath();
+            lastPage = trusted(uri) && path != null && !path.startsWith("/api/")
+                && path.matches("/[A-Za-z0-9_/-]*") ? path : null;
+        }
+
+        @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+            if (view != web || rendererGone) return true;
+            rendererGone = true;
+            android.util.Log.w("SmenaWebView", "Renderer lost, crash=" + detail.didCrash());
+            cancelLogin();
+            if (saver != null) { saver.destroy(); saver = null; }
+            picker = null;
+            exitVideo();
+            root.removeView(view);
+            view.destroy();
+            progress.setVisibility(View.GONE);
+            retry.setText(R.string.restore_screen);
+            retry.setOnClickListener(v -> {
+                Intent restart = new Intent(WorkspaceActivity.this, WorkspaceActivity.class);
+                if (lastPage != null) restart.putExtra("materialPath", lastPage);
+                startActivity(restart);
+                finish();
+            });
+            retry.setVisibility(View.VISIBLE);
+            return true;
+        }
+
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (!request.isForMainFrame()) return false;
             Uri target = request.getUrl();
@@ -427,7 +509,7 @@ public final class WorkspaceActivity extends Activity {
         if (!active && transfer != null) transfer.setVisibility(View.GONE);
         progress.setIndeterminate(active);
         progress.setVisibility(active ? View.VISIBLE : View.GONE);
-        web.setKeepScreenOn(active);
+        if (!rendererGone) web.setKeepScreenOn(active);
     }
 
     @Override public void onBackPressed() {
@@ -438,7 +520,7 @@ public final class WorkspaceActivity extends Activity {
                 .setPositiveButton(R.string.stop, (dialog, which) -> saver.stop()).show();
             return;
         }
-        if (!appDocument()) { finish(); return; }
+        if (rendererGone || !appDocument()) { finish(); return; }
         // Let the active page dismiss transient UI before moving through history.
         // Older overlay handlers close their surface without calling preventDefault.
         web.evaluateJavascript("(() => { const target = document.activeElement || document.body; if (!target) return false;"
@@ -471,7 +553,7 @@ public final class WorkspaceActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        web.saveState(state);
+        if (!rendererGone) web.saveState(state);
     }
 
     @Override protected void onPause() {
@@ -484,8 +566,10 @@ public final class WorkspaceActivity extends Activity {
         if (saver != null) saver.destroy();
         if (picker != null) picker.onReceiveValue(null);
         exitVideo();
-        root.removeView(web);
-        web.destroy();
+        if (!rendererGone) {
+            root.removeView(web);
+            web.destroy();
+        }
         super.onDestroy();
     }
 }

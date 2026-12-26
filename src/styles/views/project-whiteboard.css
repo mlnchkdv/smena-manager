@@ -249,6 +249,12 @@
   overflow: visible;
   padding: var(--shape-pad-y) var(--shape-pad-x);
 }
+.whiteboard-viewport[data-navigation='move'][data-overview='false'] .whiteboard-card[data-kind='shape']:not([data-position-locked]) {
+  cursor: grab;
+}
+.whiteboard-extend > summary {
+  color: var(--accent);
+}
 .whiteboard-card[data-kind='shape']:not(.in-outline) > .whiteboard-card-head,
 .whiteboard-card[data-kind='shape']:not(.in-outline) > .whiteboard-card-content {
   position: relative;
@@ -262,6 +268,34 @@
   stroke: var(--bg);
   stroke-width: 5px;
   stroke-linejoin: round;
+}
+.whiteboard-viewport .whiteboard-card[data-kind='shape']:not(:has(.whiteboard-card-content)),
+.whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='shape'] {
+  justify-content: center;
+  & .whiteboard-card-head {
+    padding: 0;
+  }
+  & .whiteboard-drag {
+    justify-content: center;
+    text-align: center;
+    padding: 0;
+  }
+  & .whiteboard-card-head > .ibtn,
+  &:not([data-position-locked]) .whiteboard-drag svg {
+    display: none;
+  }
+}
+.whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='shape'] .whiteboard-card-content {
+  display: none;
+}
+.whiteboard-viewport[data-overview='false'] .whiteboard-card[data-kind='shape']:not(:has(.whiteboard-card-content)) .whiteboard-drag strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.25;
+  font-size: 14px;
 }
 .whiteboard-card {
   position: absolute;
@@ -494,8 +528,11 @@
     height: calc(44px / var(--whiteboard-zoom, 1));
   }
 }
-.whiteboard-viewport[data-overview='true'] :is(.whiteboard-resize, .whiteboard-connect) {
+.whiteboard-viewport[data-overview='true'] :is(.whiteboard-resize, .whiteboard-connect, .whiteboard-select-box) {
   display: none;
+}
+.whiteboard-viewport[data-overview='true'] .whiteboard-group-move {
+  transform: translate(-50%, -100%);
 }
 [data-a='whiteboardResizeFocus'] {
   display: none;
@@ -807,7 +844,9 @@
     width: 100%;
     max-width: none;
   }
-  .whiteboard-context:has(.whiteboard-context-title:focus-within) .whiteboard-context-actions {
+  /* WebKit blurs the input between pointerdown and click. Keep the submit
+     and cancel targets in place until the draft has been resolved. */
+  .whiteboard-context:has(.whiteboard-context-title:focus-within, .whiteboard-context-title [type='submit']:not([hidden])) .whiteboard-context-actions {
     display: none;
   }
 }
@@ -1666,6 +1705,39 @@
   }
   .whiteboard-stage:has(.whiteboard-viewport[data-overview='true']):has(.board-card-focus) .whiteboard-minimap,
   .whiteboard-stage:has([data-a='whiteboardReturnOverview']) .whiteboard-minimap {
+    display: none;
+  }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .whiteboard-tool-dialog .whiteboard-card-form :is(.select, .input, button[aria-haspopup]),
+  .whiteboard-tool-dialog .whiteboard-card-form-footer .btn {
+    min-height: 44px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form {
+    scroll-padding-block: 16px;
+    padding-bottom: 24px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form > * {
+    flex-shrink: 0;
+  }
+  .whiteboard-card-form-footer [data-a='whiteboardRemoveInModal'] {
+    margin-right: auto;
+  }
+}
+@media (max-width: 520px) {
+  .whiteboard-endpoints > .field:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .whiteboard-tool-dialog .whiteboard-form-grid .field {
+    min-width: 0;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form-footer .btn {
+    padding-inline: 8px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form-footer {
+    gap: 4px;
+  }
+  .whiteboard-tool-dialog .whiteboard-card-form-footer .sp {
     display: none;
   }
 }

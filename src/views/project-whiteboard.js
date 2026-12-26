@@ -14,7 +14,7 @@ import { D, S } from '../core/store.js';
 import { canEditWhiteboard } from '../shared/whiteboards.js';
 import { whiteboardPresentationNavigation } from '../ui/whiteboard-presentation.js';
 import { whiteboardConnectionText } from '../ui/whiteboard-edge-text.js';
-import { whiteboardCurve, whiteboardShapeSvg, whiteboardShapeInsets } from '../shared/whiteboard-diagram.js';
+import { whiteboardRoute, whiteboardShapeSvg, whiteboardShapeInsets } from '../shared/whiteboard-diagram.js';
 import { whiteboardOf, whiteboardEdgeEnd, whiteboardLockedIds, whiteboardPaintOrder, whiteboardVisibleBoard } from '../shared/project-whiteboard.js';
 import { groupSelectionBox, groupSelectionToolbar, savedWhiteboardGroups } from '../ui/whiteboard-group-selection.js';
 import { expandWhiteboardSelection } from '../shared/whiteboard-selection.js';
@@ -74,7 +74,7 @@ A.whiteboardToggleOutline = el => {
   const selector = view ? `.whiteboard-mobile-view [data-view="${view}"]` : '.whiteboard-view-toggle';
   document.querySelector(selector)?.focus({ preventScroll: true });
 };
-function outlineHtml(board, editable, state, lockedIds) {
+function outlineHtml(board, editable, state, lockedIds, renderEdges) {
   const query = (state.outlineQuery || '').trim().toLocaleLowerCase();
   const frames = board.nodes.filter(n => n.type === 'group').sort((a, b) => a.width * a.height - b.width * b.height);
   const owner = n =>
@@ -85,7 +85,13 @@ function outlineHtml(board, editable, state, lockedIds) {
   const matches = board.nodes.filter(
     n => n.type !== 'group' && (matchingFrames.some(f => f.id === owner(n)) || `${whiteboardLabel(n)} ${n.text || ''}`.toLocaleLowerCase().includes(query)),
   );
-  return `${frames.length ? `<div class="whiteboard-outline-group-tools"><button class="btn btn-ghost btn-sm" data-a="whiteboardOutlineGroups" data-collapse="false">${T('Expand all', 'Развернуть все')}</button><button class="btn btn-ghost btn-sm" data-a="whiteboardOutlineGroups" data-collapse="true" ${query ? 'disabled' : ''}>${T('Collapse all', 'Свернуть все')}</button></div>` : ''}<label class="field"><span class="sr">${T('Search cards', 'Поиск карточек')}</span><input class="input" data-in="whiteboardOutlineQuery" value="${esc(state.outlineQuery || '')}" placeholder="${T('Search cards', 'Поиск карточек')}"></label><p class="hint" role="status">${C(matches.length + frames.filter(f => matchingFrames.includes(f) || matches.some(n => owner(n) === f.id)).length, 'result')}</p>${matches
+  const ids = new Set([...matchingFrames, ...matches].map(n => n.id));
+  const related = query ? board.edges.filter(edge => ids.has(edge.from) || ids.has(edge.to)) : board.edges;
+  const others = board.edges.filter(edge => !related.includes(edge));
+  const emptyLabel = query ? T('No connections for these results.', 'У найденных объектов нет связей.') : T('No connections yet.', 'Связей пока нет.');
+  const collapse = frames.every(f => !state.collapsedGroups?.[f.id]);
+  const toggleLabel = collapse ? T('Collapse all', 'Свернуть все') : T('Expand all', 'Развернуть все');
+  return `<div class="whiteboard-outline-search">${frames.length && !query ? `<button class="ibtn" data-a="whiteboardOutlineGroups" data-collapse="${collapse}" aria-label="${toggleLabel}" title="${toggleLabel}">${ic(collapse ? 'chevrons-up' : 'chevrons-down', 16)}</button>` : ''}<label class="field"><span class="sr">${T('Search cards', 'Поиск карточек')}</span><input class="input" data-in="whiteboardOutlineQuery" value="${esc(state.outlineQuery || '')}" placeholder="${T('Search cards', 'Поиск карточек')}"></label><p class="hint" role="status">${C(matches.length + frames.filter(f => matchingFrames.includes(f) || matches.some(n => owner(n) === f.id)).length, 'result')}</p></div>${matches
     .filter(n => !owner(n))
     .map(card)
     .join('')}${frames
@@ -95,7 +101,9 @@ function outlineHtml(board, editable, state, lockedIds) {
         ? ''
         : `<details class="whiteboard-outline-group" data-board-group="${esc(f.id)}" ${query || !state.collapsedGroups?.[f.id] ? 'open' : ''}><summary><span translate="no">${esc(whiteboardLabel(f))}</span> · ${C(children.length, 'card')}</summary>${card(f)}${children.map(card).join('')}</details>`;
     })
-    .join('')}${!matches.length && !matchingFrames.length && query ? `<p class="hint">${T('No matching cards.', 'Карточки не найдены.')}</p>` : ''}`;
+    .join(
+      '',
+    )}${!matches.length && !matchingFrames.length && query ? `<p class="hint">${T('No matching cards.', 'Карточки не найдены.')}</p>` : ''}<h3>${T('Connections', 'Связи')}</h3>${renderEdges(related) || `<p class="hint">${emptyLabel}</p>`}${others.length ? `<details class="whiteboard-outline-other"><summary>${T('Other connections', 'Остальные связи')} (${others.length})</summary>${renderEdges(others)}</details>` : ''}`;
 }
 export function whiteboardCard(node, editable, outline = false, locked = !!node.locked) {
   const label = esc(whiteboardLabel(node)),
@@ -106,7 +114,7 @@ export function whiteboardCard(node, editable, outline = false, locked = !!node.
   const positionLabel = locked ? ' · ' + T('Position locked', 'Положение зафиксировано') : '';
   return `<article class="whiteboard-card ${state.selection?.includes(node.id) || state.selected === node.id ? 'selected' : ''} ${outline ? 'in-outline' : ''}" data-board-id="${esc(node.id)}" data-kind="${node.type}" ${locked ? 'data-position-locked' : ''} data-media-preview="${preview?.kind === 'bookmark' || (preview?.kind === 'file' && ['image', 'pdf'].includes(whiteboardMediaPosition(material.item, node.media).kind))}" data-shape="${node.shape || ''}" data-color="${node.color}" aria-label="${label}${positionLabel}" ${outline ? '' : `style="left:${node.x}px;top:${node.y}px;width:${node.width}px;height:${node.height}px;--shape-pad-x:${Math.round(node.width * inset.x)}px;--shape-pad-y:${Math.round(node.height * inset.y)}px"`}>
     ${node.type === 'shape' && !outline ? `<svg class="whiteboard-shape-art" viewBox="0 0 ${node.width} ${node.height}" preserveAspectRatio="none" aria-hidden="true">${whiteboardShapeSvg({ ...node, x: 0, y: 0 })}</svg>` : ''}<div class="whiteboard-card-head">${state.multiSelect ? `<label class="whiteboard-select-box"><input type="checkbox" data-in="whiteboardSelection" data-id="${esc(node.id)}" aria-label="${T('Select card', 'Выбрать карточку')}: ${label}" ${state.selection?.includes(node.id) ? 'checked' : ''}></label>` : ''}<button class="whiteboard-drag" data-board-drag="${esc(node.id)}" data-a="whiteboardSelect" data-id="${esc(node.id)}" aria-pressed="${!!(state.selection?.includes(node.id) || state.selected === node.id)}" aria-label="${esc(T('Select card', 'Выбрать карточку'))}: ${label}${positionLabel}" aria-describedby="whiteboard-help">${ic(locked ? 'lock-keyhole' : preview?.icon || icons[node.type], 15)}<strong>${label}</strong></button>${editable ? button('whiteboardEdit', 'pencil', 'Edit card', 'Изменить карточку', `data-id="${esc(node.id)}"`, whiteboardLabel(node)) : ''}</div>
-    ${node.type === 'group' ? '' : `<div class="whiteboard-card-content">${node.type === 'material' ? materialContent(node, preview, material) : `<p>${esc(node.text || T('Add your thoughts…', 'Добавьте свои мысли…'))}</p>`}</div>`}
+    ${node.type === 'group' || (node.type === 'shape' && !node.text && !outline) ? '' : `<div class="whiteboard-card-content">${node.type === 'material' ? materialContent(node, preview, material) : `<p>${esc(node.text || T('Add your thoughts…', 'Добавьте свои мысли…'))}</p>`}</div>`}
     ${editable && !outline && !locked && state.selected === node.id ? `<span id="whiteboard-resize-help" class="sr">${T('Drag an edge or corner. On the corner handle, use arrow keys to resize, Shift for larger steps. Escape cancels a drag. Resizing a frame keeps its contents unchanged.', 'Потяните край или угол. На угловом маркере меняйте размер стрелками, Shift — крупный шаг. Escape отменяет перетаскивание. Размер рамки меняется без изменения содержимого.')}</span><span class="whiteboard-resize-size" aria-hidden="true"></span>${['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(direction => `<button class="whiteboard-resize" data-board-resize="${direction}" tabindex="${direction === 'se' ? '0' : '-1'}" aria-label="${esc(T('Resize card', 'Изменить размер карточки'))}: ${label} (${direction.toUpperCase()})" aria-describedby="whiteboard-resize-help" title="${esc(T('Drag to resize', 'Потяните, чтобы изменить размер'))}"></button>`).join('')}` : ''}
     ${editable && !outline && state.selected === node.id ? `<button class="whiteboard-connect" data-board-connect="${esc(node.id)}" data-a="whiteboardConnectStart" data-id="${esc(node.id)}" aria-label="${esc(T('Connect from card', 'Связать с другой карточкой'))}: ${label}" title="${esc(T('Drag to another card, or click then choose a card', 'Перетащите на другую карточку или нажмите и выберите её'))}">${ic('plus', 14)}</button>` : ''}
   </article>`;
@@ -118,13 +126,13 @@ export function whiteboardEdges(board) {
       const a = nodes.get(edge.from),
         b = nodes.get(edge.to);
       if (!a || !b) return '';
-      const { x1, y1, x2, y2, d } = whiteboardCurve(a, b);
+      const { x1, y1, x2, y2, d, labelX = (x1 + x2) / 2, labelY = (y1 + y2) / 2 } = whiteboardRoute(a, b, edge, board.nodes);
       const ends = side => {
         const value = whiteboardEdgeEnd(edge, side);
         return value === 'none' ? '' : `marker-${side === 'from' ? 'start' : 'end'}="url(#whiteboard-${value})"`;
       };
       const label = esc(T('Select visual connection', 'Выбрать визуальную связь') + ': ' + whiteboardConnectionText(board, edge, whiteboardLabel));
-      return `<g data-color="${edge.color}" data-line-style="${edge.style || 'solid'}" ${whiteboardState().selectedEdge === edge.id ? 'data-selected="true"' : ''}><path d="${d}" aria-hidden="true" ${ends('from')} ${ends('to')}/><path class="whiteboard-edge-hit" d="${d}" data-a="whiteboardSelectEdge" data-id="${esc(edge.id)}" data-board-edge="${esc(edge.id)}" role="button" tabindex="0" aria-label="${label}"><title>${label}</title></path>${edge.label ? `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 8}">${esc(edge.label.slice(0, 40))}</text>` : ''}</g>`;
+      return `<g data-color="${edge.color}" data-line-style="${edge.style || 'solid'}" ${whiteboardState().selectedEdge === edge.id ? 'data-selected="true"' : ''}><path d="${d}" aria-hidden="true" ${ends('from')} ${ends('to')}/><path class="whiteboard-edge-hit" d="${d}" data-a="whiteboardSelectEdge" data-id="${esc(edge.id)}" data-board-edge="${esc(edge.id)}" role="button" tabindex="0" aria-label="${label}"><title>${label}</title></path>${edge.label ? `<text x="${labelX}" y="${labelY - 8}">${esc(edge.label.slice(0, 40))}</text>` : ''}</g>`;
     })
     .join('')}</svg>`;
 }
@@ -133,7 +141,7 @@ function connectionHandles(board, state, editable) {
   const a = edge && board.nodes.find(n => n.id === edge.from),
     b = edge && board.nodes.find(n => n.id === edge.to);
   if (!a || !b) return '';
-  const { x1, y1, x2, y2 } = whiteboardCurve(a, b);
+  const { x1, y1, x2, y2 } = whiteboardRoute(a, b, edge, board.nodes);
   return [
     ['from', x1, y1],
     ['to', x2, y2],
@@ -159,7 +167,7 @@ export function projectWhiteboard(project) {
   const selectedIds = expandWhiteboardSelection(board, state.selected ? (state.selection?.length ? state.selection : [state.selected]) : []);
   state.selection = selectedIds;
   if (!selectedIds.includes(state.selected)) state.selected = selectedIds[0] || '';
-  const overviewNode = selectedIds.length === 1 && board.nodes.find(n => n.id === state.selected);
+  const overviewNode = selectedIds.length === 1 ? board.nodes.find(n => n.id === state.selected) : board.nodes.length === 1 ? board.nodes[0] : null;
   const overviewTools = state.presentationId
     ? ''
     : state.overviewCamera
@@ -174,12 +182,13 @@ export function projectWhiteboard(project) {
   const empty = stored.nodes.length
     ? `<div class="whiteboard-empty">${ic('eye-off', 32)}<h2>${T('All layers are hidden', 'Все слои скрыты')}</h2><p>${T('Show layers from the Layers panel.', 'Покажите нужные слои в панели «Слои».')}</p>${layersOpen ? '' : `<button class="btn btn-secondary btn-sm" data-a="whiteboardToggleLayers">${T('Open layers', 'Открыть слои')}</button>`}</div>`
     : `<div class="whiteboard-empty">${ic('layout-dashboard', 32)}<h2>${T('Give your ideas room', 'Разложите идеи по местам')}</h2><p>${T('Arrange cards and materials, then connect them.', 'Разместите карточки и материалы, затем свяжите их.')}</p>${editable ? `<button class="btn btn-primary btn-sm" data-a="whiteboardNewText">${ic('plus', 15)}${T('First card', 'Первая карточка')}</button>` : ''}</div>`;
-  const edgeList = board.edges
-    .map(
-      edge =>
-        `<button class="whiteboard-edge-row" data-a="whiteboardSelectEdge" data-id="${esc(edge.id)}">${ic('move-right', 14)}<span>${esc(whiteboardConnectionText(board, edge, whiteboardLabel))}</span><small>${esc(edge.label)}</small></button>`,
-    )
-    .join('');
+  const edgeList = edges =>
+    edges
+      .map(
+        edge =>
+          `<button class="whiteboard-edge-row" data-a="whiteboardSelectEdge" data-id="${esc(edge.id)}">${ic('move-right', 14)}<span>${esc(whiteboardConnectionText(board, edge, whiteboardLabel))}</span><small>${esc(edge.label)}</small></button>`,
+      )
+      .join('');
   const mobileView = state.presentationId
     ? ''
     : `<div class="seg whiteboard-mobile-view" role="group" aria-label="${T('Whiteboard view', 'Вид холста')}">
@@ -210,7 +219,7 @@ export function projectWhiteboard(project) {
   <span class="sr" role="status" data-whiteboard-layer-status></span>${whiteboardPresentationNavigation(board, state)}${connectionSource ? whiteboardConnectionControls(connectionSource, state.reconnect) : selectedIds.length > 1 ? groupSelectionToolbar(project.id, board, selectedIds, state, editable) : whiteboardContext(board, state, editable)}${state.multiSelect ? `<p class="${selectedIds.length ? 'sr' : 'whiteboard-multi-hint'}" id="whiteboard-multi-help">${selectionHelp}</p>` : ''}
   ${
     state.outline
-      ? `<div class="whiteboard-outline" data-keep="whiteboard-outline:${esc(state.scope)}">${outlineHtml(board, editable, state, lockedIds)}<h3>${T('Connections', 'Связи')}</h3>${edgeList || `<p class="hint">${T('No connections yet.', 'Связей пока нет.')}</p>`}</div>`
+      ? `<div class="whiteboard-outline" data-keep="whiteboard-outline:${esc(state.scope)}">${outlineHtml(board, editable, state, lockedIds, edgeList)}</div>`
       : `${layersOpen ? '<div class="whiteboard-board-area">' : ''}<div class="whiteboard-stage"><div class="whiteboard-viewport" role="region" data-overview="${state.zoom < 0.65}" data-navigation="${navigationMode}" tabindex="0" aria-label="${T('Whiteboard navigation', 'Навигация по холсту')}" aria-describedby="whiteboard-help"><div class="whiteboard-world" style="--whiteboard-zoom:${state.zoom};transform:translate(${state.x}px,${state.y}px) scale(${state.zoom})"><div class="whiteboard-saved-groups" aria-hidden="true">${savedWhiteboardGroups(board)}</div>${whiteboardEdges(board)}${whiteboardPaintOrder(
           board.nodes,
         )
@@ -219,5 +228,5 @@ export function projectWhiteboard(project) {
             '',
           )}${groupSelectionBox(board, selectedIds, state, editable && !connectionSource)}${connectionHandles(board, state, editable)}<div class="whiteboard-guides" aria-hidden="true"></div></div><div class="whiteboard-marquee" aria-hidden="true" hidden></div>${!board.nodes.length ? empty : ''}${whiteboardMinimap(board, state)}</div>${overviewTools}<div class="whiteboard-navigation">${button('whiteboardPickFromList', 'search', 'Find card', 'Найти карточку')}${!state.presentationId ? button('whiteboardToggleLayers', 'layers', 'Layers', 'Слои', `aria-expanded="${layersOpen}" aria-controls="whiteboard-layers-panel"`) : ''}${button('whiteboardZoomOut', 'minus', 'Zoom out', 'Уменьшить')}<button class="whiteboard-scale" data-a="whiteboardResetZoom" aria-label="${T('Reset zoom', 'Сбросить масштаб')}">${Math.round(state.zoom * 100)}%</button>${button('whiteboardZoomIn', 'plus', 'Zoom in', 'Увеличить')}${button('whiteboardFit', 'scan', 'Fit all cards', 'Показать весь холст')}</div></div>${layersOpen ? whiteboardLayersPanel(stored, state, editable && !connectionSource) + '</div>' : ''}`
   }
-  <details class="whiteboard-help"><summary>${T('Navigation and limits', 'Навигация и ограничения')}</summary><p>${T('Choose Pan to move the canvas, or Cards to move cards. Pinch or Ctrl + wheel to zoom. Use Outline on phones and keyboards. Boards support 200 cards and 400 connections. Changes use workspace synchronization; simultaneous editing of the same field may require conflict review.', 'Выберите режим «Холст» для панорамы или «Карточки» для их перемещения. Щипок или Ctrl + колесо — масштаб. На телефоне и с клавиатурой удобно работать в списке. До 200 карточек и 400 связей. Работает синхронизация пространства; одновременные изменения одного поля могут потребовать разрешения конфликта.')}</p><p>${T('On the canvas: double-click empty space to add text, or a card to edit/open it. T: text, F: frame, @: existing material. Hold Space and drag to pan temporarily. Shift + drag from empty space selects several cards. Use the + handle to connect cards; click a line to edit the connection. Shortcuts do not run while typing.', 'На холсте: двойной клик по пустому месту создаёт текст, по карточке — открывает её. T — текст, F — рамка, @ — существующий материал. Удерживайте пробел и тяните мышью для временной панорамы. Shift + перетаскивание с пустого места выделяет карточки рамкой. Маркер + соединяет карточки; клик по линии открывает связь. При вводе текста команды не выполняются.')}</p></details></section>`;
+  <details class="whiteboard-help"><summary>${T('Navigation and limits', 'Навигация и ограничения')}</summary><p>${T('Choose Pan to move the canvas, or Cards to move cards. Pinch or Ctrl + wheel to zoom. Use Outline on phones and keyboards. Boards support 200 cards and 400 connections. Changes use workspace synchronization; simultaneous editing of the same field may require conflict review.', 'Выберите режим «Холст» для панорамы или «Карточки» для их перемещения. Щипок или Ctrl + колесо — масштаб. На телефоне и с клавиатурой удобно работать в списке. До 200 карточек и 400 связей. Работает синхронизация пространства; одновременные изменения одного поля могут потребовать разрешения конфликта.')}</p><p>${T('On the canvas: double-click empty space to add text, or a card to edit/open it. T: text, F: frame, @: existing material. Hold Space and drag to pan temporarily. Shift + drag from empty space selects several cards. Use the + handle to connect cards; click a line to edit the connection. Use Add a connected step on a shape or text card to continue in any direction. Ctrl/Cmd + D duplicates the selection with its internal connections. Shortcuts do not run while typing.', 'На холсте: двойной клик по пустому месту создаёт текст, по карточке — открывает её. T — текст, F — рамка, @ — существующий материал. Удерживайте пробел и тяните мышью для временной панорамы. Shift + перетаскивание с пустого места выделяет карточки рамкой. Маркер + соединяет карточки; клик по линии открывает связь. На фигуре или текстовой карточке выберите «Добавить связанный шаг» и направление. Ctrl/Cmd + D дублирует выделение с внутренними связями. При вводе текста команды не выполняются.')}</p></details></section>`;
 }

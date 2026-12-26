@@ -58,18 +58,30 @@ export function whiteboardContext(board, state, editable) {
     ? action('whiteboardPositionLock', 'lock-open', T('Unlock position', 'Разблокировать положение'), 'menu')
     : action('whiteboardPositionLock', 'lock-keyhole', T('Lock position', 'Зафиксировать положение'), 'menu', 'data-locked="true"');
   const focusCard = (kind = 'icon') => action('whiteboardFocusCard', 'scan', T('Zoom to card', 'Приблизить карточку'), kind);
+  const extendLabel = T('Add a connected step', 'Добавить связанный шаг');
+  const extend =
+    editable && !state.outline && ['shape', 'text'].includes(node?.type)
+      ? `<details class="ui-menu whiteboard-context-menu whiteboard-extend" ${disclosureAttributes('whiteboard-extend:' + state.id + ':' + node.id)}><summary class="ibtn" aria-label="${extendLabel}" title="${extendLabel}">${ic('workflow', 16)}</summary><div><strong class="whiteboard-menu-heading">${extendLabel}</strong>${[
+          ['right', 'arrow-right', 'Right', 'Справа'],
+          ['down', 'arrow-down', 'Below', 'Снизу'],
+          ['left', 'arrow-left', 'Left', 'Слева'],
+          ['up', 'arrow-up', 'Above', 'Сверху'],
+        ]
+          .map(([dir, icon, en, ru]) => action('whiteboardNextStep', icon, T(en, ru), 'menu', `data-direction="${dir}"`))
+          .join('')}</div></details>`
+      : '';
   const secondary =
     !editable || edge
       ? ''
-      : `<details class="ui-menu whiteboard-context-menu" ${disclosureAttributes('whiteboard-context:' + state.id + ':' + node.id)}><summary class="ibtn" aria-label="${T('Card actions', 'Действия с карточкой')}" title="${T('Card actions', 'Действия с карточкой')}">${ic('ellipsis', 16)}</summary><div><strong class="whiteboard-menu-heading" translate="no">${T('Selected card', 'Выбранная карточка')}</strong>${action('whiteboardConnectStart', 'move-right', T('Connect', 'Связать'), 'menu')}${!state.outline ? focusCard('menu') : ''}${color}${lock}${whiteboardLayerActions(board, ids)}${mediaActions}${editInline ? action('whiteboardReadCard', 'book-open', openLabel, 'menu') : action('whiteboardEdit', 'pencil', T('Card settings', 'Настройки карточки'), 'menu')}${!state.outline && !node.locked ? action('whiteboardResizeFocus', 'scaling', T('Resize card', 'Изменить размер'), 'menu') : ''}${['text', 'shape'].includes(node.type) ? action('whiteboardExtract', 'file-plus', T('Create from card text', 'Создать из текста карточки'), 'menu') : ''}</div></details>`;
+      : `<details class="ui-menu whiteboard-context-menu" ${disclosureAttributes('whiteboard-context:' + state.id + ':' + node.id)}><summary class="ibtn" aria-label="${T('Card actions', 'Действия с карточкой')}" title="${T('Card actions', 'Действия с карточкой')}">${ic('ellipsis', 16)}</summary><div><strong class="whiteboard-menu-heading" translate="no">${T('Selected card', 'Выбранная карточка')}</strong>${action('whiteboardDuplicate', 'copy-plus', T('Duplicate card', 'Дублировать карточку'), 'menu')}${action('whiteboardConnectStart', 'move-right', T('Connect', 'Связать'), 'menu')}${!state.outline ? focusCard('menu') : ''}${color}${lock}${whiteboardLayerActions(board, ids)}${mediaActions}${editInline ? action('whiteboardReadCard', 'book-open', openLabel, 'menu') : action('whiteboardEdit', 'pencil', T('Card settings', 'Настройки карточки'), 'menu')}${!state.outline && !node.locked ? action('whiteboardResizeFocus', 'scaling', T('Resize card', 'Изменить размер'), 'menu') : ''}${['text', 'shape'].includes(node.type) ? action('whiteboardExtract', 'file-plus', T('Create from card text', 'Создать из текста карточки'), 'menu') : ''}</div></details>`;
   const primary = editInline
     ? action('whiteboardEdit', 'pencil', T('Edit card', 'Редактировать карточку'), 'primary')
     : node
       ? action('whiteboardReadCard', media === 'pdf' ? 'file-text' : source?.kind === 'bookmark' ? 'globe' : 'book-open', openLabel, 'primary')
       : '';
   return `<aside class="whiteboard-context" ${media ? `data-media-kind="${esc(media)}"` : ''} aria-label="${T('Selection tools', 'Инструменты выделения')}" translate="no">
-    <span class="whiteboard-context-kind" title="${esc(name)}">${ic(edge ? 'move-right' : media === 'image' ? 'image' : node.type === 'material' ? 'file-text' : node.type === 'group' ? 'square-dashed' : 'sticky-note', 16)}</span>${title}
-    <div class="whiteboard-context-actions">${primary}${node && !editable && !state.outline ? focusCard() : ''}${materialLink}${edge ? color : ''}${edge && editable ? action('whiteboardEditEdge', 'sliders-horizontal', T('Connection settings', 'Настройки связи'), 'primary') : ''}${secondary}${action('whiteboardDeselect', 'x', T('Clear selection', 'Снять выделение'))}</div>
+    <span class="whiteboard-context-kind" title="${esc(name)}">${ic(edge ? 'move-right' : media === 'image' ? 'image' : node.type === 'material' ? 'file-text' : node.type === 'group' ? 'square-dashed' : node.type === 'shape' ? 'shapes' : 'sticky-note', 16)}</span>${title}
+    <div class="whiteboard-context-actions">${primary}${node && !editable && !state.outline ? focusCard() : ''}${materialLink}${edge ? color : ''}${edge && editable ? action('whiteboardEditEdge', 'sliders-horizontal', T('Connection settings', 'Настройки связи'), 'primary') : ''}${extend}${secondary}${action('whiteboardDeselect', 'x', T('Clear selection', 'Снять выделение'))}</div>
   </aside>`;
 }
 

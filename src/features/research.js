@@ -703,6 +703,7 @@ IN.researchQuery = el => {
   m.query = el.value;
 };
 A.researchSearch = () => {
+  if (globalThis.SmenaSession) document.getElementById('research-query')?.blur();
   const m = state();
   m.appliedQuery = m.query.trim();
   m.offset = 0;
@@ -721,7 +722,9 @@ A.researchRefresh = () => {
   void loadResearch(m);
   render();
 };
+IN.researchSection = el => A.researchView({ dataset: { view: el.value } });
 A.researchView = el => {
+  if (globalThis.SmenaSession) document.getElementById('research-query')?.blur();
   const m = state();
   m.view = el.dataset.view;
   m.selected = null;
@@ -788,7 +791,9 @@ A.researchPinAndroid = () => {
     toast(
       event.data === 'pinned'
         ? rw('Journal pinned in the Android app', 'Журнал закреплён в приложении Android')
-        : rw('Open the project journal to pin it', 'Откройте журнал проекта для закрепления'),
+        : event.data === 'failed'
+          ? rw('Could not save this shortcut. Try again.', 'Не удалось сохранить ярлык. Повторите попытку.')
+          : rw('Open the project journal to pin it', 'Откройте журнал проекта для закрепления'),
     );
   };
   bridge.postMessage('pin');
@@ -903,9 +908,10 @@ A.researchEnable = async () => {
     }
   }
 };
-function researchFormError(m, fields, message = rw('Check the highlighted fields.', 'Проверьте выделенные поля.')) {
+function researchFormError(m, fields, message) {
   m.fieldErrors = fields;
-  m.error = message;
+  const count = Object.keys(fields).length;
+  m.error = message ?? (count > 1 ? rw(`Fields to check: ${count}`, `Проверьте поля: ${count}`) : '');
   render();
   requestAnimationFrame(() => {
     if (S.ui.modals.at(-1) !== m) return;
@@ -1503,7 +1509,7 @@ function details(record, canEdit) {
     !experiment && data.hypothesis
       ? `<dl class="research-hypothesis"><dt>${rw(...RESEARCH_QUESTION_LABELS.hypothesis)}</dt><dd>${esc(data.hypothesis)}</dd></dl>`
       : '';
-  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${reviewLabel(record.review?.status)}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${experiment ? experimentOverview(record, editing) : ''}${researchRecordActions(record, canEdit)}${run ? measurements : ''}<dl class="research-properties">${reason}${Object.entries(
+  return `<button class="btn btn-ghost" data-a="researchBack">${ic('arrow-left', 16)}${rw('Back to research', 'К списку исследований')}</button><header class="research-record-head"><div><p class="hint">${esc(researchKind(record.kind))} · ${rw('Revision', 'Редакция')} ${record.revision}</p><h2 translate="no">${esc(record.title)}</h2><div class="research-status-line">${record.archived ? `<span class="badge">${rw('Archived', 'В архиве')}</span>` : ''}${data.state ? `<span class="badge">${esc(researchState(data.state))}</span>` : ''}<span class="badge">${reviewLabel(record.review?.status)}</span></div>${hypothesis}</div>${editing ? `<button class="btn btn-secondary" data-a="researchEdit" aria-label="${rw('Edit', 'Изменить')}">${ic('pencil', 16)}${rw('Edit', 'Изменить')}</button>` : ''}</header>${experiment ? experimentOverview(record, editing) : ''}${researchRecordActions(record, canEdit)}${run ? measurements : ''}<dl class="research-properties">${reason}${Object.entries(
     RESEARCH_QUESTION_LABELS,
   )
     .filter(([key]) => key !== 'hypothesis' && (!experiment || !['baseline', 'criterion'].includes(key)) && data[key])
@@ -1613,16 +1619,17 @@ export function researchHtml() {
     return `<section class="research-page" translate="no">${recovery}<button class="btn btn-ghost" data-a="researchBack">${rw('All research', 'Все исследования')}</button>${m.recordError?.id === requested ? `<div class="research-error" role="alert">${esc(m.recordError.message)}<button class="btn btn-secondary" data-a="researchRefresh">${rw('Retry', 'Повторить')}</button></div>` : `<p role="status">${rw('Loading record…', 'Загружаем запись…')}</p>`}</section>`;
   }
   const emptyOnboarding = m.rows?.length === 0 && !m.loading && !m.error && !m.appliedQuery && ['experiments', 'journal'].includes(m.view);
-  return `<section class="research-page" translate="no">${recovery}${researchDrafts(m)}<div class="research-catalog-tools"><header class="research-toolbar"><div class="seg" role="group" aria-label="${rw('Research views', 'Представления исследований')}">${[
+  const sections = [
     ['experiments', rw('Experiments', 'Эксперименты')],
     ['runs', rw('Runs', 'Запуски')],
     ['journal', rw('Journal', 'Журнал')],
     ['materials', rw('Materials', 'Материалы')],
-  ]
+  ];
+  return `<section class="research-page" translate="no">${recovery}${researchDrafts(m)}<div class="research-catalog-tools"><header class="research-toolbar"><select class="select research-section" data-in="researchSection" aria-label="${rw('Research views', 'Представления исследований')}">${sections.map(([key, label]) => `<option value="${key}" ${key === m.view ? 'selected' : ''}>${label}</option>`).join('')}</select><div class="seg" role="group" aria-label="${rw('Research views', 'Представления исследований')}">${sections
     .map(
       ([id, name]) => `<button class="${m.view === id ? 'on' : ''}" data-a="researchView" data-view="${id}" aria-pressed="${m.view === id}">${name}</button>`,
     )
     .join(
       '',
-    )}</div>${m.catalog.canEdit && !m.archived && !emptyOnboarding ? researchCreateActions(m.view) : ''}</header><form class="research-search" data-submit="researchSearch" role="search"><label class="sr" for="research-query">${rw('Search research', 'Поиск исследований')}</label><input id="research-query" class="input" type="search" data-in="researchQuery" value="${esc(m.query)}" placeholder="${rw('Search records', 'Искать записи')}" title="${rw('Title, tags or description', 'Название, теги или описание')}" maxlength="200"><button type="submit" class="ibtn research-submit" aria-label="${rw('Search', 'Найти')}">${ic('search', 16)}</button><details class="ui-menu research-list-menu"><summary class="ibtn" aria-label="${rw('List options', 'Параметры списка')}">${ic('ellipsis', 16)}</summary><div>${globalThis.SmenaResearchPin ? `<button class="btn btn-ghost" data-a="researchPinAndroid">${rw('Pin journal in Android app', 'Закрепить журнал в Android')}</button>` : ''}<button class="btn btn-ghost" data-a="researchToggleArchive" aria-pressed="${!!m.archived}">${ic('archive', 16)}${rw('Archive', 'Архив')}</button></div></details></form></div>${researchRunFilters(m)}<div class="research-scope">${m.archived ? `<p class="hint">${rw('Showing archived records', 'Показаны записи из архива')}</p>` : ''}${m.appliedQuery ? `<button class="btn btn-ghost" data-a="researchClearSearch">${ic('x', 14)}${rw('Clear search', 'Очистить поиск')}</button>` : ''}${m.catalog.partialSearch ? `<p class="hint">${rw('Earlier entries may match by title only.', 'Старые записи могут находиться только по названию.')}</p>` : ''}</div>${error}${m.loading ? `<p role="status">${rw('Updating…', 'Обновляем…')}</p>` : ''}<div class="research-list" id="research-results" tabindex="-1" role="region" aria-label="${rw('Research records', 'Записи исследований')}" aria-busy="${m.loading}">${researchListContent(m)}</div>${!m.loading && !m.error && m.catalog.total > 50 ? `<footer class="research-pagination"><span class="hint" role="status">${rw('Records', 'Записей')} ${m.offset + 1}–${m.offset + m.rows.length} / ${m.catalog.total}</span><button class="btn btn-ghost" data-a="researchPage" data-step="-1" ${m.offset ? '' : 'disabled'}>${rw('Previous', 'Назад')}</button><button class="btn btn-ghost" data-a="researchPage" data-step="1" ${m.offset + 50 < m.catalog.total ? '' : 'disabled'}>${rw('Next', 'Далее')}</button></footer>` : ''}</section>`;
+    )}</div>${m.catalog.canEdit && !m.archived && !emptyOnboarding ? researchCreateActions(m.view) : ''}</header><form class="research-search" ${m.appliedQuery ? 'data-search-active' : ''} data-submit="researchSearch" role="search"><label class="sr" for="research-query">${rw('Search research', 'Поиск исследований')}</label><input id="research-query" class="input" type="search" data-in="researchQuery" value="${esc(m.query)}" enterkeyhint="search" placeholder="${rw('Search', 'Поиск')}" title="${rw('Title, tags or description', 'Название, теги или описание')}" maxlength="200">${m.appliedQuery ? `<button type="button" class="ibtn" data-a="researchClearSearch" aria-label="${rw('Clear search', 'Очистить поиск')}">${ic('x', 16)}</button>` : ''}<button type="submit" class="ibtn research-submit" aria-label="${rw('Search', 'Найти')}">${ic('search', 16)}</button><details class="ui-menu research-list-menu"><summary class="ibtn" aria-label="${rw('List options', 'Параметры списка')}">${ic('ellipsis', 16)}</summary><div>${globalThis.SmenaResearchPin ? `<button class="btn btn-ghost" data-a="researchPinAndroid">${rw('Pin journal in Android app', 'Закрепить журнал в Android')}</button>` : ''}<button class="btn btn-ghost" data-a="researchToggleArchive" aria-pressed="${!!m.archived}">${ic('archive', 16)}${rw('Archive', 'Архив')}</button></div></details></form></div>${researchRunFilters(m)}<div class="research-scope">${m.archived ? `<p class="hint">${rw('Showing archived records', 'Показаны записи из архива')}</p>` : ''}${m.catalog.partialSearch ? `<p class="hint">${rw('Earlier entries may match by title only.', 'Старые записи могут находиться только по названию.')}</p>` : ''}</div>${error}${m.loading ? `<p role="status">${rw('Updating…', 'Обновляем…')}</p>` : ''}<div class="research-list" id="research-results" tabindex="-1" role="region" aria-label="${rw('Research records', 'Записи исследований')}" aria-busy="${m.loading}">${researchListContent(m)}</div>${!m.loading && !m.error && m.catalog.total > 50 ? `<footer class="research-pagination"><span class="hint" role="status">${rw('Records', 'Записей')} ${m.offset + 1}–${m.offset + m.rows.length} / ${m.catalog.total}</span><button class="btn btn-ghost" data-a="researchPage" data-step="-1" ${m.offset ? '' : 'disabled'}>${rw('Previous', 'Назад')}</button><button class="btn btn-ghost" data-a="researchPage" data-step="1" ${m.offset + 50 < m.catalog.total ? '' : 'disabled'}>${rw('Next', 'Далее')}</button></footer>` : ''}</section>`;
 }

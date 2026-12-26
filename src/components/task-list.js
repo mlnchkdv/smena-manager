@@ -58,8 +58,8 @@ export function taskRow(t, cols, tpl, opt = {}) {
     <div class="handle" role="cell" draggable="${editable && opt.drag !== false}" data-drag-row="${t.id}" aria-hidden="true">${editable && opt.drag !== false ? ic('grip-vertical', 14) : ''}</div>
     <div class="c-check" role="cell"><label class="task-check-target">${
       opt.complete
-        ? `<input type="checkbox" class="check round" ${t.status === 'done' ? 'checked' : ''} ${editable ? '' : 'disabled'} data-a="toggleDone" data-id="${t.id}" aria-label="Mark ${esc(t.title)} complete">`
-        : `<input type="checkbox" class="check" ${sel ? 'checked' : ''} ${editable ? '' : 'disabled'} data-a="selRow" data-id="${t.id}" aria-label="Select ${esc(t.title)}">`
+        ? `<input type="checkbox" class="check round" ${t.status === 'done' ? 'checked' : ''} ${editable ? '' : 'disabled'} data-a="toggleDone" data-id="${t.id}" aria-label="${isRussian() ? (t.status === 'done' ? 'Вернуть в работу' : 'Завершить задачу') : t.status === 'done' ? 'Reopen task' : 'Complete task'} · ${esc(t.title)}">`
+        : `<input type="checkbox" class="check" ${sel ? 'checked' : ''} ${editable ? '' : 'disabled'} data-a="selRow" data-id="${t.id}" aria-label="${isRussian() ? 'Выбрать задачу' : 'Select task'} · ${esc(t.title)}">`
     }</label></div>
     <div class="ttl" role="cell" data-id="${t.id}" ${editable ? 'data-dbl="editTitle"' : ''}>
       ${t.subtasks.length ? `<span class="ibtn ibtn-xs" data-a="expandRow" data-id="${t.id}" aria-label="${open ? 'Hide' : 'Show'} subtasks" aria-expanded="${!!open}" style="margin-left:-4px">${ic(open ? 'chevron-down' : 'chevron-right', 13)}</span>` : opt.inlineStatus ? '' : '<span class="task-row-spacer" style="width:18px;flex-shrink:0"></span>'}
@@ -160,13 +160,15 @@ export function actHtml(a, opt = {}) {
   const p = a.project ? proj(a.project) : null;
   const obj = t
     ? `<button type="button" class="obj" data-a="openTask" data-id="${t.id}" translate="no">${esc(t.title)}</button>`
-    : p
-      ? `<button type="button" class="obj" data-a="go" data-r="project" data-id="${p.id}" translate="no">${esc(p.name)}</button>`
-      : '';
+    : a.task
+      ? `<span class="muted" translate="no">${isRussian() ? 'задачу (недоступна)' : 'a task (unavailable)'}</span>`
+      : p
+        ? `<button type="button" class="obj" data-a="go" data-r="project" data-id="${p.id}" translate="no">${esc(p.name)}</button>`
+        : '';
   const self = a.by === D().me;
   const locale = isRussian() ? 'ru-RU' : 'en-US';
   const extra = activityDateExtra(a, locale, value => fmtDate(value, true)) ?? activityExtra(a.extra, a.verb, a.change);
-  return `<div class="fitem" ${a.id ? `id="activity-${esc(a.id)}" data-activity-id="${esc(a.id)}"` : ''}>${av(a.by, 'sm')}<div class="grow"><b translate="no">${esc(self ? tr('You') : m?.name || tr('Someone'))}</b> <span class="muted">${esc(activityVerbForm(tr(a.verb), self, locale))}</span> ${obj} ${extra ? `<span class="muted" translate="no">${esc(extra)}</span>` : ''}${opt.proj && p && t && !activityHasProjectContext(a) ? ` <span class="faint" translate="no">${esc(inProject(p.name))}</span>` : ''}</div><time title="${esc(fmtTimestamp(a.at))}">${ago(a.at)}</time></div>`;
+  return `<div class="fitem" ${a.id ? `id="activity-${esc(a.id)}" data-activity-id="${esc(a.id)}"` : ''}>${av(a.by, 'sm')}<div class="grow"><b translate="no">${esc(self ? tr('You') : m?.name || tr('Someone'))}</b> <span class="muted">${esc(activityVerbForm(tr(a.verb), self, locale))}</span> ${obj} ${extra ? `<span class="muted" translate="no">${esc(extra)}</span>` : ''}${opt.proj && p && a.task && !activityHasProjectContext(a) ? ` <span class="faint" translate="no">${esc(inProject(p.name))}</span>` : ''}</div><time title="${esc(fmtTimestamp(a.at))}">${ago(a.at)}</time></div>`;
 }
 export function miniRow(t, opt = {}) {
   const p = proj(t.project);

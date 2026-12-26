@@ -312,7 +312,7 @@
     gap: 8px 12px;
     align-content: start;
 
-    & > * {
+    & > :not(.bookmark-select) {
       grid-column: 1 / -1;
     }
     & .bookmark-card-top {
@@ -479,4 +479,68 @@ button.bookmark-save-state {
   white-space: normal;
   overflow-wrap: anywhere;
   min-height: 44px;
+}
+
+/* An absolutely positioned grid child with explicit grid lines starts inside
+   the content box. Anchor the selector to the card's padding box instead. */
+.bookmark-library .bookmark-grid .bookmark-card.is-selectable {
+  padding-inline-start: 56px;
+}
+.bookmark-library .bookmark-grid .bookmark-card.is-selectable > .bookmark-select {
+  grid-area: auto;
+  inset-inline: 4px auto;
+}
+.bookmark-scope-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bookmark-scope-row .bookmark-search-scope {
+  margin-bottom: 0;
+}
+@media (max-width: 640px) {
+  .bookmark-scope-row {
+    flex-wrap: nowrap;
+    margin-block: 0;
+  }
+  .bookmark-scope-row .bookmark-search-scope {
+    min-width: 0;
+  }
+  .bookmark-scope-row .bookmark-search-scope > button {
+    padding-inline: 7px;
+  }
+  .bookmark-scope-row .bookmark-select-trigger {
+    flex: 0 0 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .bookmark-select-trigger span {
+    display: none;
+  }
+  .bookmark-results-row.root-only,
+  .bookmark-library:has(.bookmark-bulk) .bookmark-scope-row {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .bookmark-library[data-selecting='true'] .bookmark-grid .bookmark-card.is-selectable {
+    display: block;
+    min-height: 0;
+    padding-block: 10px;
+  }
+  .bookmark-library[data-selecting='true']
+    .bookmark-grid
+    .bookmark-card.is-selectable
+    > :is(.bookmark-thumbnail, .bookmark-description, .bookmark-tags, .bookmark-preview-row, .bookmark-card-foot) {
+    display: none;
+  }
+  .bookmark-library[data-selecting='true'] .is-selectable .bookmark-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
 }

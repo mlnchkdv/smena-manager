@@ -74,6 +74,37 @@ test('alignment and distribution preserve edges and move contents with selected 
   assert.equal(copyWhiteboardSelection(board, ['frame']).nodes.length, 2);
 });
 
+test('tidy produces stable grids, rows and columns, preserving groups and avoiding unselected cards', () => {
+  const board = { version: 9, nodes: [card('a', 0, 0), card('b', 14, 20), card('c', 45, 47), card('d', 10, 55)], edges: [] };
+  const ids = board.nodes.map(n => n.id);
+  const grid = arrangeWhiteboardSelection(board, ids, 'grid');
+  assert.deepEqual(
+    grid.nodes.map(n => [n.x, n.y]),
+    [
+      [0, 0],
+      [264, 0],
+      [264, 184],
+      [0, 184],
+    ],
+  );
+  assert.deepEqual(arrangeWhiteboardSelection(grid, ids, 'grid'), grid);
+  assert.equal(
+    arrangeWhiteboardSelection(board, ids, 'row').nodes.every(n => n.y === 0),
+    true,
+  );
+  assert.equal(
+    arrangeWhiteboardSelection(board, ids, 'column').nodes.every(n => n.x === 0),
+    true,
+  );
+  groupWhiteboardSelection(board, ['a', 'b'], 'g');
+  const grouped = arrangeWhiteboardSelection(board, ids, 'row');
+  assert.equal(grouped.nodes[1].y - grouped.nodes[0].y, 20);
+  board.nodes.push(card('outside', 290, 0));
+  assert.equal(arrangeWhiteboardSelection(board, ids, 'row'), board);
+  board.nodes.pop();
+  board.nodes[2].locked = true;
+  assert.equal(arrangeWhiteboardSelection(board, ids, 'grid'), board);
+});
 test('selection rectangle picks intersecting cards and only fully contained frames', () => {
   const nodes = [card('frame', 0, 0, 'group'), card('inside', 30, 30), card('near', 240, 80), card('outside', 720, 40)];
   assert.deepEqual(whiteboardSelectionInRect(nodes, { left: 90, top: 20, right: 280, bottom: 130 }), ['inside', 'near']);

@@ -25,5 +25,5 @@ export function knowledgeFolderCards(index, folder, readOnly, { inline = false, 
   </section>`;
   return inline
     ? html
-    : `<details class="knowledge-folder-disclosure" ${knowledgeDisclosure(`catalog:${folder}${searching ? ':search' : ''}`, 'folders')}><summary><span translate="no">${searching ? kc('Folder navigation', 'Навигация по папкам') : kc('Folders', 'Папки')}</span><span class="num">${children.length}</span></summary>${html}</details>`;
+    : `<details class="knowledge-folder-disclosure" data-empty="${!children.length}" ${knowledgeDisclosure(`catalog:${folder}${searching ? ':search' : ''}`, 'folders')}><summary><span translate="no">${searching ? kc('Folder navigation', 'Навигация по папкам') : kc('Folders', 'Папки')}</span><span class="num">${children.length}</span></summary>${html}</details>`;
 }

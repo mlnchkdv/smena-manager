@@ -69,6 +69,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SystemBars.apply(this);
         prefs = getSharedPreferences("navigation", MODE_PRIVATE);
         ScrollView root = new ScrollView(this);
         root.setId(R.id.navigation_scroll);
@@ -172,8 +173,8 @@ public final class MainActivity extends Activity {
         CharSequence text = source.getCharSequenceExtra(Intent.EXTRA_TEXT);
         Intent target = new Intent(this, WorkspaceActivity.class).putExtra("section", "files");
         if (!files.isEmpty()) target.putParcelableArrayListExtra("sharedFiles", files);
-        else if (text != null && text.length() > 0 && text.length() <= 65536) target.putExtra("sharedText", text.toString());
-        else { noticeInvalid(); return; }
+        if (text != null && text.length() > 0 && text.length() <= 65536) target.putExtra("sharedText", text.toString());
+        else if (files.isEmpty() || (text != null && text.length() > 65536)) { noticeInvalid(); return; }
         startActivity(target);
     }
 
@@ -187,8 +188,14 @@ public final class MainActivity extends Activity {
         startActivity(workspace);
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) SystemBars.apply(this);
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        SystemBars.apply(this);
         if (!appearance.equals(prefs.getString("appearance", ""))) { recreate(); return; }
         String route = prefs.getString("confirmed", "");
         home.setText(R.string.home);
@@ -202,29 +209,142 @@ public final class MainActivity extends Activity {
                 break;
             }
         }
+        String resume = prefs.getString("resume", "");
+        if (!resume.isEmpty()) {
+            String[] parts = resume.split("/");
+            int label = switch (parts[2]) {
+                case "note" -> R.string.knowledge;
+                case "task" -> R.string.mytasks;
+                case "project" -> parts.length > 4 && "research".equals(parts[4]) ? R.string.research_journal : R.string.projects;
+                case "whiteboard" -> R.string.whiteboards;
+                default -> R.string.files;
+            };
+            home.setText(getString(R.string.resume_section, getString(label)));
+            hint.setText(getString(R.string.last_material, parts[1]));
+            home.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class).putExtra("materialPath", resume)));
+        }
         renderSections();
     }
 
-    private void customize() {
-        CharSequence[] names = new CharSequence[SECTIONS.length];
-        boolean[] picked = new boolean[SECTIONS.length];
-        for (int i = 0; i < SECTIONS.length; i++) {
-            names[i] = getString(SECTIONS[i].label);
-            picked[i] = prefs.getBoolean(SECTIONS[i].route, i < 6);
+    private java.util.ArrayList<Section> ordered() {
+        java.util.ArrayList<Section> items = new java.util.ArrayList<>();
+        for (String route : prefs.getString("tileOrder", "").split(",")) {
+            for (Section section : SECTIONS)
+                if (section.route.equals(route) && !items.contains(section)) items.add(section);
         }
-        new AlertDialog.Builder(this).setTitle(R.string.choose)
-            .setMultiChoiceItems(names, picked, (dialog, index, checked) -> {
-                boolean any = false;
-                for (boolean selected : picked) any |= selected;
-                ((AlertDialog)dialog).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(any);
-            })
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.save, (dialog, which) -> {
-                SharedPreferences.Editor editor = prefs.edit();
-                for (int i = 0; i < picked.length; i++) editor.putBoolean(SECTIONS[i].route, picked[i]);
-                editor.apply();
-                renderSections();
-            }).show();
+        for (Section section : SECTIONS) if (!items.contains(section)) items.add(section);
+        return items;
+    }
+
+    private boolean enabled(Section section) {
+        return prefs.getBoolean(section.route, java.util.Arrays.asList(SECTIONS).indexOf(section) < 6);
+    }
+
+    private void customize() {
+        java.util.ArrayList<Section> items = ordered();
+        // Measure the actions in the same column as the weighted list. Android's
+        // stock button panel can stack after the list has taken all available height.
+        ScrollView scroll = new ScrollView(this) {
+            @Override protected void onMeasure(int width, int height) {
+                android.content.res.Configuration config = getResources().getConfiguration();
+                int limit = dp(config.screenHeightDp <= 500 || config.fontScale >= 1.3f ? config.screenHeightDp : config.screenHeightDp / 2);
+                super.onMeasure(width, MeasureSpec.makeMeasureSpec(Math.min(limit, MeasureSpec.getSize(height)), MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
+        scroll.setScrollIndicators(View.SCROLL_INDICATOR_TOP | View.SCROLL_INDICATOR_BOTTOM);
+        scroll.setPadding(0, 0, dp(5), dp(12));
+        LinearLayout content = stack(false);
+        Button journal = button(R.string.choose_journal, R.color.surface, false);
+        journal.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class)
+            .putExtra("section", "projects").putExtra("pickJournal", true)));
+        content.addView(scroll, new LinearLayout.LayoutParams(MATCH, 0, 1));
+        LinearLayout rows = stack(false);
+        LinearLayout list = stack(false);
+        list.addView(journal, MATCH, WRAP);
+        list.addView(rows, MATCH, WRAP);
+        scroll.addView(list);
+        java.util.Map<Section, android.widget.CheckBox> choices = new java.util.HashMap<>();
+        LinearLayout actions = stack(true);
+        actions.setPadding(dp(8), dp(6), dp(8), dp(8));
+        Button cancel = button(android.R.string.cancel, R.color.surface, false);
+        Button save = button(R.string.save, R.color.action, true);
+        save.setTextSize(15);
+        cancel.setMinHeight(dp(56));
+        actions.addView(cancel, new LinearLayout.LayoutParams(0, WRAP, 1));
+        actions.addView(new View(this), dp(6), 1);
+        actions.addView(save, new LinearLayout.LayoutParams(0, WRAP, 1));
+        content.addView(actions, MATCH, WRAP);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.choose).setView(content).create();
+        cancel.setOnClickListener(v -> dialog.cancel());
+        save.setOnClickListener(v -> {
+            SharedPreferences.Editor editor = prefs.edit();
+            java.util.List<String> order = new java.util.ArrayList<>();
+            for (Section item : items) {
+                order.add(item.route);
+                editor.putBoolean(item.route, choices.get(item).isChecked());
+            }
+            editor.putString("tileOrder", android.text.TextUtils.join(",", order)).apply();
+            renderSections();
+            dialog.dismiss();
+        });
+        for (Section section : items) {
+            LinearLayout row = stack(true);
+            android.widget.CheckBox choice = new android.widget.CheckBox(this);
+            choices.put(section, choice);
+            choice.setText(section.label);
+            choice.setChecked(enabled(section));
+            choice.setMinHeight(dp(48));
+            choice.setOnCheckedChangeListener((box, checked) -> {
+                updateShortcutCount(dialog, save, choices.values());
+            });
+            row.addView(choice, new LinearLayout.LayoutParams(0, WRAP, 1));
+            for (int step : new int[]{-1, 1}) {
+                Button move = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                move.setText(step < 0 ? "↑" : "↓");
+                move.setTextSize(20);
+                move.setPadding(0, 0, 0, 0);
+                move.setContentDescription(getString(step < 0 ? R.string.move_up : R.string.move_down, getString(section.label)));
+                move.setOnClickListener(v -> {
+                    int from = items.indexOf(section), to = from + step;
+                    if (to < 0 || to >= items.size()) return;
+                    java.util.Collections.swap(items, from, to);
+                    rows.removeView(row);
+                    rows.addView(row, to);
+                    updateArrows(rows);
+                    row.post(() -> {
+                        row.requestRectangleOnScreen(new android.graphics.Rect(0, 0, row.getWidth(), row.getHeight()));
+                        choice.announceForAccessibility(getString(section.label) + ", " + (to + 1));
+                    });
+                });
+                row.addView(move, dp(48), dp(48));
+            }
+            rows.addView(row, MATCH, WRAP);
+        }
+        updateArrows(rows);
+        dialog.show();
+        updateShortcutCount(dialog, save, choices.values());
+        android.content.res.Configuration config = getResources().getConfiguration();
+        if (config.screenHeightDp <= 500 || config.fontScale >= 1.3f) {
+            dialog.getWindow().setLayout(MATCH, MATCH);
+        }
+    }
+
+    private void updateShortcutCount(AlertDialog dialog, Button save, java.util.Collection<android.widget.CheckBox> choices) {
+        int count = 0;
+        for (android.widget.CheckBox item : choices) if (item.isChecked()) count++;
+        dialog.setTitle(getString(R.string.choose) + " · " + count + "/" + choices.size());
+        save.setEnabled(count > 0);
+        save.setAlpha(count > 0 ? 1f : .45f);
+    }
+
+    private void updateArrows(LinearLayout rows) {
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            LinearLayout row = (LinearLayout)rows.getChildAt(i);
+            row.getChildAt(1).setEnabled(i > 0);
+            row.getChildAt(2).setEnabled(i + 1 < rows.getChildCount());
+        }
     }
 
     private void renderSections() {
@@ -233,6 +353,7 @@ public final class MainActivity extends Activity {
         if (!journal.isEmpty()) {
             LinearLayout pinned = stack(true);
             Button open = button(R.string.research_journal, R.color.surface, false);
+            open.setId(R.id.pinned_journal);
             open.setOnClickListener(v -> startActivity(new Intent(this, WorkspaceActivity.class).putExtra("materialPath", journal)));
             pinned.addView(open, new LinearLayout.LayoutParams(0, WRAP, 1));
             Button remove = button(R.string.unpin, R.color.background, false);
@@ -248,9 +369,8 @@ public final class MainActivity extends Activity {
         int columns = width / scale >= 600 ? 3 : width / scale >= 310 ? 2 : 1;
         int count = 0;
         LinearLayout row = null;
-        for (int i = 0; i < SECTIONS.length; i++) {
-            Section s = SECTIONS[i];
-            if (!prefs.getBoolean(s.route, i < 6)) continue;
+        for (Section s : ordered()) {
+            if (!enabled(s)) continue;
             if (count % columns == 0) {
                 row = stack(true);
                 row.setWeightSum(columns);

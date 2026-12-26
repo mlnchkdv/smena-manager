@@ -226,3 +226,97 @@
 .home-deadline-more:not([open]) > summary .when-open {
   display: none;
 }
+
+@media (min-width: 641px) and (max-width: 900px), (min-width: 641px) and (any-pointer: coarse) {
+  main
+    :is(
+      .ph,
+      .toolbar,
+      .seg,
+      .knowledge-content-actions,
+      .knowledge-results-actions,
+      .knowledge-main-search,
+      .knowledge-filter-options,
+      .graph-controls,
+      .graph-page .page-introduction,
+      .graph-toolbar,
+      .graph-page .page-head,
+      .graph-query-field,
+      .graph-find,
+      .graph-page .row,
+      .topbar
+    )
+    :is(.btn, .ibtn, .input, .select-btn, button.pillbtn, .tl-date-picker, .seg button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  main :is(.toolbar, .seg, .knowledge-content-actions, .ph .acts) {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .drawer:not(.knowledge-drawer) .drawer-h:has(> .pillbtn) {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h > .pillbtn {
+    max-width: none;
+    padding-inline: 4px;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h > .pillbtn ~ .sp {
+    display: none;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h > .mono {
+    max-width: 23vw;
+  }
+}
+
+@media (min-width: 641px) {
+  .drawer:not(.knowledge-drawer) .drawer-h > .pillbtn {
+    flex-basis: 110px;
+    min-width: 86px;
+  }
+  .drawer:not(.knowledge-drawer) .drawer-h .task-completion-action {
+    min-width: 44px;
+    flex-shrink: 1;
+  }
+  .drawer-h .task-completion-action .hide-m {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .fitem button.obj {
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .notification-delivery-next > summary {
+    min-height: 48px;
+    align-content: center;
+    cursor: pointer;
+  }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .tl .bar[data-bar] {
+    overflow: visible;
+  }
+  .tl .bar[data-bar]::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0 -14px;
+    min-width: 48px;
+  }
+}
+.addcard:has(small.trunc) {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 48px;
+}
+.addcard small.trunc {
+  flex-basis: 100%;
+  min-width: 0;
+  text-align: start;
+}
