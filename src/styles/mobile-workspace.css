@@ -739,3 +739,20 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
     padding-block: 12px;
   }
 }
+@media (max-width: 420px) {
+  .mytasks-page .tlist .trow:has(.task-title-open) {
+    position: relative;
+  }
+  .mytasks-page .tlist .trow:has(.task-title-open) > .ttl {
+    box-sizing: border-box;
+    padding-inline-end: 48px;
+    min-height: 44px;
+  }
+  .mytasks-page .tlist .trow:has(.task-title-open) > .c-more {
+    position: absolute;
+    inset: 4px 4px auto auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+}
