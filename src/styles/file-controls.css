@@ -293,6 +293,9 @@
   flex: 0 0 auto;
   z-index: 9;
 }
+.files-search-help[open] {
+  z-index: 15;
+}
 .files-search-help > div {
   position: absolute;
   top: 100%;
@@ -464,7 +467,7 @@
   position: relative;
   z-index: 9;
 }
-.files-page .workspace-files-toolbar:has(.files-filter-options.is-mobile[open]) {
+.files-page .workspace-files-toolbar:has(.files-filter-options.is-mobile[open], .files-search-help[open]) {
   position: relative;
   z-index: 12;
 }
