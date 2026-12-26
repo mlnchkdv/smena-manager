@@ -5,7 +5,7 @@ import { integrationRouter } from './integration-routes.js';
 import { publicLinksManagementRouter, anonymousPublicLinksRouter } from './public-links-routes.js';
 import { publicApiRouter, publicApiError } from './public-api-routes.js';
 import { searchWorkspace } from '../shared/workspace-search.js';
-import { queryKnowledgeIndex } from './knowledge-search-query.js';
+import { searchKnowledge } from './knowledge-search-query.js';
 import { whiteboardCatalogProjection, restoreWhiteboardBodies } from './whiteboard-catalog.js';
 import express from 'express';
 import crypto from 'node:crypto';
@@ -962,7 +962,7 @@ app.get('/api/knowledge/search', async (request, response, next) => {
       fields: ['members', '_userPrefs', 'knowledgeNotes', 'knowledgeFolders', 'createdAt', 'revision', '_documentRevisions', '_knowledgeSearch'],
     });
     response.json(
-      await queryKnowledgeIndex(database, request.user, getAccessProfiles(), {
+      await searchKnowledge(database, request.user, getAccessProfiles(), {
         signal,
         query: q,
         mode,

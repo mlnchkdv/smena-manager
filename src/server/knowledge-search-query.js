@@ -1,3 +1,4 @@
+import { loadKnowledgeBody } from './knowledge-body-store.js';
 import { knowledgeActor } from './knowledge-access.js';
 import { getStorageProvider } from './storage/index.js';
 import { knowledgeSearchParts, loadSearchPart, knowledgeSearchError } from './knowledge-search-store.js';
@@ -6,6 +7,31 @@ import { createKnowledgeMatcher, searchableNote, knowledgeSearchContext } from '
 import { parseKnowledgeQuery, matchesKnowledgeRules, knowledgeQueryErrorMessage } from '../shared/knowledge-query.js';
 import { textMatcher, searchTerms } from '../shared/search-query.js';
 import { readKnowledgeDirectory, directoryMayMatch } from './knowledge-search-directory.js';
+
+// If derived parts are missing, search a bounded, authorized snapshot. Never
+// return a partial set as a complete result or touch archived versions.
+export async function searchKnowledge(database, profile, profiles, options) {
+  try {
+    return await queryKnowledgeIndex(database, profile, profiles, options);
+  } catch (error) {
+    if (error.code !== 'KNOWLEDGE_SEARCH_UNAVAILABLE') throw error;
+    const notes = database.knowledgeNotes || [];
+    const external = notes.filter(n => n.bodyRef);
+    if (!external.length || external.length > 32 || external.reduce((bytes, n) => bytes + n.bodyRef.bytes, 0) > 8388608) throw error;
+    const storage = getStorageProvider();
+    const bodies = new Map();
+    const queue = [...external];
+    async function read() {
+      while (queue.length) {
+        options.signal?.throwIfAborted();
+        const note = queue.shift();
+        bodies.set(note.id, await loadKnowledgeBody(storage, note, { cacheBodies: true }));
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, queue.length) }, read));
+    return queryKnowledgeIndex({ ...database, knowledgeNotes: notes.map(n => bodies.get(n.id) || n) }, profile, profiles, options);
+  }
+}
 
 // Membership and metadata filters precede reads, snippets and counts. The cold
 // path scans compressed derived parts, never current bodies or history blobs.

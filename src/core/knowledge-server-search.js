@@ -43,12 +43,26 @@ export function knowledgeServerPage(options) {
       revision === S.ui.documentRevisions.knowledge &&
       workspaceDocumentSyncIsClean('knowledge', S.data);
     try {
-      const result = await searchKnowledgePage({ ...options, signal: state.controller.signal });
+      // The catalogue re-applies personal ordering and favorites to the complete
+      // match set. A concurrent preference write cannot invalidate body hits.
+      const result = await searchKnowledgePage({
+        ...options,
+        folder: options.folder === 'favorites' ? 'all' : options.folder,
+        signal: state.controller.signal,
+      });
       if (!current()) return;
-      if (result.revision !== revision || result.favorites !== favorites) state.result = { ...state.result, pending: false, error: true };
-      else state.result = result;
-    } catch {
-      if (current()) state.result = { ...state.result, pending: false, error: true };
+      if (Number(result.revision) !== Number(revision)) {
+        const { refreshWorkspaceFromServer } = await import('./bootstrap.js');
+        if (!current()) return;
+        const refreshed = await refreshWorkspaceFromServer();
+        if (refreshed.status === 'updated' && states.get(mode) === state && generation === getSessionGeneration()) {
+          render();
+          if (!current()) return;
+        }
+        state.result = { ...state.result, pending: false, error: true, reason: 'stale' };
+      } else state.result = result;
+    } catch (error) {
+      if (current()) state.result = { ...state.result, pending: false, error: true, reason: error.code || 'request' };
     }
     if (current()) render();
   }, 250);
