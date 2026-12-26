@@ -76,8 +76,14 @@ public final class WorkspaceActivity extends Activity {
         return trusted(uri) && uri.getPath() != null && !uri.getPath().startsWith("/api/");
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        SystemBars.apply(this);
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SystemBars.apply(this);
         root = new FrameLayout(this);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -153,8 +159,14 @@ public final class WorkspaceActivity extends Activity {
                     prefs.edit().putString("resume", path).apply();
                 else prefs.edit().remove("resume").apply();
             }
-            if (msg.getData() != null && msg.getData().matches("appearance:(ru|en):(light|dark|system)"))
-                getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("appearance", msg.getData().substring(11)).apply();
+            if (msg.getData() != null && msg.getData().matches("appearance:(ru|en):(light|dark|system)")) {
+                String value = msg.getData().substring(11);
+                android.content.SharedPreferences prefs = getSharedPreferences("navigation", MODE_PRIVATE);
+                if (!value.equals(prefs.getString("appearance", ""))) {
+                    prefs.edit().putString("appearance", value).apply();
+                    SystemBars.apply(this);
+                }
+            }
             if (msg.getData() != null && msg.getData().matches("section:[a-z]{3,30}"))
                 getSharedPreferences("navigation", MODE_PRIVATE).edit().putString("confirmed", msg.getData().substring(8)).apply();
             if ("flush".equals(msg.getData())) CookieManager.getInstance().flush();
@@ -206,6 +218,8 @@ public final class WorkspaceActivity extends Activity {
             });
         }
         WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.SmenaTree=true;", origins);
+        if (getIntent().getBooleanExtra("pickJournal", false))
+            WebViewCompat.addDocumentStartJavaScript(web, "if(window===top)window.smenaPickJournal=true;", origins);
         saver = new DocumentSaver(this, web, origins);
         sharedFiles = getIntent().getParcelableArrayListExtra("sharedFiles");
         sharedText = getIntent().getStringExtra("sharedText");

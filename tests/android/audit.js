@@ -211,6 +211,21 @@ return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.path
 }
 
 try{
+for (const mode of ['yes','no']){
+ adb('shell','cmd','uimode','night',mode)
+ const pkg='team.smena.app'
+ adb('shell','cmd','locale','set-app-locales',pkg,'--locales',process.env.QA_LANG)
+ for (const [w,h] of [[320,640],[390,844],[768,1024]]){
+ adb('shell','wm','size',w+'x'+h)
+ adb('shell','am','force-stop',pkg)
+ adb('shell','am','start','-W','-n',pkg+'/.MainActivity')
+ for(const tick of [0,800]){if(tick) await delay(tick)
+ writeFileSync(out+process.env.QA_LANG+'-'+w+'-cold'+mode+tick+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))}
+ }
+ adb('shell','am','force-stop',pkg)
+}
+adb('shell','wm','size','390x844')
+
  await open();const id=await login(); await saved();const record=await seed(id)
  const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
 writeFileSync(out+'back.log','')
@@ -242,13 +257,31 @@ const actions=async(r,tag,run)=>{try{
  emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
  await run(collect)
  }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
-if(w===844){await go('files');await shot('files');continue}
-for(const route of ['knowledge','inbox','notifications','files','project/'+id+'/list','project/'+id+'/timeline','settings/notif-delivery','settings/notif-push','members']){await go(route);await shot(route.split('/').pop());if(route==='knowledge')emit(pfx+'tiles',await page.locator('.knowledge-preview-card:visible').evaluateAll(a=>a.map(e=>{let b=e.getBoundingClientRect();return [b.top,b.bottom]})))}
-await actions('settings/language','settings',async snap=>{await by('toggleSettingsSearch').click();const q=page.locator('#settings-find-mobile');await q.click();await q.fill(lang==='en'?'a':'а');await snap('results');await by('findSetting').click();await delay(900);if(isKeyboard())await press();await snap('opened');await press();await snap('back');emit(pfx+'value',await q.inputValue())})
-for(const scale of ['1.3','1.5','1.0']){
- adb('shell','settings','put','system','font_scale',scale);await delay(1600)
- if(scale==='1.0')continue
- await actions('task/sprint0','large'+scale,async snap=>{await page.locator('#d-title').waitFor();await snap('title');emit(pfx+'title'+scale,await page.locator('#d-title').evaluate(t=>[t.scrollHeight,t.clientHeight,getComputedStyle(t).fontSize]));await go('members');await page.locator('#members-tab-roles').click();await snap('members')})
+if(w===844)continue
+await actions('project/'+id+'/table','table',async snap=>{await snap('view')})
+await actions('settings/notif-delivery','android',async snap=>{
+ const b=page.locator('[data-a=go][data-sec=notif-push]:visible').first()
+ await b.click();await snap('jump');emit(pfx+'status',await page.locator('[data-inbox-state]').textContent())
+})
+await actions('projects','pin',async snap=>{
+ await page.evaluate(()=>window.smenaPickJournal=true)
+ await page.reload();await delay(600)
+ const goJournal=page.locator('[data-r=project][data-tab=research]:visible').first()
+ await snap('select');await goJournal.click()
+ const btn=page.locator('[data-a=researchPinAndroid]').first()
+ await btn.waitFor({state:'attached'})
+ await btn.evaluate(el=>{el.closest('details').open=true});await btn.click();await snap('journal')
+})
+if(w===768) {
+ const req=page.request
+ const data=(await(await req.get(origin+'/api/workspace')).json()).data
+ data.projects.forEach(p=>p.archived=true)
+ const resp=await req.put(origin+'/api/workspace',{data:{revision:data.revision,data}})
+ emit(pfx+'archive',resp.status())
+ await page.addInitScript(()=>{window.smenaIncoming='text';window.smenaShareKind='link'})
+ for(const ww of [768,390,320]){adb('shell','wm','size',ww+'x'+(ww===320?640:ww===390?844:1024));await delay(1000);await go('files')
+ emit(lang+'-'+ww+'-share',await page.locator('[data-share-destination]').evaluateAll(els=>els.map(el=>el.parentElement.innerText.slice(0,200))))
+ await shot('empty'+ww)}
 }
 }
 }finally{await device?.close();web.httpServer.close();api.close()}

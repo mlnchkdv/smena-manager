@@ -69,6 +69,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SystemBars.apply(this);
         prefs = getSharedPreferences("navigation", MODE_PRIVATE);
         ScrollView root = new ScrollView(this);
         root.setId(R.id.navigation_scroll);
@@ -189,6 +190,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        SystemBars.apply(this);
         if (!appearance.equals(prefs.getString("appearance", ""))) { recreate(); return; }
         String route = prefs.getString("confirmed", "");
         home.setText(R.string.home);
@@ -219,26 +221,85 @@ public final class MainActivity extends Activity {
         renderSections();
     }
 
-    private void customize() {
-        CharSequence[] names = new CharSequence[SECTIONS.length];
-        boolean[] picked = new boolean[SECTIONS.length];
-        for (int i = 0; i < SECTIONS.length; i++) {
-            names[i] = getString(SECTIONS[i].label);
-            picked[i] = prefs.getBoolean(SECTIONS[i].route, i < 6);
+    private java.util.ArrayList<Section> ordered() {
+        java.util.ArrayList<Section> items = new java.util.ArrayList<>();
+        for (String route : prefs.getString("tileOrder", "").split(",")) {
+            for (Section section : SECTIONS)
+                if (section.route.equals(route) && !items.contains(section)) items.add(section);
         }
-        new AlertDialog.Builder(this).setTitle(R.string.choose)
-            .setMultiChoiceItems(names, picked, (dialog, index, checked) -> {
-                boolean any = false;
-                for (boolean selected : picked) any |= selected;
-                ((AlertDialog)dialog).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(any);
-            })
+        for (Section section : SECTIONS) if (!items.contains(section)) items.add(section);
+        return items;
+    }
+
+    private boolean enabled(Section section) {
+        return prefs.getBoolean(section.route, java.util.Arrays.asList(SECTIONS).indexOf(section) < 6);
+    }
+
+    private void customize() {
+        java.util.ArrayList<Section> items = ordered();
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout rows = stack(false);
+        scroll.addView(rows);
+        java.util.Map<Section, android.widget.CheckBox> choices = new java.util.HashMap<>();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.choose)
+            .setView(scroll)
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.save, (dialog, which) -> {
+            .setNeutralButton(R.string.choose_journal, (d, which) -> startActivity(
+                new Intent(this, WorkspaceActivity.class).putExtra("section", "projects").putExtra("pickJournal", true)))
+            .setPositiveButton(R.string.save, (d, which) -> {
                 SharedPreferences.Editor editor = prefs.edit();
-                for (int i = 0; i < picked.length; i++) editor.putBoolean(SECTIONS[i].route, picked[i]);
-                editor.apply();
+                java.util.List<String> order = new java.util.ArrayList<>();
+                for (Section item : items) {
+                    order.add(item.route);
+                    editor.putBoolean(item.route, choices.get(item).isChecked());
+                }
+                editor.putString("tileOrder", android.text.TextUtils.join(",", order)).apply();
                 renderSections();
-            }).show();
+            }).create();
+        for (Section section : items) {
+            LinearLayout row = stack(true);
+            android.widget.CheckBox choice = new android.widget.CheckBox(this);
+            choices.put(section, choice);
+            choice.setText(section.label);
+            choice.setChecked(enabled(section));
+            choice.setMinHeight(dp(48));
+            choice.setOnCheckedChangeListener((box, checked) -> {
+                boolean any = false;
+                for (android.widget.CheckBox other : choices.values()) any |= other.isChecked();
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(any);
+            });
+            row.addView(choice, new LinearLayout.LayoutParams(0, WRAP, 1));
+            for (int step : new int[]{-1, 1}) {
+                Button move = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                move.setText(step < 0 ? "↑" : "↓");
+                move.setPadding(0, 0, 0, 0);
+                move.setContentDescription(getString(step < 0 ? R.string.move_up : R.string.move_down, getString(section.label)));
+                move.setOnClickListener(v -> {
+                    int from = items.indexOf(section), to = from + step;
+                    if (to < 0 || to >= items.size()) return;
+                    java.util.Collections.swap(items, from, to);
+                    rows.removeView(row);
+                    rows.addView(row, to);
+                    updateArrows(rows);
+                    row.post(() -> {
+                        row.requestRectangleOnScreen(new android.graphics.Rect(0, 0, row.getWidth(), row.getHeight()));
+                        choice.announceForAccessibility(getString(section.label) + ", " + (to + 1));
+                    });
+                });
+                row.addView(move, dp(48), dp(48));
+            }
+            rows.addView(row, MATCH, WRAP);
+        }
+        updateArrows(rows);
+        dialog.show();
+    }
+
+    private void updateArrows(LinearLayout rows) {
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            LinearLayout row = (LinearLayout)rows.getChildAt(i);
+            row.getChildAt(1).setEnabled(i > 0);
+            row.getChildAt(2).setEnabled(i + 1 < rows.getChildCount());
+        }
     }
 
     private void renderSections() {
@@ -263,9 +324,8 @@ public final class MainActivity extends Activity {
         int columns = width / scale >= 600 ? 3 : width / scale >= 310 ? 2 : 1;
         int count = 0;
         LinearLayout row = null;
-        for (int i = 0; i < SECTIONS.length; i++) {
-            Section s = SECTIONS[i];
-            if (!prefs.getBoolean(s.route, i < 6)) continue;
+        for (Section s : ordered()) {
+            if (!enabled(s)) continue;
             if (count % columns == 0) {
                 row = stack(true);
                 row.setWeightSum(columns);

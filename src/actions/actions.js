@@ -370,6 +370,7 @@ export function projectFromKey(key) {
 
 /* ---------- navigation ---------- */
 A.go = el => {
+  if (globalThis.smenaPickJournal) globalThis.smenaPickJournal = false;
   const r = el.dataset.r;
   const p = {};
   if (el.dataset.id) p.id = el.dataset.id;
