@@ -69,6 +69,7 @@
     border-radius: 0;
   }
   .modal-b:has(.file-preview-content[data-kind='text']) {
+    flex: 1 1 0;
     display: flex;
     flex-direction: column;
     padding: 4px 10px;
