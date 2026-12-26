@@ -218,14 +218,18 @@ IN.knowledgeSelect = el => {
       const bar = scroller.querySelector('.knowledge-bulk.active');
       const bounds = scroller.getBoundingClientRect();
       const sticky = bar && getComputedStyle(bar).position === 'sticky';
-      const target = sticky ? Math.max(bounds.top + bar.offsetHeight + 8, Math.min(top, bounds.bottom - card.height - 8)) : top;
+      const nav = document.querySelector('.bottomnav')?.getBoundingClientRect();
+      const bottom = nav?.height ? Math.min(bounds.bottom, nav.top) : bounds.bottom;
+      const target = sticky ? Math.max(bounds.top + bar.offsetHeight + 8, Math.min(top, bottom - card.height - 8)) : top;
       scroller.scrollTop += card.top - target;
     };
     // Revealing folder-receive actions can settle their grid sizing on the next
     // frame. Follow that bounded reflow, but never fight a new user interaction.
     const observer = new ResizeObserver(align);
+    const frame = requestAnimationFrame(align);
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
     const stop = () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       events.forEach(type => scroller.removeEventListener(type, stop, true));
     };
