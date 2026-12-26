@@ -380,3 +380,20 @@
     cursor: pointer;
   }
 }
+@media (pointer: coarse), (min-width: 641px) and (max-width: 1024px) {
+  .tl-grid .bar[data-bar] {
+    overflow: visible;
+  }
+  .tl-grid .bar[data-bar]::after {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 0;
+    width: max(44px, 100%);
+    height: 44px;
+  }
+  .tl-grid .bar[data-bar] .pf {
+    border-radius: inherit;
+    max-width: 100%;
+  }
+}
