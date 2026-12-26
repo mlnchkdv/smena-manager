@@ -703,3 +703,15 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
     line-height: 1.2;
   }
 }
+@media (max-height: 520px) and (max-width: 900px) {
+  body:has(:is(#knowledge-search, #bookmark-search):focus) :is(.bottomnav, .topbar),
+  .bookmarks-page:has(#bookmark-search:focus) > :is(.collection-header, .bookmark-summary, .bookmark-draft-row, .bookmark-scope-row),
+  .knowledge-content:has(#knowledge-search:focus) > :is(.knowledge-content-head, .knowledge-breadcrumbs) {
+    display: none;
+  }
+  .knowledge-content:has(#knowledge-search:focus),
+  .bookmarks-page:has(#bookmark-search:focus) {
+    padding-top: 4px;
+    row-gap: 4px;
+  }
+}
