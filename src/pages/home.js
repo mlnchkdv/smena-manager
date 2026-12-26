@@ -46,13 +46,13 @@ export function pageHome() {
     ),
   };
   const emptyPersonal = personal && Object.values(lists).every(items => !items.length);
+  const late = sortTasks(lists.overdue, { f: 'due', dir: 1 })[0];
   const nextTask =
     personal &&
     sortTasks(
-      mineAll.filter(t => t.status !== 'done' && t.due && !isOver(t)),
+      mineAll.filter(t => t.id !== late?.id && t.status !== 'done' && t.due && !isOver(t)),
       { f: 'due', dir: 1 },
     )[0];
-  const late = sortTasks(lists.overdue, { f: 'due', dir: 1 })[0];
   const featured = tab === 'upcoming' ? nextTask : tab === 'overdue' ? late : null;
   const cur = lists[tab].filter(task => task.id !== featured?.id).slice(0, featured ? 6 : 7);
   const dl = (lab, a, b) => {
@@ -63,7 +63,7 @@ export function pageHome() {
     return { lab, ts };
   };
   const deadlineRow = t =>
-    `<button type="button" class="row home-deadline-task" data-a="openTask" data-id="${t.id}"><span class="pdot" style="--c:${pColor(proj(t.project))}"></span><span class="trunc grow" translate="no">${esc(t.title)}</span>${prIcon(t.priority, 13)}${av(t.assignee, 'sm', false)}</button>`;
+    `<button type="button" class="row home-deadline-task" data-a="openTask" data-id="${t.id}" title="${esc(t.title)}">${t.key ? `<small class="mono" translate="no">${esc(t.key)}</small>` : ""}<span class="pdot" style="--c:${pColor(proj(t.project))}"></span><span class="trunc grow" translate="no">${esc(t.title)}</span>${prIcon(t.priority, 13)}${av(t.assignee, 'sm', false)}</button>`;
   const lateCard = late
     ? `<section class="card home-next-task"><h2><button class="btn btn-ghost" data-a="goTasks" data-f="overdue" ${personal ? `data-assignee="${esc(D().me)}"` : ''} translate="no">${isRussian() ? 'Все просроченные' : 'All overdue tasks'} · ${lists.overdue.length}${ic('arrow-right', 14)}</button></h2>${deadlineRow(late)}<small translate="no">${isRussian() ? 'Дней просрочки' : 'Days overdue'} · ${diffD(TODAY, parse(late.due))}</small></section>`
     : '';
