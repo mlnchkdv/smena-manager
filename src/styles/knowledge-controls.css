@@ -796,3 +796,26 @@
     display: none;
   }
 }
+
+@media (max-width: 900px) and (max-height: 560px) {
+  .knowledge-editor:has(#knowledge-body:focus) .knowledge-title {
+    height: 44px !important;
+    min-height: 44px;
+    max-height: 44px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 16px;
+  }
+  .knowledge-editor:has(#knowledge-body:focus) {
+    gap: 4px;
+  }
+  .knowledge-editor:has(#knowledge-body:focus) .knowledge-editor-mode {
+    gap: 4px;
+    padding-block: 0;
+  }
+  .knowledge-editor #knowledge-body:focus {
+    min-height: 112px;
+    scroll-margin-block: 8px;
+  }
+}
