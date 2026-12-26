@@ -1,4 +1,4 @@
-import { deviceDraft, rememberBookmarkDraft, writeDeviceDraft } from '../core/device-drafts.js';
+import { deviceDraft, rememberBookmarkDraft, removeDeviceDraft, writeDeviceDraft } from '../core/device-drafts.js';
 import { scheduleBookmarkMetadata } from '../features/bookmark-pages.js';
 import { setPersonalFavorite } from './actions.js';
 import { noteTypes } from '../shared/knowledge-types.js';
@@ -715,8 +715,15 @@ A.resumeBookmarkDraft = el => {
   document.getElementById('bookmark-url')?.focus();
 };
 A.discardBookmarkDraft = el => {
-  writeDeviceDraft('bookmark', el.dataset.id || '', null);
+  const undo = removeDeviceDraft('bookmark', el.dataset.id || '');
   render();
+  toast(isRussian() ? 'Черновик удалён' : 'Draft deleted', {
+    action: 'Undo',
+    onAction: () => {
+      if (undo()) render();
+      else toast(isRussian() ? 'Не удалось восстановить черновик' : 'Could not restore the draft', { kind: 'err' });
+    },
+  });
 };
 A.newBookmark = () => {
   if (deviceDraft('bookmark', '')) return A.resumeBookmarkDraft({ dataset: {} });
