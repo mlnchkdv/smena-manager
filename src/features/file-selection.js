@@ -55,6 +55,8 @@ A.clearFileSelection = () => {
   S.ui.fileSelecting = false;
   S.ui.fileSelectionNotice = false;
   render();
+  const opener = [...document.querySelectorAll('[data-a="startFileSelection"]')].find(button => button.getClientRects().length);
+  (opener || document.getElementById('main-content'))?.focus({ preventScroll: true });
 };
 A.trashSelectedFiles = () => {
   const ids = [...(S.ui.fileSelection || [])];

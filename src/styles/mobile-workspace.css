@@ -532,7 +532,8 @@
   display: none;
 }
 
-.research-toolbar > .research-section {
+.research-toolbar > .research-section,
+.research-toolbar > .research-section + .select-btn {
   display: none;
 }
 @media (max-width: 640px) {
@@ -545,7 +546,8 @@
     flex-wrap: nowrap;
     gap: 6px;
   }
-  .research-page .research-catalog-tools .research-toolbar > .research-section {
+  .research-page .research-catalog-tools .research-toolbar > .research-section:not(.select-native),
+  .research-page .research-catalog-tools .research-toolbar > .research-section + .select-btn {
     display: block;
     min-width: 0;
     flex: 1;
@@ -701,5 +703,39 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
   }
   .modal-b.research-form .research-field-error {
     line-height: 1.2;
+  }
+}
+@media (max-height: 520px) and (max-width: 900px) {
+  body:has(:is(#knowledge-search, #bookmark-search):focus) :is(.bottomnav, .topbar),
+  .bookmarks-page:has(#bookmark-search:focus) > :is(.collection-header, .bookmark-summary, .bookmark-draft-row, .bookmark-scope-row),
+  .knowledge-content:has(#knowledge-search:focus) > :is(.knowledge-content-head, .knowledge-breadcrumbs) {
+    display: none;
+  }
+  .knowledge-content:has(#knowledge-search:focus),
+  .bookmarks-page:has(#bookmark-search:focus) {
+    padding-top: 4px;
+    row-gap: 4px;
+  }
+}
+@media (min-width: 641px) and (max-height: 500px) {
+  .tbl-wrap .tbl .grow-row[data-empty='true'] {
+    display: none;
+  }
+  .pbody:has(.tbl-wrap) .toolbar {
+    padding-block: 2px;
+    margin-block: 0;
+  }
+}
+@media (pointer: coarse), (max-width: 1024px) {
+  .inbox-tabs .tab,
+  .panel-b button[class*='portfolio-status'],
+  .files-page .file-row-details > summary,
+  .notification-queue-review > summary {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .files-page .file-row-details > summary,
+  .notification-queue-review > summary {
+    padding-block: 12px;
   }
 }

@@ -925,8 +925,10 @@ A.deleteBookmark = el => {
   });
 };
 IN.bookmarkQuery = el => {
+  const typing = document.activeElement === el;
   S.ui.bookmarkQuery = el.value;
   render();
+  if (!typing) return;
   requestAnimationFrame(() => {
     const input = document.querySelector('[data-in="bookmarkQuery"]');
     if (input) {

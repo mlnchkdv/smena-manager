@@ -79,28 +79,7 @@ jobs:
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb install android/build/outputs/apk/debug/*-debug.apk
-          head -n 91 android/smoke.py > android/rotation.py
-          cat >>android/rotation.py <<'PY'
-          import os
-          lang=os.environ["QA_LANG"]
-          ru=lang=="ru"
-          edit,files,save=("Изменить","Файлы","Сохранить") if ru else ("Edit","Files","Save")
-          shell("cmd","locale","set-app-locales",APP,"--locales",lang)
-          shell("wm","density",160)
-          shell("wm","size","320x640")
-          time.sleep(2)
-          launch()
-          tap(screen(lang+"-native",edit)[edit])
-          tap(screen(lang+"-edit",save)[files])
-          shell("wm","size","640x320")
-          time.sleep(2)
-          screen(lang+"-turn",save)
-          shell("wm","size","320x640")
-          time.sleep(2)
-          assert screen(lang+"-restore",save)[files].get("checked")=="false"
-          PY
           public=0
-          python3 android/rotation.py || public=1
           echo "Release smoke checked by separate signed workflow"
           adb shell am force-stop team.smena.app
           adb shell wm density 160

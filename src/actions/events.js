@@ -96,9 +96,28 @@ document.addEventListener('mouseover', e => {
 const repositionPop = () => {
   if (S.ui.pop) requestAnimationFrame(placePop);
 };
+// A height-only expansion with the same width signals the Android IME closing.
+// Clear the old focus before a layout pass can re-focus the replacement textarea.
+let editorViewport;
+if (globalThis.SmenaSession) {
+  document.addEventListener('focusin', e => {
+    editorViewport = e.target.id === 'knowledge-body' ? { width: innerWidth, height: innerHeight } : null;
+  });
+  window.addEventListener('resize', () => {
+    const field = document.activeElement;
+    if (field?.id !== 'knowledge-body' || !editorViewport) return;
+    if (editorViewport.width === innerWidth && innerHeight - editorViewport.height > 120) {
+      editorViewport = null;
+      field.blur();
+      return;
+    }
+    editorViewport = { width: innerWidth, height: innerHeight };
+  });
+}
 let mobileNavigation = innerWidth <= 900;
 let compactControls = innerWidth <= 640;
 let tabletTable = innerWidth > 640 && innerWidth <= 1024;
+let calendarWidth = innerWidth;
 function reconcileViewport() {
   const mobile = innerWidth <= 900;
   if (mobile !== mobileNavigation) {
@@ -112,9 +131,12 @@ function reconcileViewport() {
     if (document.querySelector('.tbl-wrap')) render();
   }
   const compact = innerWidth <= 640;
-  if (compact !== compactControls) {
+  const calendar = S.ui.route === 'calendar' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar');
+  const resizedCalendar = calendar && globalThis.SmenaSession && calendarWidth !== innerWidth;
+  calendarWidth = innerWidth;
+  if (compact !== compactControls || resizedCalendar) {
     compactControls = compact;
-    if (S.ui.route === 'calendar' || S.ui.route === 'tasks' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar')) render();
+    if (calendar || S.ui.route === 'tasks') render();
   }
   if (innerHeight <= 560 && document.activeElement?.id === 'knowledge-body') document.activeElement.scrollIntoView({ block: 'nearest' });
   revealCompactInput();

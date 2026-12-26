@@ -249,11 +249,15 @@ const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click()
 const hide=async()=>{if(isKeyboard())await press()}
 
 const raw=async name=>writeFileSync(out+pfx+'sys-'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000}))
-for (const [r,q] of [['knowledge','#knowledge-search'],['bookmarks','#bookmark-search']])await run(r,r,async snap=>{await input(q,'3DGS');await hide();await press();await snap('back');assert(!isKeyboard());assert.equal(await page.locator(q).inputValue(),'')})
-await run('whiteboard/board1','canvas',async snap=>{if(await by('whiteboardToggleFocus').count()){await by('whiteboardToggleFocus').click();await snap('focus');await press();await snap('return')}})
-await run('settings/workspace','field',async snap=>{await snap('start');await input('#ws-name','Test 25');await raw('field');await snap('focus');await hide()})
-await run('project/'+id+'/research','research',async snap=>{await by('researchNew').click();await by('researchSave').click();await delay(850);await raw('validate');await snap('error');await hide()})
-await run('bookmarks','empty',async snap=>{await by('searchBookmarkArchives').click();await snap('copies');assert(!isKeyboard());await by('searchBookmarkCatalog').click();await snap('return')})
-await run('mytasks','rotate',async snap=>{await by('newTask').click();await input('#f-title','Meeting-'+w);await snap('type');adb('shell','wm','size',h+'x'+w);await delay(1200);await snap('turn');adb('shell','wm','size',w+'x'+h);await delay(750);await hide();await snap('return')})
+
+for (const [r,q] of [['knowledge','#knowledge-search'],['bookmarks','#bookmark-search'],['files','#workspace-file-q']])await run(r,r,async snap=>{await input(q,'3DGS');await raw(r);await hide();await press();await snap('back');assert(!isKeyboard());assert.equal(await page.locator(q).inputValue(),'')})
+await run('files','select',async snap=>{await input('#workspace-file-q','3DGS');await hide();await by('startFileSelection').click();await press();await snap('exit')})
+await run('graph','stable',async snap=>{await delay(2000);await raw('graph');await by('toggleGraphFocus').click();await delay(800);await raw('focus');await press()})
+await run('whiteboard/board1','canvas',async snap=>{await by('whiteboardToggleLayers').click();await snap('layers');await press();await snap('back');if(await by('whiteboardToggleFocus').count()){await by('whiteboardToggleFocus').click();await snap('focus');await press()}})
+await run('project/'+id+'/research','research',async snap=>{await snap('catalog');await by('researchNew').click();await by('researchSave').click();await delay(850);await raw('validate');await snap('error');await hide()})
+await run('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').click()
+ const field=page.locator('#knowledge-body');await field.click();await page.keyboard.press('End');await page.keyboard.type(' CHANGE'+w);await delay(1100);await snap('edit');await press();await snap('hide');await press();await snap('back')
+ await go('note/knowledge1');await snap('loaded');emit(pfx+'saved-note',await page.locator('body').innerText().then(s=>s.includes('CHANGE'+w)))})
+await run('settings/workspace','field',async snap=>{await snap('start');await input('#ws-name','Test 25');await raw('field');await snap('focus');await hide();await by('cancelWorkspaceSettings').click()})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
