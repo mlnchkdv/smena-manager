@@ -1525,3 +1525,25 @@
     max-width: 50%;
   }
 }
+@media (max-width: 1024px) {
+  .files-page .file-stem .split-title {
+    display: flex;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .files-page .file-stem .split-title > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .files-page .file-stem .split-title > span:last-child {
+    flex: none;
+  }
+  .project-files-page .workspace-file-table .workspace-file-name .trunc:has(.file-stem) {
+    display: block;
+  }
+  .files-page .file-full-name {
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+}
