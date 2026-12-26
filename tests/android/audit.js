@@ -242,46 +242,43 @@ const actions=async(r,tag,run)=>{try{
  emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
  await run(collect)
  }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
-if(w===844) continue
-await actions('settings/notif-push','delivery',async snap=>{
- const state=page.locator('[data-inbox-state]')
- const display=async tag=>{await delay(850);emit(pfx+'result'+tag,await state.textContent());await snap(tag)}
- if(w===320){
-  await display('initial')
-  adb('shell','pm','grant',pkg,'android.permission.POST_NOTIFICATIONS');await page.reload();await delay(1300)
-  await page.locator('[data-a=connectPush]:not([data-mode]):visible').click();await display('enabled')
+if(w===844)continue
+await actions('project/'+id+'/research','research',async snap=>{
+ await page.locator('#research-query').fill('3DGS');await page.keyboard.press('Enter');await delay(900)
+ if(isKeyboard())await press()
+ for(const view of ['experiments','runs','journal','materials']){
+ if(view!=='experiments'){
+ const sel=page.locator('.research-section:visible')
+ if(await sel.count())await sel.selectOption(view)
+ else await page.locator('[data-a=researchView][data-view='+view+']:visible').first().click()
+ await delay(800)
  }
- const base=api.listeners('request')[0]
- let mode='pass'
- const simulate=(req,res)=>{
- if(req.url!='/api/notifications/android'||mode==='pass')return base.call(api,req,res)
- if(mode==='offline')return req.socket.destroy()
- res.writeHead(Number(mode));res.end()
+ await snap(view)
+ const box=await page.locator('.research-toolbar .research-add:visible,.research-toolbar details>summary:visible').evaluateAll(nodes=>nodes.map(el=>[el.innerText,getComputedStyle(el).fontSize,el.scrollWidth,el.clientWidth,Math.round(el.getBoundingClientRect().right)]))
+ emit(pfx+'action'+view,box)
  }
- api.removeListener('request',base);api.on('request',simulate)
- try{
- for(mode of ['offline','pass']){
- if(mode==='offline')adb('reverse','--remove','tcp:5187')
- else adb('reverse','tcp:5187','tcp:5187')
- const b=page.locator('[data-inbox-retry]:visible');await b.click({timeout:5000})
- await page.waitForFunction(()=>!document.querySelector('[data-inbox-retry]')?.disabled,null,{timeout:12000})
- await display(mode)
- }
- }finally{adb('reverse','tcp:5187','tcp:5187');api.removeListener('request',simulate);api.on('request',base)}
 })
-
-await actions('notifications','history',async snap=>{await snap('empty')})
-if(w===768){
- await device.close()
- adb('shell','settings','put','system','font_scale','1.5');await delay(1450)
- await open();await delay(900)
- for(const x of [768,390,320]){
- adb('shell','wm','size',x+'x'+(x===768?1024:x===390?844:640));await delay(750)
- await go('task/sprint0')
- await page.locator('#d-title').waitFor()
- await shot('title'+x)
- emit(pfx+'project'+x,await page.locator('.drawer-h .pillbtn .trunc').evaluate(e=>[e.textContent,e.clientWidth,e.scrollWidth]))
- }
-}
+await actions('project/'+id+'/calendar','period',async snap=>{
+ const b=by('toggleCalendarControls')
+ if(await b.count())await b.click()
+ await page.locator('[data-a=calNav][data-d="1"]:visible').first().click()
+ await page.locator('#project-view-select').selectOption('timeline');await delay(500)
+ const f=page.locator('[data-in=tlAnchor]')
+ emit(pfx+'anchor',await f.inputValue())
+ await f.evaluate(el=>{el.value='2027-02-11';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))})
+ await delay(600)
+ await page.locator('#project-view-select').selectOption('calendar')
+ await snap('returned')
+})
+await actions('projects','picker',async snap=>{
+ await page.addInitScript(()=>{if(location.pathname.endsWith('/projects'))window.smenaPickJournal=true})
+ await page.reload();await delay(900)
+ await snap('projects')
+ await page.locator('[data-r=project][data-tab=research]:visible').first().click({timeout:8000})
+ const btn=page.locator('[data-a=researchPinAndroid]').first()
+ await btn.waitFor({state:'attached',timeout:8500})
+ await btn.evaluate(el=>{el.closest('details').open=true});await btn.click()
+ await snap('journal')
+})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}

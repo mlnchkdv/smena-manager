@@ -703,6 +703,7 @@ IN.researchQuery = el => {
   m.query = el.value;
 };
 A.researchSearch = () => {
+  if (globalThis.SmenaSession) document.getElementById('research-query')?.blur();
   const m = state();
   m.appliedQuery = m.query.trim();
   m.offset = 0;
@@ -723,6 +724,7 @@ A.researchRefresh = () => {
 };
 IN.researchSection = el => A.researchView({ dataset: { view: el.value } });
 A.researchView = el => {
+  if (globalThis.SmenaSession) document.getElementById('research-query')?.blur();
   const m = state();
   m.view = el.dataset.view;
   m.selected = null;
