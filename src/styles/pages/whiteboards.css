@@ -671,3 +671,50 @@
     max-width: calc(100% - 12px);
   }
 }
+@media (max-width: 640px) {
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused) > .whiteboard-help {
+    display: none;
+  }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused)[data-has-selection='false']:not(:has(.whiteboard-outline)) {
+    & .whiteboard-primary-tools {
+      flex: 1 1 auto;
+      gap: 4px;
+    }
+    & .whiteboard-extra-tools {
+      display: contents;
+    }
+    & .whiteboard-extra-tools > :not(.whiteboard-focus-toggle) {
+      display: none;
+    }
+    & .whiteboard-toolbar .whiteboard-focus-toggle {
+      display: inline-flex;
+      width: 44px;
+      height: 44px;
+      justify-content: center;
+      padding: 0;
+    }
+    & .whiteboard-focus-toggle span {
+      display: none;
+    }
+  }
+}
+@media (max-width: 380px) {
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused):not(:has(.whiteboard-outline)) .whiteboard-add > summary span {
+    display: none;
+  }
+  .whiteboard-page .project-whiteboard .whiteboard-add > summary {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .whiteboard-page .whiteboard-mobile-view > button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused) .whiteboard-toolbar {
+    padding-block: 2px;
+  }
+  .whiteboard-page:not(.show-toolbox) .project-whiteboard:not(.is-focused) {
+    margin-top: 0;
+  }
+}
