@@ -2006,9 +2006,11 @@ document.addEventListener(
     if (
       e.key === 'Escape' &&
       current() &&
-      (whiteboardState().multiSelect || selectedIds().length > 1) &&
+      !S.ui.modals.length &&
+      !document.querySelector('.pop, .ui-menu[open]') &&
+      (whiteboardState().multiSelect || selectedIds().length || whiteboardState().selectedEdge) &&
       !e.target.closest('input,textarea,select,[contenteditable]') &&
-      (e.target.closest('.project-whiteboard') || whiteboardState().focus)
+      (e.target.closest('.project-whiteboard') || whiteboardState().focus || e.target === document.body)
     ) {
       e.preventDefault();
       e.stopPropagation();
