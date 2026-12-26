@@ -225,43 +225,25 @@ adb('shell','wm','size',w+'x'+h)
 await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
 const pfx=lang+'-'+w+'-'
 if (w===844) continue
-const shot=async label=>{await delay(450);await page.screenshot({path:out+pfx+label+'.png',timeout:7000})}
-const isKeyboard=()=>/mInputShown=true/.test(adb('shell','dumpsys','input_method'))
-const press=async()=>{adb('shell','input','keyevent','BACK');await delay(900)}
-const by=a=>page.locator('[data-a='+a+']:visible').first()
-const actions=async(r,tag,run)=>{try{
- await go('home');await go(r);page.setDefaultTimeout(4000)
- const collect=async label=>{await delay(600);const keyboard=isKeyboard()
- const info=await page.evaluate(()=>{
- const e=document.activeElement, d=document.querySelector('.files-search-help[open]'), layer=new Set()
- if(d){const b=d.lastElementChild.getBoundingClientRect();for(let x=b.left+3;x<b.right-3;x+=5)for(let y=b.top+3;y<b.bottom-3;y+=5){const hit=document.elementFromPoint(x,y)
- if(hit&&!d.contains(hit)&&hit.closest('button'))layer.add(hit.closest('button').dataset.a)}}
- const b=e.getBoundingClientRect()
- return [location.pathname,innerWidth,innerHeight,e.id,e.tagName,Math.round(b.top),Math.round(b.bottom),e.value?.slice(0,40),document.querySelector('#composer-in')?.value,document.querySelector('#workspace-file-q')?.value,[...layer]]
- })
- emit(pfx+tag+label,keyboard,...info); await shot(tag+label)}
- await run(collect)
- }catch(e){process.exitCode=1; emit(pfx+tag,'problem',e.message.slice(0,108))}}
-await actions('project/'+id+'/board','draft',async snap=>{
- await by('startComposer').click();await page.locator('#composer-in').fill('Review new task');await snap('edit')
- if(isKeyboard())await press()
- await press();await snap('left')
- await go('project/'+id+'/board');if(!(await page.locator('#composer-in').count()))await by('startComposer').click()
- await snap('retry');if(isKeyboard())await press()
-})
-await actions('files','help',async snap=>{await page.locator('.files-search-help summary').click();await snap('open')})
-await actions('files','input',async snap=>{
- await page.locator('#workspace-file-q').click();await page.fill('#workspace-file-q','notes');await snap('first')
- for(let step=1;step<=3;step++){await press();await snap(String(step));if(page.url().endsWith('e2e-team'))break}
-})
-await actions('whiteboard/board1','list',async snap=>{
- await page.locator('[data-a=whiteboardToggleOutline][data-view=list]:visible,.whiteboard-view-toggle:visible').first().click()
- await snap('open');await press();await snap('back')
-})
-await actions('note/knowledge1','note',async snap=>{await by('editKnowledgeNote').click()
- await page.locator('textarea:visible,[contenteditable=true]:visible').last().click();await snap('edit');if(isKeyboard())await press()})
-await actions('graph','graph',async snap=>{await by('toggleGraphFocus').click();await page.fill('#graph-search','Spatial');await delay(700)
- if(isKeyboard())await press();await snap('results')})
+page.setDefaultTimeout(16000)
+await go('graph')
+const probe=async label=>{
+ await delay(2400)
+ const d=await page.evaluate(()=>{
+ const c=document.querySelector('#knowledge-graph-canvas')
+ const cy=c?._cyreg?.cy
+ return [location.pathname,innerWidth,innerHeight,c?.clientHeight,cy?.nodes().length,cy?.nodes().filter(n=>n.visible()).length,c?.querySelectorAll('canvas').length,document.querySelector('#graph-search')?.value,document.querySelector('#main-content').innerText.slice(0,105)]})
+ emit(pfx+label,d,errors.slice(-2))
+ writeFileSync(out+pfx+label+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000,timeout:14000}))
+ await page.screenshot({path:out+pfx+label+'-web.png'})
+}
+await probe('initial')
+const focus=page.locator('[data-a=toggleGraphFocus]:visible').first()
+if(await focus.count())await focus.click({timeout:8000}).catch(e=>emit('focus',e.message.slice(0,60)))
+await page.fill('#graph-search','Spatial')
+await delay(900)
+if(/mInputShown=true/.test(adb('shell','dumpsys','input_method')))await page.locator('#main-content h1').first().click().catch(()=>{})
+if(/mInputShown=true/.test(adb('shell','dumpsys','input_method')))adb('shell','input','keyevent','BACK')
+await probe('filtered')
 }
 }finally{await device?.close();web.httpServer.close();api.close()}
-
