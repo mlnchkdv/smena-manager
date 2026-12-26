@@ -215,9 +215,12 @@ IN.knowledgeSelect = el => {
     const align = () => {
       if (!current.isConnected) return stop();
       const card = current.getBoundingClientRect();
-      const bar = document.querySelector('.knowledge-bulk.active');
-      const limit = bar && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top - 8 : Infinity;
-      const target = Math.min(top, Math.max(scroller.getBoundingClientRect().top, limit - card.height));
+      const bar = scroller.querySelector('.knowledge-bulk.active');
+      const bounds = scroller.getBoundingClientRect();
+      const sticky = bar && getComputedStyle(bar).position === 'sticky';
+      const target = sticky
+        ? Math.max(bounds.top + bar.offsetHeight + 8, Math.min(top, bounds.bottom - card.height - 8))
+        : top;
       scroller.scrollTop += card.top - target;
     };
     // Revealing folder-receive actions can settle their grid sizing on the next

@@ -525,3 +525,20 @@ button.bookmark-save-state {
     display: none;
   }
 }
+@media (max-width: 640px) {
+  .bookmark-library[data-selecting='true'] .bookmark-grid .bookmark-card.is-selectable {
+    display: block;
+    min-height: 0;
+    padding-block: 10px;
+  }
+  .bookmark-library[data-selecting='true'] .bookmark-grid .bookmark-card.is-selectable >
+    :is(.bookmark-thumbnail, .bookmark-description, .bookmark-tags, .bookmark-preview-row, .bookmark-card-foot) {
+    display: none;
+  }
+  .bookmark-library[data-selecting='true'] .is-selectable .bookmark-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+}

@@ -224,7 +224,11 @@ async function sections(project) {
           await toggle.click();
           await page.locator('#settings-find-mobile').waitFor();
           await toggle.click();
-          await page.locator('#settings-section').waitFor();
+          const picker = page.locator('#settings-section');
+          if (width >= 720) {
+            await picker.waitFor({ state: 'hidden' });
+            await page.locator('.set-nav .sitem[aria-current=page]').waitFor();
+          } else await picker.waitFor();
         }
         if (route === 'knowledge' && width <= 390)
           await backInSection(route, '.knowledge-content .knowledge-mobile-folder-button', '.knowledge-shell.folders-open');
