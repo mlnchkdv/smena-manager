@@ -141,6 +141,23 @@ export function pageSettings() {
     <div class="set-body" data-keep="set:${sec}"><div class="set-in" data-panel="${esc(sec)}">${restricted ? `<section class="settings-access"><h1>${esc(tr(title[1]))}</h1><p class="muted"><span translate="no">${esc(D().ws.name)}</span> · ${esc(workspaceRoleLabel(S.ui.currentUser?.role))}</p><div class="panel"><div class="panel-h">${ic('lock', 18)}<h2>Administrator access required</h2></div><div class="panel-b"><p>These settings belong to the current workspace. Ask its owner or an administrator to make changes.</p><p>Switch to a workspace you own to manage its settings.</p><div class="settings-member-actions row"><button class="btn btn-secondary" data-a="pop" data-pop="ws">Switch workspace</button>${canCreateWorkspace(S.ui.currentUser?.role) ? '<button class="btn btn-primary" data-a="newWorkspace">Create workspace</button>' : ''}<button class="btn btn-ghost" data-a="go" data-r="settings" data-sec="appearance">Personal settings</button></div></div></div></section>` : settingsBody(sec, title[1])}</div></div>
   </div>`;
 }
+function androidTouchGuide() {
+  if (!globalThis.SmenaSession) return '';
+  const instructions = isRussian()
+    ? [
+        'Нажмите «Назад», чтобы скрыть клавиатуру. Ещё одно нажатие закроет активный поиск или панель.',
+        'Для поиска по рабочему пространству нажмите лупу в верхней панели.',
+        'В файлах, закладках и базе знаний нажмите «Выбрать» или значок списка с галочками, затем отметьте материалы.',
+        'Чтобы осмотреть холст, выберите «Панорама» и проведите пальцем. Для перемещения карточек выберите «Карточки».',
+      ]
+    : [
+        'Press Back to hide the keyboard. Press again to dismiss the active search or panel.',
+        'Tap the magnifying glass in the top bar to search the workspace.',
+        'In Files, Bookmarks or Knowledge base, tap Select or the checklist icon, then select items.',
+        'To explore a whiteboard, choose Pan and drag. To move items, choose Cards.',
+      ];
+  return `<section class="sblock" translate="no"><h2>${isRussian() ? 'Управление касанием' : 'Touch controls'}</h2><ul>${instructions.map(step => `<li>${step}</li>`).join('')}</ul></section>`;
+}
 export function settingsBody(sec, title) {
   const P = S.prefs;
   const d = D();
@@ -181,7 +198,7 @@ export function settingsBody(sec, title) {
     case 'integrations':
       return integrationsPanel(d.ws.name);
     case 'help':
-      return `<h1>Help & resources</h1><p class="lead" translate="no">${isRussian() ? 'Короткие инструкции для повседневной работы.' : 'Short guides for everyday work.'}</p>${globalThis.SmenaSession ? `<section class="panel panel-b" translate="no"><h2>Android</h2><p>${isRussian() ? 'Кнопка «Назад» закрывает меню или открытый документ. Чтобы сохранить файл, нажмите «Скачать», укажите папку и дождитесь сообщения о сохранении.' : 'Back closes a menu or an open document. To save a file, tap Download, choose a folder and wait for confirmation.'}</p><button class="btn btn-secondary" data-a="go" data-r="files">${isRussian() ? 'Открыть файлы' : 'Open files'}</button></section>` : ''}<div class="settings-help-links"><button class="btn btn-secondary" data-a="shortcuts">${ic('keyboard', 15)}Keyboard shortcuts</button><button class="btn btn-secondary" data-a="openPalette">${ic('command', 15)}Command menu ${shortcut([MOD, 'K'])}</button></div>${helpGuides()}<div class="sblock"><h2>Access</h2><p>Sign in with an approved Google Account. Contact a workspace administrator if you need access.</p><b translate="no">${esc(D().ws.name)}</b></div><div class="settings-help-links"><a class="btn btn-secondary" href="${isRussian() ? '/product.html' : '/product-en.html'}" translate="no">${isRussian() ? '\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u043e\u0441\u0442\u0438' : 'Features'}</a><a class="btn btn-secondary" href="${isRussian() ? '/privacy.html' : '/privacy-en.html'}">Privacy policy</a><a class="btn btn-secondary" href="${isRussian() ? '/terms.html' : '/terms-en.html'}">Terms of service</a></div>`;
+      return `<h1>Help & resources</h1><p class="lead" translate="no">${isRussian() ? 'Короткие инструкции для повседневной работы.' : 'Short guides for everyday work.'}</p>${globalThis.SmenaSession ? `<section class="panel panel-b" translate="no"><h2>Android</h2><p>${isRussian() ? 'Кнопка «Назад» закрывает меню или открытый документ. Чтобы сохранить файл, нажмите «Скачать», укажите папку и дождитесь сообщения о сохранении.' : 'Back closes a menu or an open document. To save a file, tap Download, choose a folder and wait for confirmation.'}</p><button class="btn btn-secondary" data-a="go" data-r="files">${isRussian() ? 'Открыть файлы' : 'Open files'}</button></section>` : ''}${androidTouchGuide()}<div class="settings-help-links"><button class="btn btn-secondary" data-a="shortcuts">${ic('keyboard', 15)}Keyboard shortcuts</button><button class="btn btn-secondary" data-a="openPalette">${ic('command', 15)}Command menu ${shortcut([MOD, 'K'])}</button></div>${helpGuides()}<div class="sblock"><h2>Access</h2><p>Sign in with an approved Google Account. Contact a workspace administrator if you need access.</p><b translate="no">${esc(D().ws.name)}</b></div><div class="settings-help-links"><a class="btn btn-secondary" href="${isRussian() ? '/product.html' : '/product-en.html'}" translate="no">${isRussian() ? '\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u043e\u0441\u0442\u0438' : 'Features'}</a><a class="btn btn-secondary" href="${isRussian() ? '/privacy.html' : '/privacy-en.html'}">Privacy policy</a><a class="btn btn-secondary" href="${isRussian() ? '/terms.html' : '/terms-en.html'}">Terms of service</a></div>`;
     case 'workspace': {
       void refreshWorkspaces(false);
       const copy = (en, ru) => (isRussian() ? ru : en);
@@ -557,7 +574,8 @@ ${srow(
       );
     case 'shortcuts':
       return (
-        H('Move faster with the keyboard.') +
+        H(globalThis.SmenaSession ? (isRussian() ? 'Управление касанием и внешней клавиатурой.' : 'Touch and external keyboard controls.') : 'Move faster with the keyboard.') +
+        androidTouchGuide() +
         SHORTCUTS.map(
           ([g, list]) =>
             `<div class="sblock shortcut-reference"><h2>${g}</h2>${list.map(([n, k]) => `<div class="shortcut-reference-row"><span>${n}</span>${shortcut(k)}</div>`).join('')}</div>`,
