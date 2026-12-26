@@ -882,7 +882,7 @@
     margin: 0 0 4px;
     padding-block: 0;
   }
-  .knowledge-quick-preview:has(.knowledge-match-details) .knowledge-match-details > summary {
+  .knowledge-drawer-body > .knowledge-match-details > summary {
     cursor: pointer;
     min-height: 44px;
     align-content: center;
