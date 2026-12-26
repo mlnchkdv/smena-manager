@@ -2,6 +2,8 @@
    KANBAN
    ============================================================ */
 .board-column-nav {
+  /* Keep the visually hidden label inside its scrolling column. */
+  position: relative;
   display: none;
 }
 @media (max-width: 640px) {

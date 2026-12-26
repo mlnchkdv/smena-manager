@@ -2729,3 +2729,27 @@ async function openFileDetails(page) {
   const details = page.locator('.files-details');
   if ((await details.getAttribute('open')) === null) await details.locator(':scope > summary').click();
 }
+
+test('project board keeps horizontal scrolling inside the columns in both languages', async ({ page }) => {
+  await signIn(page);
+  const { projects } = (await (await page.request.get('/api/workspace')).json()).data;
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitForSaved(page);
+    await page.goto(`/e2e-team/project/${projects[0].id}`);
+    const board = page.locator('.board');
+    await expect(board).toBeVisible();
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => board.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+      await expect.poll(() => page.locator('#main-content').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      if (width <= 390) {
+        const picker = board.locator('.board-column-nav select').first();
+        await expect(picker).toHaveAccessibleName(language === 'Русский' ? 'Колонки доски' : 'Board columns');
+        await picker.selectOption('done');
+        await expect(board.locator('[data-drop-col="done"]')).toBeInViewport();
+      }
+    }
+  }
+});
