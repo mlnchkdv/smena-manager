@@ -160,13 +160,15 @@ export function actHtml(a, opt = {}) {
   const p = a.project ? proj(a.project) : null;
   const obj = t
     ? `<button type="button" class="obj" data-a="openTask" data-id="${t.id}" translate="no">${esc(t.title)}</button>`
-    : p
+    : a.task
+      ? `<span class="muted" translate="no">${isRussian() ? 'задачу (недоступна)' : 'a task (unavailable)'}</span>`
+      : p
       ? `<button type="button" class="obj" data-a="go" data-r="project" data-id="${p.id}" translate="no">${esc(p.name)}</button>`
       : '';
   const self = a.by === D().me;
   const locale = isRussian() ? 'ru-RU' : 'en-US';
   const extra = activityDateExtra(a, locale, value => fmtDate(value, true)) ?? activityExtra(a.extra, a.verb, a.change);
-  return `<div class="fitem" ${a.id ? `id="activity-${esc(a.id)}" data-activity-id="${esc(a.id)}"` : ''}>${av(a.by, 'sm')}<div class="grow"><b translate="no">${esc(self ? tr('You') : m?.name || tr('Someone'))}</b> <span class="muted">${esc(activityVerbForm(tr(a.verb), self, locale))}</span> ${obj} ${extra ? `<span class="muted" translate="no">${esc(extra)}</span>` : ''}${opt.proj && p && t && !activityHasProjectContext(a) ? ` <span class="faint" translate="no">${esc(inProject(p.name))}</span>` : ''}</div><time title="${esc(fmtTimestamp(a.at))}">${ago(a.at)}</time></div>`;
+  return `<div class="fitem" ${a.id ? `id="activity-${esc(a.id)}" data-activity-id="${esc(a.id)}"` : ''}>${av(a.by, 'sm')}<div class="grow"><b translate="no">${esc(self ? tr('You') : m?.name || tr('Someone'))}</b> <span class="muted">${esc(activityVerbForm(tr(a.verb), self, locale))}</span> ${obj} ${extra ? `<span class="muted" translate="no">${esc(extra)}</span>` : ''}${opt.proj && p && a.task && !activityHasProjectContext(a) ? ` <span class="faint" translate="no">${esc(inProject(p.name))}</span>` : ''}</div><time title="${esc(fmtTimestamp(a.at))}">${ago(a.at)}</time></div>`;
 }
 export function miniRow(t, opt = {}) {
   const p = proj(t.project);
