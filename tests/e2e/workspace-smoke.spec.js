@@ -40,6 +40,53 @@ test('a note opened from search returns to the same catalog card', async ({ page
   }
 });
 
+test('quick whiteboard return keeps the filtered card focused across a catalog redraw', async ({ page }) => {
+  test.setTimeout(120000);
+  await signIn(page);
+  await page.goto('/e2e-team/whiteboards');
+  await page.locator('[data-a="newWhiteboard"]').click();
+  await page.locator('[data-in="whiteboardDocumentField"][data-field="name"]').fill('Rapid return 112');
+  await page.locator('[data-a="saveWhiteboardDocument"]').click();
+  await expect(page).toHaveURL(/\/whiteboard\//);
+  await waitForSaved(page);
+  const search = page.locator('input[data-in="whiteboardsFilter"]');
+  const card = page.locator('[data-a="openWhiteboardDocument"]').filter({ hasText: 'Rapid return 112' });
+  const back = page.locator('.whiteboard-page [data-a="go"][data-r="whiteboards"]');
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitForSaved(page);
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/e2e-team/whiteboards');
+      await search.fill('112');
+      // Re-render the catalog in its first frame, as a late content response can do.
+      await page.evaluate(() => {
+        window.addEventListener('smena:rendered', function redraw() {
+          if (!document.querySelector('.whiteboard-page')) return;
+          window.removeEventListener('smena:rendered', redraw);
+          document.querySelector('.whiteboard-page [data-r="whiteboards"]').click();
+          requestAnimationFrame(() => {
+            document.querySelector('input[data-in="whiteboardsFilter"]').dispatchEvent(new Event('input', { bubbles: true }));
+          });
+        });
+      });
+      await card.press('Enter');
+      await expect(search).toHaveValue('112');
+      await expect(card).toBeFocused();
+      await card.press('Enter');
+      await expect(back).toBeVisible();
+      await page.goBack();
+      await expect(card).toBeFocused();
+      await expect(search).toHaveValue('112');
+    }
+  }
+});
+
 test('focused whiteboards yield keyboard ownership to readers and command menus in both languages', async ({ page }) => {
   await signIn(page);
   await waitForSaved(page);

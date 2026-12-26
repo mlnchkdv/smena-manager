@@ -85,23 +85,22 @@ export function pageWhiteboards() {
   const state = whiteboardCatalogState();
   if (state.restoreScroll)
     requestAnimationFrame(() => {
-      if (S.ui.route === 'whiteboards') {
-        const el = document.getElementById('main-content');
-        if (el) el.scrollTop = state.scroll || 0;
-        state.restoreScroll = false;
-        const id = state.returnBoard;
-        if (id)
-          requestAnimationFrame(() => {
-            if (S.ui.route !== 'whiteboards' || state.returnBoard !== id || S.ui.modals.length) return;
-            delete state.returnBoard;
-            if (document.activeElement !== document.body && document.activeElement !== el) return;
-            const control =
-              el?.querySelector(`[data-a="openWhiteboardDocument"][data-id="${CSS.escape(id)}"]`) || el?.querySelector('[data-in="whiteboardsFilter"]');
-            control?.focus({ preventScroll: true });
-            if (control && (control.getBoundingClientRect().top < 0 || control.getBoundingClientRect().bottom > innerHeight))
-              control.scrollIntoView({ block: 'nearest' });
-          });
-      }
+      if (S.ui.route !== 'whiteboards' || S.ui.whiteboardsBrowser !== state || !state.restoreScroll) return;
+      const el = document.getElementById('main-content');
+      if (!el?.querySelector('.whiteboards-page')) return;
+      // A late board response can replace the catalog between frames. Restore both
+      // on the live DOM so subsequent renders can preserve the focused card.
+      el.scrollTop = state.scroll || 0;
+      state.restoreScroll = false;
+      const id = state.returnBoard;
+      delete state.returnBoard;
+      if (!id || S.ui.modals.length || S.ui.palette || S.ui.mnav) return;
+      if (document.activeElement !== document.body && document.activeElement !== el) return;
+      const control =
+        el.querySelector(`[data-a="openWhiteboardDocument"][data-id="${CSS.escape(id)}"]`) || el.querySelector('input[data-in="whiteboardsFilter"]');
+      control?.focus({ preventScroll: true });
+      if (control && (control.getBoundingClientRect().top < 0 || control.getBoundingClientRect().bottom > innerHeight))
+        control.scrollIntoView({ block: 'nearest' });
     });
   const project = S.ui.params.project || state.project;
   const all = whiteboardDocuments(D()).filter(canRead),
