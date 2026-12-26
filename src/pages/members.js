@@ -65,7 +65,7 @@ export function pageMembers() {
         : tab === 'roles'
           ? permsTable()
           : `
-    <div class="member-filter-toolbar"><div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="mem-q" data-in="memQ" placeholder="${isRussian() ? 'Имя, почта, должность или команда' : 'Name, email, job title or team'}" value="${esc(u.memQ || '')}" aria-label="Search members"></div>
+    <div class="member-filter-toolbar"><div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="mem-q" data-in="memQ" placeholder="${isRussian() ? 'Найти участника' : 'Find a member'}" aria-describedby="member-search-help" title="${isRussian() ? 'Имя, почта, должность или команда' : 'Name, email, job title or team'}" value="${esc(u.memQ || '')}" aria-label="Search members"><span id="member-search-help" class="sr" translate="no">${isRussian() ? 'Поиск по имени, почте, должности или команде' : 'Search by name, email, job title or team'}</span></div>
       <label class="member-role-filter"><span class="sr">Filter by role</span><select class="select" data-in="memberRoleFilter" aria-label="Filter by role">${['all', ...ROLES].map(r => `<option value="${r}" ${role === r ? 'selected' : ''}>${r === 'all' ? 'All roles' : esc(workspaceRoleLabel(r))}</option>`).join('')}</select></label><span class="hint num" role="status">${ms.length} / ${D().members.length}</span>${q || role !== 'all' ? '<button class="btn btn-ghost btn-sm" data-a="clearMemberFilters">Clear filters</button>' : ''}</div>
     ${mobileMembers(ms, isAdmin, activity)}<div class="panel hide-m member-catalog-table" style="overflow-x:auto">${
       ms.length
