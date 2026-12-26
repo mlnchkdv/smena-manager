@@ -2029,7 +2029,7 @@ document.addEventListener(
     if (
       e.code === 'Space' &&
       e.target.closest('.whiteboard-viewport') &&
-      !e.target.closest('.whiteboard-navigation,.whiteboard-minimap') &&
+      !e.target.closest('.whiteboard-navigation,.whiteboard-minimap,[data-board-edge]') &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey
