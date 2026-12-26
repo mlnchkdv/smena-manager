@@ -9,6 +9,10 @@ function viewProjects(opt) {
   return projects;
 }
 export function nearestSchedule(tasks, opt, start) {
+  const dates = scheduleDates(tasks, opt);
+  return dates.find(d => d >= start) || dates.at(-1);
+}
+export function scheduleDates(tasks, opt) {
   const projects = viewProjects(opt).filter(p => !opt.project || opt.project === p.id);
   const ids = new Set(projects.map(p => p.id)),
     layers = S.prefs.calendarLayers ?? 3;
@@ -24,7 +28,7 @@ export function nearestSchedule(tasks, opt, start) {
   ]
     .filter(Boolean)
     .sort();
-  return dates.find(d => d >= start) || dates.at(-1);
+  return [...new Set(dates)];
 }
 export function calendarItemsForView(tasks, date, opt = {}) {
   const projects = viewProjects(opt);

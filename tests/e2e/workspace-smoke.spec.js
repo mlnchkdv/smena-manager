@@ -1482,7 +1482,10 @@ test('file actions follow project view comment edit permissions', async ({ page,
         permission === 'Can edit' ? 1 : 0,
       );
       await expect(editorPage.locator('[data-a="newFileFolder"]')).toHaveCount(permission === 'Can edit' ? 1 : 0);
-      if (permission === 'Can edit') await expect(editorPage.locator('#files-upload-project option')).toHaveCount(1);
+      if (permission === 'Can edit') {
+        await expect(editorPage.locator('#files-upload-project.files-fixed-project')).toHaveAttribute('data-project', /.+/);
+        await expect(editorPage.locator('select[data-in="fileUploadProject"]')).toHaveCount(0);
+      }
       await editorPage.locator(`.workspace-file-card[data-id="${file.id}"] [data-a="ctxBtn"]`).click();
       await expect(editorPage.locator('[data-a="renameFile"]')).toHaveCount(permission === 'Can edit' ? 1 : 0);
       await expect(editorPage.locator('[data-a="moveFileToFolder"]')).toHaveCount(permission === 'Can edit' ? 1 : 0);

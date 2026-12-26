@@ -242,6 +242,32 @@ export function pasteWhiteboardSelection(board, fragment, idFactory, dx = 40, dy
   appendFrameSequence({ nodes: next.nodes.slice(0, board.nodes.length) }, nodes);
   return validWhiteboard(next) ? { board: next, ids: nodes.map(n => n.id) } : null;
 }
+// A group occupies one cell. Sort spatially so a second tidy is stable.
+function tidySelection(chosen, mode, left, top) {
+  const columns = mode === 'row' ? chosen.length : mode === 'column' ? 1 : Math.ceil(Math.sqrt(chosen.length));
+  const sorted = [...chosen].sort((a, b) => (mode === 'row' ? a.x - b.x || a.y - b.y : a.y - b.y || a.x - b.x));
+  const rows = [];
+  const widths = Array(columns).fill(0);
+  for (let i = 0; i < sorted.length; i += columns) {
+    const row = sorted.slice(i, i + columns).sort((a, b) => a.x - b.x);
+    rows.push(row);
+    row.forEach((unit, index) => {
+      widths[index] = Math.max(widths[index], unit.width);
+    });
+  }
+  const positions = new Map();
+  let y = top;
+  for (const row of rows) {
+    let x = left;
+    row.forEach((unit, index) => {
+      positions.set(unit, { x, y });
+      x += widths[index] + 64;
+    });
+    y += Math.max(...row.map(unit => unit.height)) + 64;
+  }
+  return positions;
+}
+
 export function arrangeWhiteboardSelection(board, selection, mode) {
   const shown = whiteboardVisibleBoard(board);
   const chosen = whiteboardSelectionUnits(shown, selection).map(nodes => ({ ...whiteboardBounds({ nodes }), nodes }));
@@ -255,11 +281,16 @@ export function arrangeWhiteboardSelection(board, selection, mode) {
     right = Math.max(...chosen.map(n => n.x + n.width)),
     bottom = Math.max(...chosen.map(n => n.y + n.height));
   const sorted = [...chosen].sort((a, b) => (horizontal ? a.x - b.x : a.y - b.y));
+  const tidy = ['grid', 'row', 'column'].includes(mode);
+  // Frames can implicitly own other selected cards. Avoid breaking those layouts.
+  if (tidy && chosen.some(unit => unit.nodes.some(node => node.type === 'group'))) return board;
+  const positions = tidy ? tidySelection(chosen, mode, left, top) : null;
   const space = horizontal ? right - left - chosen.reduce((s, n) => s + n.width, 0) : bottom - top - chosen.reduce((s, n) => s + n.height, 0);
   let cursor = horizontal ? left : top;
   for (const n of horizontal || vertical ? sorted : chosen) {
     let x = n.x,
       y = n.y;
+    if (positions) ({ x, y } = positions.get(n));
     if (mode === 'left') x = left;
     if (mode === 'right') x = right - n.width;
     if (mode === 'top') y = top;
@@ -283,6 +314,17 @@ export function arrangeWhiteboardSelection(board, selection, mode) {
   for (const n of next.nodes) {
     const p = target.get(n.id) || inherited.get(n.id);
     if (p) Object.assign(n, p);
+  }
+  if (tidy) {
+    const obstacles = next.nodes.filter(n => !target.has(n.id) && n.type !== 'group');
+    if (
+      next.nodes.some(
+        n =>
+          target.has(n.id) &&
+          obstacles.some(other => n.x < other.x + other.width && n.x + n.width > other.x && n.y < other.y + other.height && n.y + n.height > other.y),
+      )
+    )
+      return board;
   }
   return validWhiteboard(next) ? next : board;
 }

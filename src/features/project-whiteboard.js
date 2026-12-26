@@ -45,6 +45,7 @@ import {
   BOARD_COLORS,
   BOARD_SHAPES,
   LEGACY_BOARD_SHAPES,
+  WHITEBOARD_ROUTE_VERSION,
   BOARD_LINE_STYLES,
   BOARD_ENDINGS,
   whiteboardEdgeEnd,
@@ -70,6 +71,7 @@ import { overlayAboveDiagram } from '../ui/diagram-focus.js';
 import { syncDiagramWindow } from '../ui/diagram-window.js';
 import { whiteboardPickCandidates } from '../shared/whiteboard-picking.js';
 import { whiteboardConnection, reconnectWhiteboardEdge } from '../shared/whiteboard-connect.js';
+import { linkedWhiteboardStep, duplicateWhiteboardSelection } from '../shared/whiteboard-quick.js';
 import { whiteboardInsertionPoint } from '../shared/whiteboard-insertion.js';
 import { whiteboardPastedContent, whiteboardMaterialPositions } from '../shared/whiteboard-content.js';
 import { whiteboardNodeCamera } from '../shared/whiteboard-camera.js';
@@ -157,7 +159,7 @@ function modalForm(m, H) {
         .nodes.map(n => `<option value="${esc(n.id)}" ${m[key] === n.id ? 'selected' : ''}>${esc(whiteboardLabel(n))}</option>`)
         .join('')}</select></label>`;
     const ends = [T('None', 'Нет'), T('Arrow', 'Стрелка'), T('Dot', 'Точка')];
-    body = `<p class="hint">${T('Visual connection on this canvas. It does not create a relation between source materials.', 'Визуальная связь на этом холсте. Она не создаёт отношение между исходными материалами.')}</p><div class="whiteboard-form-grid">${select('from', T('From card', 'От карточки'))}${select('to', T('To card', 'К карточке'))}${optionField(m, 'fromEnd', T('Start', 'Начало'), BOARD_ENDINGS, ends)}${optionField(m, 'toEnd', T('End', 'Конец'), BOARD_ENDINGS, ends)}</div>${field('label', T('Label', 'Подпись'), m.label, 'text', 'maxlength="120"')}<div class="whiteboard-form-grid">${colorField(m)}${optionField(m, 'style', T('Line style', 'Стиль линии'), BOARD_LINE_STYLES, [T('Solid', 'Сплошная'), T('Dashed', 'Штриховая'), T('Dotted', 'Пунктирная')])}</div>`;
+    body = `<p class="hint">${T('Visual connection on this canvas. It does not create a relation between source materials.', 'Визуальная связь на этом холсте. Она не создаёт отношение между исходными материалами.')}</p><div class="whiteboard-form-grid">${select('from', T('From card', 'От карточки'))}${select('to', T('To card', 'К карточке'))}${optionField(m, 'fromEnd', T('Start', 'Начало'), BOARD_ENDINGS, ends)}${optionField(m, 'toEnd', T('End', 'Конец'), BOARD_ENDINGS, ends)}</div>${field('label', T('Label', 'Подпись'), m.label, 'text', 'maxlength="120"')}<div class="whiteboard-form-grid">${colorField(m)}${optionField(m, 'style', T('Line style', 'Стиль линии'), BOARD_LINE_STYLES, [T('Solid', 'Сплошная'), T('Dashed', 'Штриховая'), T('Dotted', 'Пунктирная')])}${optionField(m, 'route', T('Path', 'Маршрут'), ['curve', 'auto', 'x', 'y'], [T('Curve', 'Кривая'), T('Elbow · automatic', 'Ломаная · авто'), T('Vertical segment', 'Вертикальный участок'), T('Horizontal segment', 'Горизонтальный участок')])}${['x', 'y'].includes(m.route) ? field('bend', T('Offset from centre (px)', 'Сдвиг от центра (пикс.)'), m.bend ?? 0, 'number', 'min="-5000" max="5000" step="1"') : ''}</div>`;
   } else {
     const material = m.nodeType === 'material';
     const locked = m.id && whiteboardLockedIds(board).has(m.id);
@@ -306,6 +308,7 @@ IN.whiteboardField = el => {
   const m = activeModal();
   if (!m) return;
   m[el.dataset.field] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+  if (el.dataset.field === 'route') render();
 };
 function saveWhiteboardForm(addAnother = false) {
   const m = activeModal(),
@@ -334,6 +337,11 @@ function saveWhiteboardForm(addAnother = false) {
     render();
     return;
   }
+  if (m.kind === 'edge' && ['x', 'y'].includes(m.route) && (!Number.isInteger(m.bend ?? 0) || Math.abs(m.bend ?? 0) > 5000)) {
+    m.error = T('Use a whole number from −5000 to 5000.', 'Введите целое число от −5000 до 5000.');
+    render();
+    return;
+  }
   let item;
   if (m.kind === 'edge')
     item = {
@@ -346,6 +354,7 @@ function saveWhiteboardForm(addAnother = false) {
       fromEnd: m.fromEnd,
       toEnd: m.toEnd,
       style: m.style,
+      ...(m.route === 'auto' ? { route: 'auto' } : ['x', 'y'].includes(m.route) ? { route: m.route, bend: m.bend ?? 0 } : {}),
     };
   else {
     const position = old && whiteboardLockedIds(board).has(old.id) ? old : m;
@@ -373,6 +382,7 @@ function saveWhiteboardForm(addAnother = false) {
   }
   if (
     command(next => {
+      if (item.route) next.version = Math.max(next.version, WHITEBOARD_ROUTE_VERSION);
       if (item.media) next.version = Math.max(next.version, 2);
       if (item.type === 'shape' || m.kind === 'edge') next.version = Math.max(next.version, 3);
       if (item.type === 'shape' && !LEGACY_BOARD_SHAPES.includes(item.shape)) next.version = Math.max(next.version, 5);
@@ -780,8 +790,20 @@ A.whiteboardUngroupSelection = () => {
   if (command(board => ungroupWhiteboardSelection(board, ids))) document.querySelector('[data-a="whiteboardGroupSelection"]')?.focus({ preventScroll: true });
 };
 A.whiteboardArrange = el => {
-  if (!['left', 'right', 'top', 'bottom', 'center-x', 'center-y', 'distribute-x', 'distribute-y'].includes(el.dataset.mode)) return;
-  if (command(next => Object.assign(next, arrangeWhiteboardSelection(next, selectedIds(), el.dataset.mode)))) render();
+  const mode = el.dataset.mode;
+  const tidy = ['grid', 'row', 'column'].includes(mode);
+  if (!tidy && !['left', 'right', 'top', 'bottom', 'center-x', 'center-y', 'distribute-x', 'distribute-y'].includes(mode)) return;
+  const board = whiteboardOf(current());
+  const arranged = arrangeWhiteboardSelection(board, selectedIds(), mode);
+  if (tidy && arranged === board)
+    return toast(T('Not enough space. Move the selection to an empty area first.', 'Недостаточно места. Сначала перенесите выделение в свободную область.'), {
+      kind: 'info',
+    });
+  if (command(arranged)) {
+    render();
+    if (tidy && !whiteboardState().outline) A.whiteboardFocusSelection();
+    document.querySelector('.whiteboard-viewport')?.focus({ preventScroll: true });
+  }
 };
 A.whiteboardToggleFocus = () => {
   const s = whiteboardState();
@@ -827,8 +849,15 @@ A.whiteboardFocusSelection = () => {
     if (state !== whiteboardState() || ids.length < 2 || state.outline) return;
     const nodes = whiteboardSelectionNodes(visibleBoard(), ids);
     const box = document.querySelector('.whiteboard-viewport')?.getBoundingClientRect();
-    const camera = whiteboardNodeCamera(whiteboardBounds({ nodes }), box);
+    if (!box) return;
+    const bounds = whiteboardBounds({ nodes });
+    let camera = whiteboardNodeCamera(bounds, box);
     if (!camera) return;
+    // At overview zoom the group grip is above the selection, not on its border.
+    if (camera.zoom < 0.65 && box.height > 100 && document.querySelector('.whiteboard-group-move')) {
+      camera = whiteboardNodeCamera(bounds, { width: box.width, height: box.height - 24 });
+      camera.y += 24;
+    }
     Object.assign(state, camera, { fit: false, autoFit: false });
     paintView();
   };
@@ -1075,8 +1104,10 @@ A.whiteboardContextApply = form => {
   if (!draft || form.dataset.scope !== s.scope) return;
   const input = form.querySelector('input');
   delete s.contextDrafts[key];
-  if (!contextEdit(input, draft.value.trim(), draft.base)) s.contextDrafts[key] = draft;
+  const saved = contextEdit(input, draft.value.trim(), draft.base);
+  if (!saved) s.contextDrafts[key] = draft;
   render();
+  if (saved && !s.outline) document.querySelector('.whiteboard-viewport')?.focus({ preventScroll: true });
 };
 A.whiteboardContextCancel = el => {
   const form = el.closest('form'),
@@ -1114,15 +1145,40 @@ A.whiteboardRemoveInModal = () => {
     closeModal();
   }
 };
+function quickInsertFailed() {
+  toast(
+    T(
+      'No room or board limit reached. Try moving cards or removing unused items.',
+      'Нет свободного места или достигнут лимит холста. Переместите карточки или уберите лишние элементы.',
+    ),
+    { kind: 'info' },
+  );
+}
+A.whiteboardNextStep = el => {
+  const s = whiteboardState();
+  if (!editable(current()) || s.selected !== el.dataset.id || selectedIds().length !== 1 || s.presentationId) return;
+  const result = linkedWhiteboardStep(whiteboardOf(current()), s.selected, el.dataset.direction, uid, T('Next step', 'Следующий шаг'));
+  if (!result) return quickInsertFailed();
+  if (!command(result.board)) return;
+  revealNode(result.node, true);
+  render();
+  const input = document.querySelector('.whiteboard-context-title input');
+  input?.focus({ preventScroll: true });
+  input?.select();
+};
 A.whiteboardDuplicate = () => {
-  const node = whiteboardOf(current()).nodes.find(n => n.id === whiteboardState().selected);
-  if (!node) return;
-  const copy = { ...structuredClone(node), id: uid('wc'), x: Math.min(50000, node.x + 30), y: Math.min(50000, node.y + 30) };
-  delete copy.locked;
-  if (command(board => board.nodes.push(copy))) {
-    revealNode(copy);
-    render();
-  }
+  const s = whiteboardState();
+  if (!editable(current()) || s.presentationId || !selectedIds().length) return;
+  const result = duplicateWhiteboardSelection(whiteboardOf(current()), selectedIds(), uid);
+  if (!result) return quickInsertFailed();
+  if (!command(result.board)) return;
+  selectNodes(s, result.ids);
+  const bounds = whiteboardBounds({ nodes: result.board.nodes.filter(n => result.ids.includes(n.id)) });
+  const camera = whiteboardNodeCamera(bounds, viewport?.getBoundingClientRect(), s.zoom);
+  if (camera) Object.assign(s, camera, { fit: false, autoFit: false });
+  render();
+  const card = document.querySelector(`[data-board-drag="${CSS.escape(s.selected)}"]`);
+  card?.focus({ preventScroll: !s.outline });
 };
 function history(back) {
   const p = current(),
@@ -1429,8 +1485,8 @@ function down(e) {
     e.preventDefault();
     return;
   }
-  const handle = e.target.closest('[data-board-drag]');
   const card = e.target.closest('[data-board-id]');
+  const handle = e.target.closest('[data-board-drag]') || (card?.dataset.kind === 'shape' && card.querySelector('[data-board-drag]'));
   const blank = !card || (card.dataset.kind === 'group' && !handle);
   if (handle && (e.shiftKey || e.ctrlKey || e.metaKey)) {
     pointers.delete(e.pointerId);
@@ -1766,6 +1822,7 @@ function up(e, cancel = false) {
       return;
     }
     render();
+    viewport?.querySelector(`[data-board-drag="${CSS.escape(g.nodeId)}"]`)?.focus({ preventScroll: true });
   }
 }
 export function mountProjectWhiteboard() {
@@ -1972,7 +2029,7 @@ document.addEventListener(
     if (
       e.code === 'Space' &&
       e.target.closest('.whiteboard-viewport') &&
-      !e.target.closest('.whiteboard-navigation,.whiteboard-minimap') &&
+      !e.target.closest('.whiteboard-navigation,.whiteboard-minimap,[data-board-edge]') &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey
@@ -1993,6 +2050,12 @@ document.addEventListener(
       }
     }
     const s = whiteboardState();
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD' && !e.shiftKey && !e.altKey && !s.presentationId && editable(current()) && selectedIds().length) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat && !gesture && !pendingConnection(s)) A.whiteboardDuplicate();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && ['c', 'a'].includes(e.key.toLowerCase())) {
       e.preventDefault();
       e.stopPropagation();

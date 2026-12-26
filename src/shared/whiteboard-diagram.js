@@ -1,11 +1,23 @@
 // Pure geometry shared by the live diagram and its version comparison.
 export function whiteboardCurve(from, to) {
-  const right = to.x + to.width / 2 >= from.x + from.width / 2;
+  const dx = to.x + to.width / 2 - (from.x + from.width / 2);
+  const dy = to.y + to.height / 2 - (from.y + from.height / 2);
+  // Route between facing sides. Normalising by the combined size keeps
+  // wide, vertically stacked cards connected through their top and bottom.
+  if (Math.abs(dy) * (from.width + to.width) > Math.abs(dx) * (from.height + to.height)) {
+    const x1 = from.x + from.width / 2,
+      x2 = to.x + to.width / 2;
+    const y1 = from.y + (dy > 0 ? from.height : 0),
+      y2 = to.y + (dy > 0 ? 0 : to.height);
+    const mid = (y1 + y2) / 2;
+    return { x1, y1, x2, y2, d: `M${x1},${y1} C${x1},${mid} ${x2},${mid} ${x2},${y2}` };
+  }
+  const right = dx >= 0;
   const x1 = from.x + (right ? from.width : 0),
     y1 = from.y + from.height / 2,
     x2 = to.x + (right ? 0 : to.width),
     y2 = to.y + to.height / 2;
-  const bend = Math.max(60, Math.abs(x2 - x1) / 2) * (right ? 1 : -1);
+  const bend = (x2 - x1) / 2;
   return { x1, y1, x2, y2, d: `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}` };
 }
 export function whiteboardShapeSvg(node, attributes = '') {
@@ -83,4 +95,100 @@ export function whiteboardShapeInsets(shape) {
   if (shape === 'diamond') return { x: 0.22, y: 0.22 };
   if (['pentagon', 'hexagon', 'parallelogram', 'trapezoid'].includes(shape)) return { x: 0.2, y: 0.17 };
   return { x: 0.12, y: shape === 'cylinder' ? 0.22 : 0.12 };
+}
+
+// A corridor runs between the cards or around their outside edges.
+// Offsets are relative to the pair, so copying a branch preserves its bends.
+export function whiteboardRoute(a, b, edge, nodes) {
+  if (!edge.route) return whiteboardCurve(a, b);
+  const blocks = nodes.filter(n => n.id !== a.id && n.id !== b.id && n.type !== 'group' && !n.hidden);
+  let best,
+    score = Infinity;
+  for (const axis of ['x', 'y']) {
+    if (edge.route !== 'auto' && axis !== edge.route) continue;
+    const vertical = axis === 'x';
+    const dim = vertical ? 'width' : 'height';
+    const middle = (a[axis] + a[dim] / 2 + b[axis] + b[dim] / 2) / 2;
+    const low = Math.min(a[axis], b[axis]),
+      high = Math.max(a[axis] + a[dim], b[axis] + b[dim]);
+    const lanes = new Set([middle, low - 20, high + 20]);
+    if (edge.route === 'auto') {
+      for (const n of blocks) {
+        if (n[axis] > high + 400 || n[axis] + n[dim] < low - 400) continue;
+        lanes.add(n[axis] - 16);
+        lanes.add(n[axis] + n[dim] + 16);
+      }
+    } else {
+      lanes.clear();
+      lanes.add(middle + edge.bend);
+    }
+    for (const requested of lanes) {
+      let lane = requested;
+      // Never place a bend inside either endpoint.
+      if ([a, b].some(n => lane >= n[axis] - 2 && lane <= n[axis] + n[dim] + 2)) {
+        lane = lane - low < high - lane ? low - 20 : high + 20;
+      }
+      const cross = vertical ? 'y' : 'x',
+        span = vertical ? 'height' : 'width';
+      if ((lane < low || lane > high) && Math.abs(a[cross] + a[span] / 2 - b[cross] - b[span] / 2) < Math.max(a[span], b[span]) / 2) {
+        if (edge.route === 'auto') continue;
+        // A manual outside bend on aligned cards needs two extra legs.
+        // Leave via opposite sides rather than retracing through the nearer card.
+        const point = (along, across) => (vertical ? [along, across] : [across, along]);
+        const left = Math.min(a[cross], b[cross]) - 16,
+          right = Math.max(a[cross] + a[span], b[cross] + b[span]) + 16;
+        const forward = a[cross] + a[span] / 2 <= b[cross] + b[span] / 2;
+        const leg = (n, lower) => {
+          const center = n[axis] + n[dim] / 2;
+          const side = lower ? left : right;
+          return [point(center, n[cross] + (lower ? 0 : n[span])), point(center, side), point(lane, side)];
+        };
+        const steps = [...leg(a, forward), ...leg(b, !forward).reverse()];
+        const [labelX, labelY] = point(lane, (left + right) / 2);
+        return { x1: steps[0][0], y1: steps[0][1], x2: steps.at(-1)[0], y2: steps.at(-1)[1], labelX, labelY, d: 'M' + steps.join(' L') };
+      }
+      const exit = n => n[axis] + (lane > n[axis] ? n[dim] : 0);
+      const p = n => (vertical ? [exit(n), n.y + n.height / 2] : [n.x + n.width / 2, exit(n)]);
+      const turn = ([x, y]) => (vertical ? [lane, y] : [x, lane]);
+      const start = p(a),
+        end = p(b),
+        first = turn(start),
+        last = turn(end);
+      const points = [start, first, last, end];
+      let cost = 0;
+      for (let i = 1; i < points.length; i++) {
+        const [x, y] = points[i - 1],
+          [u, v] = points[i];
+        cost += Math.abs(u - x) + Math.abs(v - y);
+      }
+      if (cost >= score) continue;
+      for (const n of blocks) {
+        if (
+          points
+            .slice(1)
+            .some(
+              ([x, y], i) =>
+                Math.min(x, points[i][0]) < n.x + n.width + 5 &&
+                Math.max(x, points[i][0]) > n.x - 5 &&
+                Math.min(y, points[i][1]) < n.y + n.height + 5 &&
+                Math.max(y, points[i][1]) > n.y - 5,
+            )
+        )
+          cost += 1000000;
+        if (cost >= score) break;
+      }
+      if (cost >= score) continue;
+      score = cost;
+      best = {
+        x1: start[0],
+        y1: start[1],
+        x2: end[0],
+        y2: end[1],
+        labelX: (first[0] + last[0]) / 2,
+        labelY: (first[1] + last[1]) / 2,
+        d: 'M' + points.join(' L'),
+      };
+    }
+  }
+  return best || (edge.route === 'auto' ? whiteboardCurve(a, b) : whiteboardRoute(a, b, { route: 'auto' }, nodes));
 }

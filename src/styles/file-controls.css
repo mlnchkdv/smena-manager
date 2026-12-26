@@ -969,3 +969,21 @@
     grid-area: auto;
   }
 }
+
+.files-fixed-project {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.files-upload-actions > .files-fixed-project {
+  max-width: min(28vw, 260px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 440px), (max-width: 900px) and (max-height: 450px) {
+  .files-upload-actions > .files-fixed-project {
+    display: none;
+  }
+}

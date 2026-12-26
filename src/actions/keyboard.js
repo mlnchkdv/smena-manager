@@ -315,7 +315,8 @@ document.addEventListener('keydown', e => {
   }
   if ((e.key === 'Enter' || e.key === ' ') && t.matches?.('[role="button"], [role="link"]') && t.tagName !== 'BUTTON') {
     e.preventDefault();
-    t.click();
+    if (typeof t.click === 'function') t.click();
+    else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
     return;
   }
   if (typing || mod || e.altKey) return;

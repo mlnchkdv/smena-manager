@@ -3,7 +3,7 @@ import { isRussian } from '../core/i18n.js';
 import { render } from '../shell/render.js';
 import { pageIntroduction } from '../ui/page-introduction.js';
 /* ---------- TIMELINE ---------- */
-import { $, MON, MONL, TODAY, addD, diffD, esc, fmtDate, parse, iso } from '../core/utils.js';
+import { $, MON, MONL, TODAY, addD, diffD, esc, fmtDate, dateFormat, parse, iso } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { D, S, allTasks, canSee, pColor, proj, task, taskProg, visibleProjects } from '../core/store.js';
 import { av, empty, stIcon } from '../ui/helpers.js';
@@ -78,7 +78,7 @@ export function timelineHtml(ts, key, p) {
     const first = dates[anchored.afterLast ? dates.length - 1 : 0];
     const last = dates[anchored.afterLast ? 0 : dates.length - 1];
     const pageRange = first
-      ? `<p class="hint" translate="no">${isRussian() ? 'Даты на странице' : 'Dates on this page'} · ${fmtDate(first, true)}${first !== last ? ' – ' + fmtDate(last, true) : ''}</p>`
+      ? `<p class="hint" translate="no">${isRussian() ? 'Даты на странице' : 'Dates on this page'} · ${agendaRange(first, last)}</p>`
       : '';
     return `<div class="tl-agenda" data-keep="timeline-agenda:${key}">${pageRange}${anchorHint}${anchored.afterLast ? '<p class="hint" role="status">No later items. Showing the nearest earlier items.</p>' : ''}${
       page.items
@@ -87,7 +87,7 @@ export function timelineHtml(ts, key, p) {
           const project = m?.p || proj(item.task?.project);
           const focused = i === focusIndex ? ' data-tl-focus tabindex="-1"' : '';
           const groupStart = i === 0 || page.items[i - 1].date !== item.date;
-          return `${groupStart ? `<h3 class="hint"${focused}>${fmtDate(item.date, true)}</h3>` : ''}<button class="tl-agenda-item"${groupStart ? '' : focused} ${m ? `data-a="go" data-r="project" data-id="${project?.id || ''}" data-tab="overview"` : `data-a="openTask" data-id="${item.task.id}"`}><span>${m ? ic('diamond', 15) : stIcon(item.task.status, 15)}</span><span class="grow min0"><strong translate="no">${esc(m?.name || item.task.title)}</strong><span class="hint" translate="no">${esc(project?.name || '')}${item.task?.start && item.task.start < item.date ? ' · ' + fmtDate(item.task.start, true) + ' → ' + fmtDate(item.date, true) : m ? ' · ' + (isRussian() ? 'Этап' : 'Milestone') : ''}</span></span>${m ? '' : av(item.task.assignee, 'sm', false)}</button>`;
+          return `${groupStart ? `<h3 class="hint"${focused}>${fmtDate(item.date, true)}</h3>` : ''}<button class="tl-agenda-item"${groupStart ? '' : focused} ${m ? `data-a="go" data-r="project" data-id="${project?.id || ''}" data-tab="overview"` : `data-a="openTask" data-id="${item.task.id}"`}><span>${m ? ic('diamond', 15) : stIcon(item.task.status, 15)}</span><span class="grow min0"><strong translate="no">${esc(m?.name || item.task.title)}</strong><span class="hint" translate="no">${esc(project?.name || '')}${item.task?.start && item.task.start < item.date ? ' · ' + agendaRange(item.task.start, item.date) : m ? ' · ' + (isRussian() ? 'Этап' : 'Milestone') : ''}</span></span>${m ? '' : av(item.task.assignee, 'sm', false)}</button>`;
         })
         .join('') || empty('calendar', 'Nothing on the timeline', missingDates())
     }${paginationHtml(page, 'timeline')}</div>`;
@@ -307,4 +307,14 @@ export function focusTimelineDate(value = '') {
     const chart = $('#tl-right');
     if (chart) chart.scrollTo({ left: Math.max(0, +$('.tl').dataset.tlAnchor - 160), behavior: 'smooth' });
   });
+}
+
+function agendaRange(first, last) {
+  if (!last || first === last) return fmtDate(first, true);
+  const a = parse(first),
+    b = parse(last);
+  if (dateFormat !== 'MMM d' || a.getFullYear() !== b.getFullYear() || a > b) return fmtDate(first, true) + ' – ' + fmtDate(last, true);
+  const short = d => d.toLocaleDateString(isRussian() ? 'ru-RU' : 'en-US', { month: 'short', day: 'numeric' });
+  if (a.getMonth() !== b.getMonth()) return short(a) + ' – ' + short(b);
+  return isRussian() ? a.getDate() + '–' + short(b) : short(a) + '–' + b.getDate();
 }

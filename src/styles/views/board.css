@@ -408,3 +408,38 @@
     padding-top: 0;
   }
 }
+
+@media (max-width: 900px), (pointer: coarse) {
+  .board .kcard {
+    padding: 6px 8px;
+    gap: 3px;
+  }
+  .board .kcard .top,
+  .board .kcard .labels {
+    padding-right: 46px;
+  }
+  .board .kcard .hacts {
+    display: flex;
+    box-shadow: none;
+    top: 5px;
+    right: 4px;
+  }
+  .board .kcard .hacts button:not([data-a='ctxBtn']) {
+    display: none;
+  }
+  .board .kcard .hacts [data-a='ctxBtn'] {
+    width: 44px;
+    height: 44px;
+  }
+  .board .kcard .meta {
+    gap: 0 2px;
+  }
+  .board .kcard .meta .key {
+    max-width: 60px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .board .kcard .meta button.m {
+    padding-inline: 1px;
+  }
+}

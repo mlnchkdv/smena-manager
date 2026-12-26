@@ -7,6 +7,15 @@ import { reconnectWhiteboardEdge } from '../../src/shared/whiteboard-connect.js'
 import { patchWhiteboardContext } from '../../src/shared/whiteboard-context.js';
 import { mergeClientWorkspace, projectWorkspace } from '../../src/server/workspace-policy.js';
 import { whiteboardEdgeText } from '../../src/shared/whiteboard-edge.js';
+import { whiteboardCurve, whiteboardRoute } from '../../src/shared/whiteboard-diagram.js';
+
+test('stacked shapes connect at facing edges in either direction and short links do not loop', () => {
+  const a = card('a', 0),
+    b = { ...card('b', 30), y: 200 };
+  assert.equal(whiteboardCurve(a, b).d, 'M120,180 C120,190 150,190 150,200');
+  assert.equal(whiteboardCurve(b, a).d, 'M150,200 C150,190 120,190 120,180');
+  assert.equal(whiteboardCurve(a, card('c', 260)).d, 'M240,90 C250,90 250,90 260,90');
+});
 const card = (id, x) => ({ id, type: 'shape', shape: 'diamond', x, y: 0, width: 240, height: 180, color: 'blue', title: id, text: 'Decision / Решение' });
 const source = () => ({
   version: 3,
@@ -94,4 +103,32 @@ test('new visual elements retain canonical project permissions and never create 
   assert.deepEqual(result.relations, []);
   data.projects[0].perms.editor = 'Can view';
   assert.throws(() => mergeClientWorkspace(data, client, 'editor', 'editor'), /permission/);
+});
+
+test('routed arrows avoid the middle card and keep editable bends on copy', () => {
+  const board = source(),
+    [a, , c] = board.nodes,
+    e = board.edges[0];
+  Object.assign(e, { to: 'c', route: 'auto' });
+  assert.equal(validWhiteboard(board), false);
+  board.version = 11;
+  assert.equal(validWhiteboard(board), true);
+  assert.equal(whiteboardRoute(a, c, e, board.nodes).d, 'M120,0 L120,-16 L920,-16 L920,0');
+  Object.assign(e, { route: 'y', bend: 180 });
+  assert.equal(whiteboardRoute(a, c, e, board.nodes).labelY, 270);
+  assert.equal(copyWhiteboardSelection(board, ['a', 'c']).edges[0].bend, 180);
+  assert.ok(jsonCanvasExportLosses(board).includes('routing'));
+  for (const bend of [5001, '0', Infinity, 1.2]) {
+    e.bend = bend;
+    assert.equal(validWhiteboard(board), false);
+  }
+});
+
+test('an outside segment stays adjustable when the endpoints are aligned', () => {
+  const a = card('a', 0),
+    b = { ...card('b', 0), y: 230 };
+  const route = bend => whiteboardRoute(a, b, { route: 'y', bend }, [a, b]);
+  assert.equal(route(180).labelY, 430);
+  assert.equal(route(240).labelY, 445);
+  assert.notEqual(route(180).d, route(240).d);
 });

@@ -46,7 +46,6 @@ export function pageHome() {
     ),
   };
   const emptyPersonal = personal && Object.values(lists).every(items => !items.length);
-  const cur = lists[tab].slice(0, 7);
   const nextTask =
     personal &&
     sortTasks(
@@ -54,22 +53,30 @@ export function pageHome() {
       { f: 'due', dir: 1 },
     )[0];
   const late = sortTasks(lists.overdue, { f: 'due', dir: 1 })[0];
+  const featured = tab === 'upcoming' ? nextTask : tab === 'overdue' ? late : null;
+  const cur = lists[tab].filter(task => task.id !== featured?.id).slice(0, featured ? 6 : 7);
   const dl = (lab, a, b) => {
     const ts = sortTasks(
-      open.filter(t => t.due && diffD(parse(t.due), TODAY) >= a && diffD(parse(t.due), TODAY) <= b),
+      open.filter(t => t.id !== nextTask?.id && t.due && diffD(parse(t.due), TODAY) >= a && diffD(parse(t.due), TODAY) <= b),
       { f: 'priority', dir: 1 },
     );
     return { lab, ts };
   };
   const deadlineRow = t =>
     `<button type="button" class="row home-deadline-task" data-a="openTask" data-id="${t.id}"><span class="pdot" style="--c:${pColor(proj(t.project))}"></span><span class="trunc grow" translate="no">${esc(t.title)}</span>${prIcon(t.priority, 13)}${av(t.assignee, 'sm', false)}</button>`;
+  const lateCard = late
+    ? `<section class="card home-next-task"><h2><button class="btn btn-ghost" data-a="goTasks" data-f="overdue" ${personal ? `data-assignee="${esc(D().me)}"` : ''} translate="no">${isRussian() ? 'Все просроченные' : 'All overdue tasks'} · ${lists.overdue.length}${ic('arrow-right', 14)}</button></h2>${deadlineRow(late)}<small translate="no">${isRussian() ? 'Дней просрочки' : 'Days overdue'} · ${diffD(TODAY, parse(late.due))}</small></section>`
+    : '';
+  const nextCard = nextTask
+    ? `<section class="card home-next-task"><h2>${isRussian() ? 'Ближайшая личная задача' : 'Your next task'}</h2>${deadlineRow(nextTask)}<small><span translate="no">${esc(proj(nextTask.project)?.name || '')}</span> · ${esc(fmtFullDate(parse(nextTask.due)))}</small></section>`
+    : '';
   const dls = [dl('Today', 0, 0), dl('Tomorrow', 1, 1), dl('This week', 2, 7)];
   return `<div class="page home-page layout-dashboard${!cur.length ? ' home-work-empty' : ''}">
     <div class="ph"><div><h1>${greet}, ${esc(S.prefs.name.split(' ')[0])}</h1><p><span class="num">${fmtFullDate(TODAY)}</span><span class="home-greeting-context"> · Here's what's happening across your workspace.</span></p></div>
       ${S.ui.currentUser?.role === 'viewer' ? '' : `<div class="acts"><button class="btn btn-secondary hide-m" data-a="invite">${ic('user-plus', 14)}Invite member</button><button class="btn btn-secondary hide-m" data-a="newProject">${ic('folder-plus', 14)}New project</button><button class="btn btn-primary" data-a="newTask" aria-label="New task">${ic('circle-check', 16)}<span class="hide-m">New task</span></button></div>`}</div>
     <div class="seg home-view-switch" role="group" aria-label="Home view"><button data-a="setHomeView" data-view="personal" aria-pressed="${personal}" class="${personal ? 'on' : ''}">My work</button><button data-a="setHomeView" data-view="team" aria-pressed="${!personal}" class="${!personal ? 'on' : ''}">Team overview</button></div>
-    ${late ? `<section class="card home-next-task"><h2><button class="btn btn-ghost" data-a="goTasks" data-f="overdue" ${personal ? `data-assignee="${esc(D().me)}"` : ''} translate="no">${isRussian() ? 'Все просроченные' : 'All overdue tasks'} · ${lists.overdue.length}${ic('arrow-right', 14)}</button></h2>${deadlineRow(late)}<small translate="no">${isRussian() ? 'Дней просрочки' : 'Days overdue'} · ${diffD(TODAY, parse(late.due))}</small></section>` : ''}
-    ${nextTask ? `<section class="card home-next-task"><h2>${isRussian() ? 'Ближайшая личная задача' : 'Your next task'}</h2>${deadlineRow(nextTask)}<small>${esc(fmtFullDate(parse(nextTask.due)))}</small></section>` : ''}
+    ${tab === 'overdue' ? '' : lateCard}
+    ${tab === 'upcoming' ? '' : nextCard}
     <details class="home-team-summary" ${disclosureAttributes('home:workspace-summary')}><summary>Workspace summary</summary><div class="stats" style="margin-bottom:16px">
       <button class="stat" data-a="go" data-r="projects"><span class="k">${ic('folder-kanban', 14)}Active projects</span><span class="v">${activeP.length}</span><span class="d">${activeP.filter(p => p.status === 'risk').length} at risk</span></button>
       <button class="stat" data-a="goTasks" data-f="open"><span class="k">${ic('circle-dashed', 14)}Open tasks</span><span class="v">${open.length}</span><span class="d">${open.filter(t => t.assignee === D().me).length} assigned to you</span></button>
@@ -91,7 +98,8 @@ export function pageHome() {
               )
               .join('')}</div>
             <button class="ibtn ibtn-sm hide-m" data-a="go" data-r="${personal ? 'mytasks' : 'tasks'}" data-tip="${personal ? 'Open My Tasks' : 'Tasks'}" aria-label="${personal ? 'Open My Tasks' : 'Tasks'}">${ic('arrow-up-right', 15)}</button></div></div>
-${emptyPersonal ? `<div class="home-personal-empty"><span>${isRussian() ? 'Нет личных задач' : 'No personal tasks'}</span><button class="btn btn-secondary btn-sm" data-a="go" data-r="tasks">${isRussian() ? 'Посмотреть задачи команды' : 'View team tasks'}</button></div>` : cur.length ? cur.map(t => miniRow(t, { av: false })).join('') : empty(tab === 'overdue' ? 'circle-check' : 'list-checks', tab === 'overdue' ? 'Nothing overdue' : tab === 'completed' ? 'No completed tasks' : 'No upcoming tasks', tab === 'overdue' ? (personal ? 'Every task assigned to you is on schedule.' : 'No overdue team tasks.') : tab === 'completed' ? 'Completed tasks will appear here.' : personal && open.length ? (isRussian() ? `В пространстве ${uiCount(open.length, 'task')} в работе. Посмотрите задачи команды.` : `${uiCount(open.length, 'task')} open in your workspace. Explore the team's work.`) : 'Open tasks without overdue deadlines will appear here.', `${tab !== 'overdue' && lists.overdue.length ? `<button class="btn btn-secondary" data-a="set" data-k="homeTab" data-v="overdue"><span>View overdue tasks</span> (${lists.overdue.length})</button>` : personal && open.length ? '<button class="btn btn-secondary" data-a="setHomeView" data-view="team">Team overview</button>' : '<button class="btn btn-secondary" data-a="go" data-r="tasks">Browse workspace tasks</button>'}`, 'sm')}
+${tab === 'overdue' ? lateCard : tab === 'upcoming' ? nextCard : ''}
+${emptyPersonal ? `<div class="home-personal-empty"><span>${isRussian() ? 'Нет личных задач' : 'No personal tasks'}</span><button class="btn btn-secondary btn-sm" data-a="go" data-r="tasks">${isRussian() ? 'Посмотреть задачи команды' : 'View team tasks'}</button></div>` : cur.length ? cur.map(t => miniRow(t, { av: false })).join('') : featured ? '' : empty(tab === 'overdue' ? 'circle-check' : 'list-checks', tab === 'overdue' ? 'Nothing overdue' : tab === 'completed' ? 'No completed tasks' : 'No upcoming tasks', tab === 'overdue' ? (personal ? 'Every task assigned to you is on schedule.' : 'No overdue team tasks.') : tab === 'completed' ? 'Completed tasks will appear here.' : personal && open.length ? (isRussian() ? `В пространстве ${uiCount(open.length, 'task')} в работе. Посмотрите задачи команды.` : `${uiCount(open.length, 'task')} open in your workspace. Explore the team's work.`) : 'Open tasks without overdue deadlines will appear here.', `${tab !== 'overdue' && lists.overdue.length ? `<button class="btn btn-secondary" data-a="set" data-k="homeTab" data-v="overdue"><span>View overdue tasks</span> (${lists.overdue.length})</button>` : personal && open.length ? '<button class="btn btn-secondary" data-a="setHomeView" data-view="team">Team overview</button>' : '<button class="btn btn-secondary" data-a="go" data-r="tasks">Browse workspace tasks</button>'}`, 'sm')}
           ${lists[tab].length > 7 ? `<button class="addrow" style="padding-left:14px;border-top:1px solid var(--divider);border-bottom:0" data-a="go" data-r="${personal ? 'mytasks' : 'tasks'}">View all ${lists[tab].length} tasks ${ic('arrow-right', 13)}</button>` : ''}
         </section>
         <section class="panel">
@@ -109,7 +117,7 @@ ${emptyPersonal ? `<div class="home-personal-empty"><span>${isRussian() ? 'Не�
       </div>
       <div class="stack">
         ${
-          emptyPersonal && !dls.some(g => g.ts.length)
+          (emptyPersonal || nextTask) && !dls.some(g => g.ts.length)
             ? ''
             : `<section class="panel home-deadlines-panel">
           <div class="panel-h"><h2>Upcoming deadlines</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="calendar">${ic('calendar', 13)}Calendar</button></div></div>

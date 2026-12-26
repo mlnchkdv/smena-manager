@@ -12,7 +12,8 @@ import { ic } from '../core/icons.js';
 import { esc, ago } from '../core/utils.js';
 import { wbText as T, wbCount as C } from '../core/whiteboard-state.js';
 import { whiteboardDocuments, whiteboardDocument, canReadWhiteboard, canEditWhiteboard } from '../shared/whiteboards.js';
-import { whiteboardBounds, whiteboardPaintOrder, whiteboardVisibleBoard } from '../shared/project-whiteboard.js';
+import { whiteboardRoute, whiteboardShapeSvg } from '../shared/whiteboard-diagram.js';
+import { whiteboardEdgeEnd, whiteboardBounds, whiteboardPaintOrder, whiteboardVisibleBoard } from '../shared/project-whiteboard.js';
 import { projectWhiteboard } from '../views/project-whiteboard.js';
 import { disclosureAttributes } from '../ui/disclosure.js';
 import { page404 } from './errors.js';
@@ -25,6 +26,8 @@ function preview(b) {
     box = whiteboardBounds(board),
     scale = Math.min(244 / Math.max(1, box.width), 84 / Math.max(1, box.height));
   const nodes = whiteboardPaintOrder(board.nodes.slice(0, 40));
+  const marker = 'thumbnail-' + esc(b.id);
+  const stroke = Math.max(1, 1 / scale);
   const labels = new Map(),
     occupied = [];
   for (const node of [...nodes].reverse()) {
@@ -43,19 +46,23 @@ function preview(b) {
       ).slice(0, Math.max(3, Math.floor(rect.w / 6) - 1)),
     );
   }
-  return `<svg class="whiteboard-thumbnail" viewBox="0 0 260 100" aria-hidden="true"><g transform="translate(${(260 - box.width * scale) / 2},${(100 - box.height * scale) / 2}) scale(${scale}) translate(${-box.x},${-box.y})">${board.edges
+  return `<svg class="whiteboard-thumbnail" viewBox="0 0 260 100" aria-hidden="true"><defs><marker id="${marker}-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="var(--text-2)"/></marker><marker id="${marker}-dot" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4"><circle cx="3" cy="3" r="3" fill="var(--text-2)"/></marker></defs><g transform="translate(${(260 - box.width * scale) / 2},${(100 - box.height * scale) / 2}) scale(${scale}) translate(${-box.x},${-box.y})">${board.edges
     .slice(0, 60)
     .map(e => {
       const a = board.nodes.find(n => n.id === e.from),
         z = board.nodes.find(n => n.id === e.to);
-      return a && z
-        ? `<line x1="${a.x + a.width / 2}" y1="${a.y + a.height / 2}" x2="${z.x + z.width / 2}" y2="${z.y + z.height / 2}" stroke="var(--text-3)" stroke-width="${Math.max(1, 1 / scale)}"/>`
-        : '';
+      if (!a || !z) return '';
+      const end = side => {
+        const type = whiteboardEdgeEnd(e, side);
+        return type === 'none' ? '' : `marker-${side === 'from' ? 'start' : 'end'}="url(#${marker}-${esc(type)})"`;
+      };
+      const dash = e.style === 'dashed' ? [4 * stroke, 3 * stroke] : e.style === 'dotted' ? [stroke, 2 * stroke] : null;
+      return `<path d="${whiteboardRoute(a, z, e, nodes).d}" fill="none" stroke="${(e.color !== 'neutral' && colors[e.color]) || 'var(--text-3)'}" stroke-width="${stroke}" ${dash ? `stroke-dasharray="${dash.join(' ')}"` : ''} ${end('from')} ${end('to')}/>`;
     })
     .join('')}${nodes
     .map(
       n =>
-        `<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" rx="8" fill="${colors[n.color]}" fill-opacity="${n.type === 'group' ? '.12' : '.4'}" stroke="${colors[n.color]}" stroke-width="${Math.max(1, 1 / scale)}"/>${labels.has(n.id) ? `<text x="${n.x + 6 / scale}" y="${n.y + 14 / scale}" fill="var(--text)" font-size="${10 / scale}">${esc(labels.get(n.id))}</text>` : ''}`,
+        `${whiteboardShapeSvg(n, `fill="${colors[n.color]}" fill-opacity="${n.type === 'group' ? '.12' : '.4'}" stroke="${colors[n.color]}" stroke-width="${stroke}"`)}${labels.has(n.id) ? `<text ${n.shape ? 'text-anchor="middle"' : ''} x="${n.x + (n.shape ? n.width / 2 : 6 / scale)}" y="${n.y + (n.shape ? n.height / 2 + 3 / scale : 14 / scale)}" fill="var(--text)" font-size="${10 / scale}">${esc(labels.get(n.id))}</text>` : ''}`,
     )
     .join(
       '',
@@ -96,7 +103,7 @@ export function pageWhiteboards() {
   filtered.sort((a, b) => (state.sort === 'name' ? a.name.localeCompare(b.name) : String(b.editedAt || b.at).localeCompare(String(a.editedAt || a.at))));
   const shown = filtered.slice(0, state.limit),
     projects = D().projects.filter(p => !p.archived);
-  return `<div class="whiteboards-page" translate="no"><header class="whiteboards-heading compact-page-head"><div><h1>${T('Whiteboards', 'Холсты')}</h1><p class="hint">${T('Ideas, plans and visual connections in your workspace.', 'Идеи, планы и визуальные связи в рабочем пространстве.')}</p></div>${['admin', 'editor'].includes(S.ui.currentUser?.role) ? `<button class="btn btn-primary" data-a="newWhiteboard" ${project && project !== 'none' ? `data-project="${esc(project)}"` : ''}>${ic('plus', 15)}${T('New whiteboard', 'Новый холст')}</button>` : ''}</header>${collectionToolbar(`<label class="whiteboards-search">${ic('search', 15)}<input class="input" aria-label="${T('Search whiteboards', 'Поиск холстов')}" placeholder="${T('Search whiteboards', 'Поиск холстов')}" data-in="whiteboardsFilter" data-field="query" value="${esc(state.query)}"></label><button class="btn btn-secondary whiteboards-filter-trigger" data-a="whiteboardCatalogFilters">${ic('sliders-horizontal', 15)}${T('Filters', 'Фильтры')}${project || state.archive ? ' · ' + (Number(!!project) + Number(!!state.archive)) : ''}</button><div class="whiteboards-desktop-filters">${whiteboardCatalogControls(state, project, projects)}</div>`, T('Whiteboard search and filters', 'Поиск и фильтры холстов'), 'whiteboards-filters')}<p class="hint" role="status">${q || project || state.archive ? `<button class="btn btn-ghost btn-sm" data-a="resetWhiteboardCatalog">${T('Clear filters', 'Сбросить фильтры')}</button> ` : ''}${T('Shown', 'Показано')} ${shown.length} / ${filtered.length}</p><div class="whiteboards-grid" data-view="${state.view}">${shown.map(b => `<article class="whiteboard-document-card"><button class="whiteboard-document-open" data-a="openWhiteboardDocument" data-id="${esc(b.id)}">${preview(b)}<div class="whiteboard-document-info"><h2>${esc(b.name)}</h2>${b.desc ? `<p>${esc(b.desc)}</p>` : ''}<span class="hint">${esc(projectName(b))} · ${C(whiteboardCatalogInfo(b.id)?.cards ?? b.whiteboard.nodes.length, 'card')} · ${C(whiteboardCatalogInfo(b.id)?.connections ?? b.whiteboard.edges.length, 'connection')}</span>${accessBadge(b)}<small class="hint">${esc(ago(new Date(b.editedAt || b.at).getTime()))}${b.archived ? ' · ' + T('Archived', 'В архиве') : ''}</small></div></button><div class="whiteboard-document-actions">${materialFavorite('whiteboard', b)}${actions(b)}</div></article>`).join('')}</div>${!shown.length ? `<div class="whiteboards-empty">${ic('panels-top-left', 32)}<h2>${q ? T('No whiteboards match this search', 'По этому запросу холстов нет') : project || state.archive ? T('No matching whiteboards', 'Подходящих холстов нет') : T('Start with a blank canvas', 'Начните с чистого холста')}</h2> ${q ? `<button class="btn btn-secondary" data-a="clearWhiteboardQuery">${T('Clear search', 'Очистить поиск')}</button>` : project || state.archive ? `<button class="btn btn-secondary" data-a="resetWhiteboardCatalog">${T('Clear filters', 'Сбросить фильтры')}</button>` : `<p>${T('Create an independent whiteboard, or associate it with a project to inherit its access.', 'Создайте самостоятельный холст или свяжите его с проектом, чтобы наследовать его доступ.')}</p>`}</div>` : ''}${filtered.length > shown.length ? `<button class="btn btn-secondary" data-a="moreWhiteboards">${T('Show more', 'Показать ещё')}</button>` : ''}</div>`;
+  return `<div class="whiteboards-page" translate="no"><header class="whiteboards-heading compact-page-head"><div><h1>${T('Whiteboards', 'Холсты')}</h1><p class="hint">${T('Ideas, plans and visual connections in your workspace.', 'Идеи, планы и визуальные связи в рабочем пространстве.')}</p></div>${['admin', 'editor'].includes(S.ui.currentUser?.role) ? `<button class="btn btn-primary" data-a="newWhiteboard" ${project && project !== 'none' ? `data-project="${esc(project)}"` : ''}>${ic('plus', 15)}${T('New whiteboard', 'Новый холст')}</button>` : ''}</header>${collectionToolbar(`<label class="whiteboards-search">${ic('search', 15)}<input class="input" aria-label="${T('Search whiteboards', 'Поиск холстов')}" placeholder="${T('Search whiteboards', 'Поиск холстов')}" data-in="whiteboardsFilter" data-field="query" value="${esc(state.query)}"></label><button class="btn btn-secondary whiteboards-filter-trigger" data-a="whiteboardCatalogFilters">${ic('sliders-horizontal', 15)}${T('Filters', 'Фильтры')}${project || state.archive ? ' · ' + (Number(!!project) + Number(!!state.archive)) : ''}</button><div class="whiteboards-desktop-filters">${whiteboardCatalogControls(state, project, projects)}</div>`, T('Whiteboard search and filters', 'Поиск и фильтры холстов'), 'whiteboards-filters')}<p class="hint" role="status">${q || project || state.archive ? `<button class="btn btn-ghost btn-sm" data-a="resetWhiteboardCatalog">${T('Clear filters', 'Сбросить фильтры')}</button> ` : ''}${T('Shown', 'Показано')} ${shown.length} / ${filtered.length}</p><div class="whiteboards-grid" data-view="${state.view}">${shown.map(b => `<article class="whiteboard-document-card"><button class="whiteboard-document-open" data-a="openWhiteboardDocument" data-id="${esc(b.id)}">${preview(b)}<div class="whiteboard-document-info"><h2>${esc(b.name)}</h2>${b.desc ? `<p>${esc(b.desc)}</p>` : ''}<span class="hint">${projectName(b).trim() === b.name.trim() ? '' : esc(projectName(b)) + ' · '}${C(whiteboardCatalogInfo(b.id)?.cards ?? b.whiteboard.nodes.length, 'card')} · ${C(whiteboardCatalogInfo(b.id)?.connections ?? b.whiteboard.edges.length, 'connection')}</span>${accessBadge(b)}<small class="hint">${esc(ago(new Date(b.editedAt || b.at).getTime()))}${b.archived ? ' · ' + T('Archived', 'В архиве') : ''}</small></div></button><div class="whiteboard-document-actions">${materialFavorite('whiteboard', b)}${actions(b)}</div></article>`).join('')}</div>${!shown.length ? `<div class="whiteboards-empty">${ic('panels-top-left', 32)}<h2>${q ? T('No whiteboards match this search', 'По этому запросу холстов нет') : project || state.archive ? T('No matching whiteboards', 'Подходящих холстов нет') : T('Start with a blank canvas', 'Начните с чистого холста')}</h2> ${q ? `<button class="btn btn-secondary" data-a="clearWhiteboardQuery">${T('Clear search', 'Очистить поиск')}</button>` : project || state.archive ? `<button class="btn btn-secondary" data-a="resetWhiteboardCatalog">${T('Clear filters', 'Сбросить фильтры')}</button>` : `<p>${T('Create an independent whiteboard, or associate it with a project to inherit its access.', 'Создайте самостоятельный холст или свяжите его с проектом, чтобы наследовать его доступ.')}</p>`}</div>` : ''}${filtered.length > shown.length ? `<button class="btn btn-secondary" data-a="moreWhiteboards">${T('Show more', 'Показать ещё')}</button>` : ''}</div>`;
 }
 A.toggleCanvasToolbar = el => {
   S.ui.canvasToolsFor = S.ui.canvasToolsFor === el.dataset.id ? null : el.dataset.id;

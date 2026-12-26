@@ -227,6 +227,34 @@
   display: none;
 }
 
+@media (min-width: 641px) and (max-width: 900px), (min-width: 641px) and (any-pointer: coarse) {
+  main
+    :is(
+      .ph,
+      .toolbar,
+      .seg,
+      .knowledge-content-actions,
+      .knowledge-results-actions,
+      .knowledge-main-search,
+      .knowledge-filter-options,
+      .graph-controls,
+      .graph-page .page-introduction,
+      .graph-toolbar,
+      .graph-page .page-head,
+      .graph-query-field,
+      .graph-find,
+      .graph-page .row,
+      .topbar
+    )
+    :is(.btn, .ibtn, .input, .select-btn, button.pillbtn, .tl-date-picker, .seg button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  main :is(.toolbar, .seg, .knowledge-content-actions, .ph .acts) {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 640px) {
   .drawer:not(.knowledge-drawer) .drawer-h:has(> .pillbtn) {
     padding-inline: 6px;

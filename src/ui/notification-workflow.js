@@ -9,7 +9,7 @@ A.notificationEvents = () => {
   A.go({ dataset: { r: 'notifications' } });
 };
 export function notificationModes(requests) {
-  return `<div class="seg event-modes" role="group" translate="no" aria-label="${isRussian() ? 'Центр событий' : 'Event center'}"><button data-a="notificationRequests" class="${requests ? 'on' : ''}" aria-pressed="${requests}">${isRussian() ? 'Входящие' : 'Inbox'}</button><button data-a="notificationEvents" class="${!requests ? 'on' : ''}" aria-pressed="${!requests}">${isRussian() ? 'История' : 'History'}</button></div>`;
+  return `<div class="seg event-modes" role="group" translate="no" aria-label="${isRussian() ? 'Центр событий' : 'Event center'}"><button data-a="notificationRequests" class="${requests ? 'on' : ''}" aria-pressed="${requests}">${isRussian() ? 'Входящие' : 'Inbox'}</button><button data-a="notificationEvents" class="${!requests ? 'on' : ''}" aria-pressed="${!requests}">${isRussian() ? 'Уведомления' : 'Notifications'}</button></div>`;
 }
 import { pageIntroduction } from './page-introduction.js';
 import { isRussian } from '../core/i18n.js';

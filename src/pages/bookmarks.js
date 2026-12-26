@@ -86,7 +86,7 @@ function bookmarkCard(link, folders, readOnly) {
   const folder = folders.find(item => item.id === link.folder);
   const importance = IMPORTANCE[link.importance] || IMPORTANCE.medium;
   const latest = Math.max(0, ...(link.pageSnapshots || []).map(s => Date.parse(s.capturedAt) || 0));
-  const copyDate = latest ? new Date(latest).toLocaleDateString(kc('en-GB', 'ru-RU'), { day: 'numeric', month: 'short' }) : '';
+  const copyDate = latest ? new Date(latest).toLocaleDateString(kc('en-GB', 'ru-RU'), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const host = link.site_name || parsed.hostname.replace(/^www\./, '');
   const actionName = action => actionLabel(action, link.title || host, [folder?.name, parsed.hostname].filter(Boolean).join(' / '));
   return `<article aria-labelledby="bookmark-title-${esc(link.id)}" class="bookmark-card ${link.is_read ? 'is-read' : 'is-unread'} ${!readOnly && S.ui.bookmarkSelecting ? 'is-selectable' : ''}">${readOnly || !S.ui.bookmarkSelecting ? '' : `<label class="bookmark-select"><input type="checkbox" data-in="bookmarkSelect" data-id="${esc(link.id)}" aria-label="${esc(kc('Select bookmark', 'Выбрать закладку') + ': ' + (link.title || host))}" ${S.ui.bookmarkSelection?.includes(link.id) ? 'checked' : ''}></label>`}
@@ -102,7 +102,7 @@ function bookmarkCard(link, folders, readOnly) {
       .join(
         '',
       )}${link.tags?.length > 2 ? `<span class="hint" title="${esc(link.tags.slice(2).join(', '))}">+${link.tags.length - 2}</span>` : ''}${folder ? `<span class="chip bookmark-folder-chip" title="${esc(folder.name)}">${ic('folder', 11)}<span class="trunc">${esc(folder.name)}</span></span>` : ''}</div>
-    <div class="bookmark-preview-row" translate="no">${link.pageSnapshots?.length || !readOnly ? `<button class="bookmark-save-state" data-a="viewBookmarkPage" data-id="${esc(link.id)}" ${link.pageSnapshots?.length ? '' : 'data-capture="true"'}>${ic(link.pageSnapshots?.length ? 'archive' : 'archive-restore', 14)}${link.pageSnapshots?.length ? (copyDate ? kc('Copy · ', 'Копия · ') + copyDate : kc('Open copy', 'Открыть копию')) : kc('Save copy', 'Сохранить копию')}</button>` : `<span class="bookmark-save-state">${kc('Link only', 'Только ссылка')}</span>`}<a class="bookmark-original" href="${esc(parsed.toString())}" target="_blank" rel="noopener noreferrer" aria-label="${esc(kc('Open original: ', 'Открыть оригинал: ') + (link.title || host))}">${kc('Original', 'Оригинал')}${ic('arrow-up-right', 13)}</a></div>
+    <div class="bookmark-preview-row" translate="no">${link.pageSnapshots?.length || !readOnly ? `<button class="bookmark-save-state" data-a="viewBookmarkPage" data-id="${esc(link.id)}" ${link.pageSnapshots?.length ? '' : 'data-capture="true"'}>${ic(link.pageSnapshots?.length ? 'archive' : 'archive-restore', 14)}${link.pageSnapshots?.length ? (copyDate ? kc('Saved · ', 'Копия от ') + copyDate : kc('Open copy', 'Открыть копию')) : kc('Save copy', 'Сохранить копию')}</button>` : `<span class="bookmark-save-state">${kc('Link only', 'Только ссылка')}</span>`}<a class="bookmark-original" href="${esc(parsed.toString())}" target="_blank" rel="noopener noreferrer" aria-label="${esc(kc('Open original: ', 'Открыть оригинал: ') + (link.title || host))}">${kc('Original', 'Оригинал')}${ic('arrow-up-right', 13)}</a></div>
     <div class="bookmark-card-foot"><div class="bookmark-card-meta"><span id="bookmark-reading-${esc(link.id)}" class="bookmark-read-state" translate="no" title="${kc('Shared across workspace members; favorites are personal.', 'Общий для участников пространства; избранное — личное.')}">${link.readingStatus === 'reading' ? kc('In progress', 'В работе') : link.is_read ? kc('Processed', 'Разобрано') : kc('To read', 'Прочитать')}</span><span>${ic('clock-3', 12)}${ago(new Date(link.updated_at || link.created_at).getTime())}</span></div><div class="bookmark-card-actions">${materialFavorite('bookmark', link)}${
       readOnly
         ? `<details class="bookmark-action-menu ui-menu"><summary aria-label="${actionName('More actions')}">${ic('ellipsis', 16)}</summary><div><a class="btn btn-ghost btn-sm" href="${esc(parsed.toString())}" target="_blank" rel="noopener noreferrer" translate="no">${ic('arrow-up-right', 14)}${kc('Original', 'Оригинал')}</a><button class="btn btn-ghost btn-sm" data-a="bookmarkConnections" data-id="${esc(link.id)}">${ic('network', 14)}Connections</button><button class="btn btn-ghost btn-sm" data-a="copyBookmark" data-id="${esc(link.id)}">${ic('copy', 14)}Copy link</button></div></details>`
@@ -269,7 +269,7 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
     <nav class="bookmark-location" aria-label="${kc('Bookmark location', 'Расположение закладок')}" translate="no">${folderNavigation('bookmarks', folderFilter === 'all' ? null : { folder: folderIndex.get(folderFilter)?.parentId || 'all' })}${folderFilter === 'all' ? `<strong>${kc('All bookmarks', 'Все закладки')}</strong>` : `<button class="btn btn-ghost btn-sm" data-a="collectionFolderUp" data-kind="bookmarks" data-folder="all">${kc('All bookmarks', 'Все закладки')}</button><span aria-hidden="true">/</span>${bookmarkCrumbs}`}</nav>
     ${!readOnly && filtered.length ? (S.ui.bookmarkSelecting ? `<div class="bookmark-bulk row" style="flex-wrap:wrap;gap:8px"><label class="row"><input type="checkbox" data-in="bookmarkSelectPage" ${filtered.every(item => S.ui.bookmarkSelection?.includes(item.id)) ? 'checked' : ''}>${kc('Select page', 'Выбрать страницу')}</label><span role="status">${kc('Selected: ', 'Выбрано: ')}${S.ui.bookmarkSelection?.length || 0}</span><button class="btn btn-secondary" data-a="bookmarkBatch" ${!S.ui.bookmarkSelection?.length ? 'disabled' : ''}>${kc('Actions', 'Действия')}</button><button class="btn btn-ghost" data-a="clearBookmarkSelection">${kc('Done', 'Готово')}</button></div>` : `<button class="btn btn-secondary btn-sm" data-a="startBookmarkSelection" translate="no">${ic('list-checks', 16)}${kc('Select', 'Выбрать')}</button>`) : ''}
     ${filtered.length ? `<span class="hint num bookmark-result-count" role="status">${page.page * 60 + 1}–${page.page * 60 + filtered.length} / ${page.total}</span>` : ''}
-    ${filtersApplied ? `<button class="btn btn-ghost btn-sm" data-a="resetBookmarkFilters" translate="no">${kc('Reset filters', 'Сбросить фильтры')}</button>` : ''}
+    ${filtersApplied && (filtered.length || !filteredEmpty) ? `<button class="btn btn-ghost btn-sm" data-a="resetBookmarkFilters" translate="no">${kc('Reset filters', 'Сбросить фильтры')}</button>` : ''}
     </div>
     ${S.ui.bookmarkSelectionNotice ? `<p class="hint" role="status">${kc('Selection cleared because the view changed.', 'Выбор снят после изменения представления.')}</p>` : ''}`
         : ''
@@ -279,19 +279,30 @@ ${collectionHeader(`<div><h1>Bookmarks</h1><p class="page-description">Shared li
         ? `<div class="bookmark-grid ${layout === 'list' ? 'is-list' : layout === 'compact' ? 'is-compact' : ''}">${filtered.map(link => bookmarkCard(link, folders, readOnly)).join('')}</div>${paginationHtml(page, 'bookmarks')}`
         : empty(
             'bookmark-x',
-            filteredEmpty ? kc('No matching bookmarks', 'Закладки не найдены') : scope === 'archived' ? 'No archived bookmarks' : 'No bookmarks found',
             filteredEmpty
-              ? kc('Change the search or reset the filters.', 'Измените запрос или сбросьте фильтры.')
+              ? kc('No matching bookmarks', 'Закладки не найдены')
+              : scope === 'archived'
+                ? 'No archived bookmarks'
+                : readOnly
+                  ? 'No bookmarks found'
+                  : kc('Save your first link', 'Сохраните первую ссылку'),
+            filteredEmpty
+              ? query
+                ? kc(`No results for “${query}”.`, `По запросу «${query}» ничего не найдено.`)
+                : kc('Change the search or reset the filters.', 'Измените запрос или сбросьте фильтры.')
               : scope === 'archived'
                 ? kc('Archived bookmarks will appear here.', 'Здесь появятся закладки, перенесённые в архив.')
                 : readOnly
                   ? 'An editor can add the first shared bookmark.'
-                  : 'Add the first useful resource for your team.',
-            query
-              ? `<button class="btn btn-secondary" data-a="searchBookmarkArchives" translate="no">${ic('search', 16)}${kc('Search saved pages', 'Поиск по сохранённым страницам')}</button>`
-              : readOnly || filteredEmpty || scope === 'archived'
+                  : kc('Paste a URL to preview it before saving.', 'Вставьте адрес страницы и проверьте описание перед сохранением.'),
+            (filteredEmpty
+              ? `<button class="btn btn-secondary" data-a="resetBookmarkFilters" translate="no">${kc('Reset filters', 'Сбросить фильтры')}</button>`
+              : readOnly || scope === 'archived'
                 ? ''
-                : '',
+                : `<button class="btn btn-primary" data-a="newBookmark" translate="no">${kc('Paste a link', 'Вставить ссылку')}</button>`) +
+              (query
+                ? `<button class="btn btn-secondary" data-a="searchBookmarkArchives" translate="no">${ic('search', 16)}${kc('Search saved pages', 'Поиск по сохранённым страницам')}</button>`
+                : ''),
           )
     }
   </div>`;

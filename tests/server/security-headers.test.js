@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { CONTENT_SECURITY_POLICY, CYTOSCAPE_STYLE_HASH, GOOGLE_BUTTON_STYLE_HASH, HTTP_SECURITY_HEADERS } from '../../src/shared/http-security.js';
+import {
+  CONTENT_SECURITY_POLICY,
+  CYTOSCAPE_STYLE_HASH,
+  GOOGLE_BUTTON_STYLE_HASH,
+  GOOGLE_GSI_STYLE_HASH,
+  HTTP_SECURITY_HEADERS,
+} from '../../src/shared/http-security.js';
 
 test('application security headers restrict active and privileged browser content', () => {
   const directives = Object.fromEntries(
@@ -20,6 +26,8 @@ test('application security headers restrict active and privileged browser conten
   assert.doesNotMatch(directives['style-src-elem'], /'unsafe-inline'/);
   assert.ok(directives['style-src'].includes(GOOGLE_BUTTON_STYLE_HASH));
   assert.ok(directives['style-src-elem'].includes(GOOGLE_BUTTON_STYLE_HASH));
+  assert.ok(directives['style-src'].includes(GOOGLE_GSI_STYLE_HASH));
+  assert.ok(directives['style-src-elem'].includes(GOOGLE_GSI_STYLE_HASH));
   assert.ok(directives['style-src'].includes(CYTOSCAPE_STYLE_HASH));
   assert.ok(directives['style-src-elem'].includes(CYTOSCAPE_STYLE_HASH));
   assert.doesNotMatch(directives['script-src'], /'unsafe-inline'|'unsafe-eval'/);
