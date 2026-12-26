@@ -77,7 +77,32 @@ function fileCard(file) {
     .split('.')
     .pop()
     .toLowerCase();
-  const textual = isHtmlFile(file) || ['txt', 'md', 'markdown', 'json', 'csv', 'log'].includes(extension);
+  const textual =
+    isHtmlFile(file) ||
+    [
+      'txt',
+      'md',
+      'markdown',
+      'json',
+      'csv',
+      'log',
+      'zip',
+      'rar',
+      '7z',
+      'tar',
+      'gz',
+      'bz2',
+      'xz',
+      'doc',
+      'docx',
+      'xls',
+      'xlsx',
+      'ppt',
+      'pptx',
+      'rtf',
+      'odt',
+      'ods',
+    ].includes(extension);
   const preview = textual
     ? `<span class="workspace-file-text-type" aria-hidden="true">${ic(fileMeta(file).i, 23)}<small translate="no">${esc(isHtmlFile(file) ? 'HTML' : extension === 'markdown' ? 'MD' : extension.toUpperCase())}</small></span>`
     : filePrev(file);
@@ -85,7 +110,7 @@ function fileCard(file) {
     ${fileSelectButton(file)}
     <button class="workspace-file-open" data-a="previewFile" data-id="${file.id}"><span class="sr">${tr('Open')} </span>
       ${preview}
-      <span class="fi"><span id="file-card-title-${esc(file.id)}" class="fn trunc" translate="no" title="${esc(file.name)}">${compactFileTitle(file.name)}</span><span class="fm trunc"><span ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span> · ${esc(fsize(file.bytes, file.size))} · ${ago(file.at)}</span>${fileMatchHint(file)}</span>
+      <span class="fi"><span id="file-card-title-${esc(file.id)}" class="fn trunc" translate="no" title="${esc(file.name)}">${compactFileTitle(file.name)}</span><span class="fm trunc"><span translate="no">${esc(fsize(file.bytes, file.size))}</span> · ${ago(file.at)} · <span ${author ? 'translate="no"' : ''}>${esc(author?.name || 'Unknown member')}</span></span>${fileMatchHint(file)}</span>
     </button>
     <div class="workspace-file-card-foot"><div class="workspace-file-card-context">${textFileLocation(file, linkedTask)}</div><span class="sp"></span>${materialFavorite('file', file)}<button class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="file" data-id="${file.id}" aria-label="${actionLabel('File options', file.name, fileContext(file))}" title="${actionLabel('File options', file.name, fileContext(file))}">${ic('ellipsis', 13)}</button></div>
   </article>`;
