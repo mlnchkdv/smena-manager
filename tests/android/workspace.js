@@ -160,14 +160,25 @@ async function backInSection(route, button, overlay) {
   await check(route);
 }
 async function checkSearchBack(selector) {
+  const waitForKeyboard = async shown => {
+    // The resized WebView can report its final height before the IME has
+    // finished handling Back. Check Android's own state before the next key.
+    for (let i = 0; i < 20; i++) {
+      if (adb('shell', 'dumpsys', 'input_method').includes('mInputShown=' + shown)) return;
+      await delay(100);
+    }
+    assert.fail('Unexpected keyboard state while testing ' + selector);
+  };
   const field = page.locator(selector);
   const url = page.url();
   const height = await page.evaluate(() => innerHeight);
   await field.click();
   await field.fill('3DGS');
   await page.waitForFunction(h => innerHeight < h - 120, height);
+  await waitForKeyboard(true);
   adb('shell', 'input', 'keyevent', 'BACK');
   await page.waitForFunction(h => innerHeight >= h - 2, height);
+  await waitForKeyboard(false);
   assert.equal(await field.inputValue(), '3DGS', 'First Back should only hide the keyboard');
   adb('shell', 'input', 'keyevent', 'BACK');
   await page.waitForFunction(id => document.querySelector(id)?.value === '', selector);

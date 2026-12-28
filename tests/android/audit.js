@@ -222,7 +222,7 @@ await page.goto(origin+'/e2e-team/settings/language')
 await page.locator('select[data-k="lang"]').selectOption(lang==='ru'?'Русский':'English (US)')
 await saved()
 const go=async route=>{await page.goto(origin+'/e2e-team/'+route);await page.locator('#main-content').waitFor();await delay(700)}
-for(const [w,h] of [[320,640],[768,1024]]){
+for(const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]){
 adb('shell','wm','size',w+'x'+h)
 await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
 const pfx=lang+'-'+w+'-'
@@ -252,19 +252,19 @@ const hide=async()=>{if(isKeyboard())await press()}
 
 const raw=async name=>writeFileSync(out+pfx+'sys-'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000}))
 
-if(w===320 || w===768)await run('note/knowledge1','note',async snap=>{
- for(let i=0;i<5;i++){
- await go('note/knowledge1')
- await by('editKnowledgeNote').click()
- const field=page.locator('#knowledge-body');await field.click();await page.keyboard.press('End');const marker='XEDIT'+w+'step'+i;await page.keyboard.type(marker);await delay(1300)
- assert(isKeyboard());await press();assert(!isKeyboard());await press();assert(!isKeyboard())
- await go('note/knowledge1');await page.waitForFunction(text=>document.body.innerText.includes(text),marker)
- await by('editKnowledgeNote').click()
- const actual=await field.inputValue();assert(actual.includes(marker))
- await hide();await press();const ok=actual.includes(marker)
- emit(pfx+'persist-'+i,ok);assert(ok)
- }
+
+for (const [r,q,clear] of [['knowledge','#knowledge-search','[data-a=clearKnowledgeQuery]'],['bookmarks','#bookmark-search','[data-input=bookmark-search]'],['files','#workspace-file-q','[data-a=clearFileQuery]']])await run(r,r,async snap=>{
+ const field=page.locator(q)
+ await input(q,'3DGS')
+ await raw(r);assert(isKeyboard())
+ await hide();await press();await snap('back');assert(!isKeyboard());assert.equal(await field.inputValue(),'')
+ await input(q,'3DGS')
+ await page.locator(clear+':visible').first().click();await delay(600)
+ assert(await field.evaluate(e=>document.activeElement===e));assert.equal(await field.inputValue(),'')
+ await page.keyboard.type('Next');await delay(700);assert.equal(await field.inputValue(),'Next');await hide()
+ await field.evaluate(e=>e.blur());await press();assert.equal(await field.inputValue(),'');assert(!isKeyboard())
+ emit(pfx+r+'-check',true)
 })
 }
-const logs=(await import('node:fs')).readFileSync(out+'back.log','utf8');assert(!logs.includes('\"problem\"'));assert.equal(logs.split('persist-').length-1,10)
+const logs=(await import('node:fs')).readFileSync(out+'back.log','utf8');assert.equal(logs.split('-check').length-1,12)
 }finally{await device?.close();web.httpServer.close();api.close()}

@@ -459,6 +459,9 @@ IN.knowledgeQuery = el => {
   S.ui.knowledgeOffset = 0;
   S.ui.knowledgeQuery = el.value;
   render();
+  // The Android renderer restores the selection synchronously. A late focus
+  // request can otherwise show the keyboard again after system Back.
+  if (globalThis.SmenaSession) return;
   requestAnimationFrame(() => {
     const input = document.querySelector('[data-in="knowledgeQuery"]');
     if (input) {
@@ -935,7 +938,7 @@ IN.bookmarkQuery = el => {
   const typing = document.activeElement === el;
   S.ui.bookmarkQuery = el.value;
   render();
-  if (!typing) return;
+  if (!typing || globalThis.SmenaSession) return;
   requestAnimationFrame(() => {
     const input = document.querySelector('[data-in="bookmarkQuery"]');
     if (input) {
