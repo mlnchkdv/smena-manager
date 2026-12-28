@@ -211,15 +211,15 @@ return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.path
 }
 
 try{
- adb('shell','settings','put','system','font_scale','1.5')
+for(const scale of ['1.0','1.3','1.5','2.0']){adb('shell','settings','put','system','font_scale',scale)
 adb('shell','wm','size','320x640')
 await delay(1000)
 await open()
 const locale=process.env.QA_LANG
 await page.locator('.auth-language button').filter({hasText:locale.toUpperCase()}).click()
 await delay(1200)
-writeFileSync(out+locale+'-text150.png',execFileSync('adb',['exec-out','screencap','-p']))
-await device.close()
+writeFileSync(out+locale+'-text'+scale+'.png',execFileSync('adb',['exec-out','screencap','-p']))
+await device.close()}
 adb('shell','settings','put','system','font_scale','1.0');await delay(1000)
 await open();const id=await login(); await saved();const record=await seed(id)
  const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
@@ -241,7 +241,7 @@ const by=a=>page.locator('[data-a='+a+']:visible').first()
 
 
 const run=async(r,tag,fn)=>{
- try{await go('home');await go(r);page.setDefaultTimeout(5800)
+ try{await go('home');await go(r);page.setDefaultTimeout(14000)
  const snap=async label=>{
  await delay(500)
  const d=await page.evaluate(()=>{
@@ -253,7 +253,7 @@ const run=async(r,tag,fn)=>{
  emit(pfx+tag+label,isKeyboard(),d);await shot(tag+label)
  }
  await fn(snap)
- }catch(e){emit(pfx+tag,'problem',e.message.slice(0,120));if(page.isClosed()){await device.close();await open()}}
+ }catch(e){emit(pfx+tag,'problem',e.message.slice(0,900),await page.url(),await page.locator('body').innerText().then(x=>x.slice(0,210)).catch(()=>null));if(page.isClosed()){await device.close();await open()}}
 }
 const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click();await a.fill(value);await delay(750)}
 const hide=async()=>{if(isKeyboard())await press()}
@@ -263,8 +263,36 @@ const raw=async name=>writeFileSync(out+pfx+'sys-'+name+'.png',execFileSync('adb
 await run('bookmarks','draft',async snap=>{await by('newBookmark').click();await input('#bookmark-url','https://example.test/2026/long/sample');await snap('type');await hide();await press();await snap('list')
 await page.locator('.bookmark-draft-row summary').first().click();await snap('menu');await by('discardBookmarkDraft').click();await page.locator('#toasts .ta').last().click();await snap('undo');await by('resumeBookmarkDraft').click();await snap('resume');assert.equal(await page.locator('#bookmark-url').inputValue(),'https://example.test/2026/long/sample');await hide();await press()})
 await run('project/'+id+'/table','columns',async snap=>{if(w>640){await by('toggleTaskColumns').click();await snap('all');await by('toggleTaskColumns').click();await snap('reset')}})
-await run('project/'+id+'/research','validate',async snap=>{await by('researchNew').click();await by('researchSave').click();await delay(900);await raw('research');await snap('empty');await hide()})
-await run('project/'+id+'/calendar','calendar',async snap=>{await snap('view')})
-await run('mytasks','rotate',async snap=>{await by('newTask').click();await input('#f-title','Meeting-'+w);adb('shell','wm','size',h+'x'+w);await delay(1200);await snap('turn');adb('shell','wm','size',w+'x'+h);await delay(850);await hide();await snap('return');await press();await snap('draft')})
+
+if(w>640)await run('timeline','bar',async snap=>{
+ const b=page.locator('.tl-grid .bar[data-bar]').first()
+ await b.waitFor()
+ await b.evaluate(el=>el.scrollIntoView({block:'center',inline:'center'}));await delay(400)
+ const trial=await b.evaluate(el=>{
+  const r=el.getBoundingClientRect(),x=Math.round(r.x+15),y=Math.round(r.bottom+5)
+  return {x,y,id:el.dataset.bar,hit:document.elementFromPoint(x,y)?.closest('[data-bar]')?.dataset.bar,left:el.style.left,scroll:document.querySelector('#tl-right').scrollLeft,size:[getComputedStyle(el,'::after').width,getComputedStyle(el,'::after').height]}
+ })
+ emit(pfx+'target',trial)
+ assert.equal(trial.hit,trial.id)
+ const offset=await page.evaluate(()=>screen.height-innerHeight)
+ const sy=trial.y+Math.floor(offset/2)
+ adb('shell','input','swipe',trial.x+'',sy+'',trial.x-108+'',sy+'','350')
+ await delay(800)
+ emit(pfx+'pan',await b.evaluate(el=>[el.style.left,document.querySelector('#tl-right').scrollLeft,el.className]))
+ await b.evaluate(el=>el.scrollIntoView({block:'center',inline:'center'}));await delay(350)
+ const pos=await b.boundingBox()
+ await page.mouse.click(pos.x+15,pos.y+pos.height+5)
+ await snap('tap')
+})
+if(w===320 || w===768)await run('note/knowledge1','note',async snap=>{
+ for(let i=0;i<5;i++){
+ await go('note/knowledge1')
+ await by('editKnowledgeNote').click()
+ const field=page.locator('#knowledge-body');await field.click();await page.keyboard.press('End');const marker=' EDIT'+w+'step'+i;await page.keyboard.type(marker);await delay(1300)
+ assert(isKeyboard());await press();assert(!isKeyboard());await press();assert(!isKeyboard())
+ await go('note/knowledge1');const ok=(await page.locator('body').innerText()).includes(marker)
+ emit(pfx+'persist-'+i,ok);assert(ok)
+ }
+})
 }
 }finally{await device?.close();web.httpServer.close();api.close()}

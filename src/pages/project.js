@@ -104,7 +104,10 @@ export function taskViewBody(type, ts, key, p) {
       viewToolbar(key, { compact: true, right: addBtn }) +
       `<div class="list-wrap">${noTasks ? emptyAll : !ts.length ? emptyFilter : listHtml(groupTasks(ts, v.group), key, { project: p.id })}</div>`
     );
-  if (type === 'table') return viewToolbar(key, { cols: true, compact: true, right: (noTasks ? '': projectColumnToggle(key)) + addBtn }) + (noTasks ? emptyAll : tableHtml(ts, key, p));
+  if (type === 'table')
+    return (
+      viewToolbar(key, { cols: true, compact: true, right: (noTasks ? '' : projectColumnToggle(key)) + addBtn }) + (noTasks ? emptyAll : tableHtml(ts, key, p))
+    );
   if (type === 'calendar')
     return viewToolbar(key, { group: false, compact: true, calendar: true, right: addBtn }) + calendarHtml(ts, { key, project: p.id, events: true });
   if (type === 'timeline') return viewToolbar(key, { group: false, sort: false, right: addBtn, extra: tlControls(key) }) + timelineHtml(ts, key, p);
