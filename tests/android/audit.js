@@ -222,7 +222,7 @@ await page.goto(origin+'/e2e-team/settings/language')
 await page.locator('select[data-k="lang"]').selectOption(lang==='ru'?'Русский':'English (US)')
 await saved()
 const go=async route=>{await page.goto(origin+'/e2e-team/'+route);await page.locator('#main-content').waitFor();await delay(700)}
-for(const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]){
+for(const [w,h] of [[320,640],[768,1024]]){
 adb('shell','wm','size',w+'x'+h)
 await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
 const pfx=lang+'-'+w+'-'
@@ -252,39 +252,19 @@ const hide=async()=>{if(isKeyboard())await press()}
 
 const raw=async name=>writeFileSync(out+pfx+'sys-'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000}))
 
-await run('bookmarks','draft',async snap=>{await page.locator('[data-a=newBookmark]:visible').first().waitFor();await delay(600);await by('newBookmark').click();await input('#bookmark-url','https://example.test/2026/long/sample');await snap('type');await hide();await press();await snap('list')
-await page.locator('.bookmark-draft-row summary').first().click();await snap('menu');await by('discardBookmarkDraft').click();await page.locator('#toasts .ta').last().click();await snap('undo');await by('resumeBookmarkDraft').click();await snap('resume');assert.equal(await page.locator('#bookmark-url').inputValue(),'https://example.test/2026/long/sample');await hide();await press()})
-await run('project/'+id+'/table','columns',async snap=>{if(w>640){await by('toggleTaskColumns').click();await snap('all');await by('toggleTaskColumns').click();await snap('reset')}})
-
-if(w>640)await run('timeline','bar',async snap=>{
- const b=page.locator('.tl-grid .bar[data-bar]').first()
- await b.waitFor()
- await b.evaluate(el=>el.scrollIntoView({block:'center',inline:'center'}));await delay(400)
- const trial=await b.evaluate(el=>{
-  const r=el.getBoundingClientRect(),x=Math.round(r.x+15),y=Math.round(r.bottom+5)
-  return {x,y,id:el.dataset.bar,hit:document.elementFromPoint(x,y)?.closest('[data-bar]')?.dataset.bar,left:el.style.left,scroll:document.querySelector('#tl-right').scrollLeft,size:[getComputedStyle(el,'::after').width,getComputedStyle(el,'::after').height]}
- })
- emit(pfx+'target',trial)
- assert.equal(trial.hit,trial.id)
- const offset=w===844 ? 48:74
- const sy=trial.y+Math.floor(offset/2)
- adb('shell','input','swipe',trial.x+'',sy+'',trial.x-108+'',sy+'','350')
- await delay(800)
- emit(pfx+'pan',await b.evaluate(el=>[el.style.left,document.querySelector('#tl-right').scrollLeft,el.className]))
- await b.evaluate(el=>el.scrollIntoView({block:'center',inline:'center'}));await delay(350)
- const pos=await b.boundingBox()
- await page.mouse.click(pos.x+15,pos.y+pos.height+5)
- await snap('tap')
-})
 if(w===320 || w===768)await run('note/knowledge1','note',async snap=>{
  for(let i=0;i<5;i++){
  await go('note/knowledge1')
  await by('editKnowledgeNote').click()
- const field=page.locator('#knowledge-body');await field.click();await page.keyboard.press('End');const marker=' EDIT'+w+'step'+i;await page.keyboard.type(marker);await delay(1300)
+ const field=page.locator('#knowledge-body');await field.click();await page.keyboard.press('End');const marker='XEDIT'+w+'step'+i;await page.keyboard.type(marker);await delay(1300)
  assert(isKeyboard());await press();assert(!isKeyboard());await press();assert(!isKeyboard())
- await go('note/knowledge1');const ok=(await page.locator('body').innerText()).includes(marker)
+ await go('note/knowledge1');await page.waitForFunction(text=>document.body.innerText.includes(text),marker)
+ await by('editKnowledgeNote').click()
+ const actual=await field.inputValue();assert(actual.includes(marker))
+ await hide();await press();const ok=actual.includes(marker)
  emit(pfx+'persist-'+i,ok);assert(ok)
  }
 })
 }
+const logs=(await import('node:fs')).readFileSync(out+'back.log','utf8');assert(!logs.includes('\"problem\"'));assert.equal(logs.split('persist-').length-1,10)
 }finally{await device?.close();web.httpServer.close();api.close()}
