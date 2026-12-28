@@ -272,19 +272,21 @@ document.addEventListener('keydown', e => {
       A.clearGraphQuery(null, false);
       return;
     }
+    // The IME resize or an arriving result can replace the focused input.
+    // Android dispatches Back to the new active element, sometimes the body.
     if (
       globalThis.SmenaSession &&
-      S.ui.fileQ &&
-      !S.ui.drawer &&
-      !S.ui.mnav &&
-      (t.id === 'workspace-file-q' || !typing) &&
-      document.getElementById('workspace-file-q')?.getClientRects().length &&
-      !document.querySelector('.files-filter-options[open], .ui-menu[open]')
+      !document.querySelector('.files-filter-options[open], .knowledge-filter-options[open], .knowledge-view-options[open], .ui-menu[open]')
     ) {
-      e.preventDefault();
-      if (t.id === 'workspace-file-q') t.blur();
-      A.clearFileQuery(null, false);
-      return;
+      const field = document.querySelector('#workspace-file-q, #knowledge-search, #bookmark-search');
+      if (field?.value && (!typing || field === t) && field.getClientRects().length) {
+        e.preventDefault();
+        field.blur();
+        if (field.id === 'workspace-file-q') A.clearFileQuery(null, false);
+        else if (field.id === 'knowledge-search') A.clearKnowledgeQuery(null, false);
+        else A.clearSearchInput({ dataset: { input: field.id } }, false);
+        return;
+      }
     }
     if (t.value && ['workspace-file-q', 'knowledge-search'].includes(t.id)) {
       e.preventDefault();
