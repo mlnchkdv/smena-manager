@@ -234,12 +234,15 @@ document.addEventListener('pointerdown', e => {
     return;
   }
   const b = e.target.closest?.('[data-bar]');
-  if (!b) return;
+  // Let WebView handle touch scrolling and taps. A cancelled pan must not
+  // leave a pending date change attached to the next pointerup.
+  if (!b || e.pointerType === 'touch') return;
   const x0 = e.clientX;
   const l0 = parseFloat(b.style.left);
   const dw = +b.dataset.dw;
   let moved = false;
   const mv = ev => {
+    if (ev.pointerId !== e.pointerId) return;
     const dx = ev.clientX - x0;
     if (Math.abs(dx) > 4) {
       moved = true;
@@ -248,9 +251,16 @@ document.addEventListener('pointerdown', e => {
     if (moved) b.style.left = l0 + Math.round(dx / dw) * dw + 'px';
   };
   const up = ev => {
+    if (ev.pointerId !== e.pointerId) return;
     removeEventListener('pointermove', mv);
     removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', up);
     if (!moved) return;
+    if (ev.type === 'pointercancel') {
+      b.style.left = l0 + 'px';
+      b.classList.remove('dragging');
+      return;
+    }
     S.ui.suppressClick = true;
     setTimeout(() => {
       S.ui.suppressClick = false;
@@ -266,4 +276,5 @@ document.addEventListener('pointerdown', e => {
   };
   addEventListener('pointermove', mv);
   addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
 });
