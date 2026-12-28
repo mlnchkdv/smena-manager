@@ -1,5 +1,7 @@
 // Serialized into the isolated document. Keep this function self-contained.
 export function installHtmlReaderPosition() {
+  let lastPosition;
+  let frameWidth;
   // Use the actual host width even in a scaled embedded viewport.
   const layout = document.createElement('style');
   document.head.append(layout);
@@ -7,6 +9,7 @@ export function installHtmlReaderPosition() {
     if (event.source !== parent || event.data?.type !== 'smena:reader-width') return;
     const width = Number(event.data.width);
     if (!Number.isFinite(width) || width < 0 || width > 16384) return;
+    frameWidth = innerWidth;
     layout.textContent = width
       ? `
       html { overflow-wrap:anywhere!important; min-width:0!important; max-width:min(100%,${Math.floor(width)}px)!important }
@@ -17,14 +20,15 @@ export function installHtmlReaderPosition() {
       @media(max-width:640px){body{margin:12px!important}}
     `
       : '';
+    if (lastPosition) restorePosition(lastPosition);
   });
-  const selector = 'h1,h2,h3,h4,h5,h6';
+  const selector = 'h1,h2,h3,h4,h5,h6,section[id]';
   let sections;
   function getSections() {
     if (sections) return sections;
     const trail = [];
     sections = Array.from(document.querySelectorAll(selector), heading => {
-      const level = Number(heading.tagName[1]);
+      const level = heading.tagName === 'SECTION' ? 1 : Number(heading.tagName[1]);
       trail.length = level - 1;
       const label = heading.textContent.trim().replace(/\s+/g, ' ').slice(0, 128);
       const key = heading.id ? '#' + heading.id.slice(0, 160) : JSON.stringify([...trail.map(entry => entry?.label), label]);
@@ -55,6 +59,7 @@ export function installHtmlReaderPosition() {
   }
   function report() {
     scheduled = false;
+    if (frameWidth !== innerWidth && lastPosition) return;
     if (restoredY !== null && Math.abs(scrollY - restoredY) < 1) return;
     restoredY = null;
     const headings = getSections();
@@ -64,7 +69,8 @@ export function installHtmlReaderPosition() {
       section = index;
     }
     const offset = section < 0 ? scrollY : -headings[section].heading.getBoundingClientRect().top;
-    parent.postMessage({ type: 'smena:reader-position', path: headings[section]?.path || [], offset, y: scrollY }, '*');
+    lastPosition = { path: headings[section]?.path || [], section, offset, y: scrollY };
+    parent.postMessage({ type: 'smena:reader-position', ...lastPosition }, '*');
   }
   addEventListener(
     'scroll',
@@ -95,9 +101,16 @@ export function installHtmlReaderPosition() {
   });
   addEventListener('message', event => {
     if (event.source !== parent || event.data?.type !== 'smena:reader-restore') return;
-    const { path, offset, y } = event.data;
+    restorePosition(event.data);
+  });
+  function restorePosition({ path = [], section, offset, y }) {
     if (!Array.isArray(path) || !Number.isFinite(offset) || !Number.isFinite(y)) return;
     const headings = getSections();
+    lastPosition = { path, section, offset, y };
+    if (!path.length && headings[section]) {
+      restore(scrollY + headings[section].heading.getBoundingClientRect().top + offset);
+      return;
+    }
     for (let index = path.length - 1; index >= 0; index--) {
       const match = headings.find(entry => entry.path.at(-1) === path[index]);
       if (match) {
@@ -107,7 +120,7 @@ export function installHtmlReaderPosition() {
       }
     }
     restore(y);
-  });
+  }
   addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && !event.repeat) {
       event.preventDefault();

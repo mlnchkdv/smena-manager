@@ -903,7 +903,7 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
         name: 'audit-report.html',
         mimeType: 'text/html',
         buffer: Buffer.from(
-          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1></main><script>document.querySelector("h1").textContent="Interactive"</script>',
+          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1><a href="#results">Results</a><div style="height:1400px"></div><section id="results" style="height:1600px">Target</section></main><script>document.querySelector("h1").textContent="Interactive"</script>',
         ),
       },
       revision: String(initial.revision),
@@ -936,6 +936,17 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
       await expect.poll(() => frame.locator('main').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
       await expect.poll(() => page.locator('.html-reader-bar').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     }
+    const sectionTop = () => frame.locator('#results').evaluate(el => Math.abs(el.getBoundingClientRect().top));
+    await frame.getByText('Results', { exact: true }).click();
+    await expect.poll(sectionTop).toBeLessThan(2);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect.poll(sectionTop).toBeLessThan(2);
+    await page.locator('.html-reader-close').click();
+    await page.locator(`[data-a="previewFile"][data-id="${file.id}"]:visible`).first().click();
+    await expect.poll(sectionTop).toBeLessThan(2);
+    await page.locator('.html-reader-menu summary').first().click();
+    await page.locator('[data-a="htmlReaderStart"]').click();
+    await expect.poll(sectionTop).toBeGreaterThan(1000);
     const fit = page.locator('[data-a="toggleHtmlWidth"]');
     for (const original of [true, false]) {
       await page.locator('.html-reader-menu summary').first().click();

@@ -1,4 +1,4 @@
-import { fitHtmlReader } from '../core/file-preview.js';
+import { fitHtmlReader, resetHtmlPosition } from '../core/file-preview.js';
 import { $, $$, TODAY, dOff, diffD, esc, fmtTimestamp, parse, uid } from '../core/utils.js';
 
 import { deviceDraft, writeDeviceDraft } from '../core/device-drafts.js';
@@ -901,6 +901,14 @@ handlers.A.toggleHtmlWidth = el => {
   menu.open = false;
   menu.querySelector('summary')?.focus({ preventScroll: true });
   fitHtmlReader();
+};
+handlers.A.htmlReaderStart = el => {
+  const menu = el.closest('details');
+  menu.open = false;
+  menu.querySelector('summary')?.focus({ preventScroll: true });
+  document.querySelector('.html-reader iframe')?.contentWindow?.postMessage({ type: 'smena:reader-restore', path: [], offset: 0, y: 0 }, '*');
+  const modal = S.ui.modals.at(-1);
+  resetHtmlPosition(modal);
 };
 handlers.A.toggleHtmlInteraction = el => {
   const m = S.ui.modals.at(-1);

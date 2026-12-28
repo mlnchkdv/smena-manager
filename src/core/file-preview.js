@@ -8,6 +8,26 @@ import { closeModal } from '../overlays/modals.js';
 
 const previews = new Map();
 let widthObserver;
+export function resetHtmlPosition(modal) {
+  modal.readingPosition = { path: [], offset: 0, y: 0 };
+  try {
+    sessionStorage.removeItem(readingKey(modal));
+  } catch {
+    /* Storage is optional. */
+  }
+}
+function readingKey(modal) {
+  const f = modal.file;
+  return 'smena:html:' + JSON.stringify([S.ui.currentUser?.id, getActiveWorkspace(), f.id, f.storageName, f.updatedAt, f.bytes, !!modal.interactiveHtml]);
+}
+function readSessionPosition(modal) {
+  try {
+    const pos = JSON.parse(sessionStorage.getItem(readingKey(modal)));
+    if (Number.isInteger(pos?.section) && Number.isFinite(pos.offset) && Number.isFinite(pos.y)) return { section: pos.section, offset: pos.offset, y: pos.y };
+  } catch {
+    /* Storage is optional in private windows. */
+  }
+}
 export function fitHtmlReader() {
   const frame = document.querySelector('.html-reader iframe');
   if (frame) frame.contentWindow?.postMessage({ type: 'smena:reader-width', width: S.ui.modals.at(-1)?.originalWidth ? 0 : frame.clientWidth }, '*');
@@ -19,7 +39,7 @@ window.addEventListener('message', event => {
   if (modal?.preview?.kind !== 'html') return;
   const frame = document.querySelector('.html-reader iframe');
   if (!frame || frame.contentWindow !== event.source) return;
-  const { type, path, offset, y } = event.data;
+  const { type, path, section, offset, y } = event.data;
   if (type === 'smena:reader-exit-focus' && document.activeElement === frame) {
     // Take focus out of the frame before traversing history so repeated
     // messages cannot request another Back navigation while the reader closes.
@@ -33,7 +53,8 @@ window.addEventListener('message', event => {
     });
     widthObserver.observe(frame);
     fitHtmlReader();
-    if (modal.readingPosition) event.source.postMessage({ type: 'smena:reader-restore', ...modal.readingPosition }, '*');
+    const position = modal.readingPosition || readSessionPosition(modal);
+    if (position) event.source.postMessage({ type: 'smena:reader-restore', ...position }, '*');
   } else if (
     type === 'smena:reader-position' &&
     Array.isArray(path) &&
@@ -43,6 +64,13 @@ window.addEventListener('message', event => {
     Number.isFinite(y)
   ) {
     modal.readingPosition = { path, offset, y };
+    if (Number.isInteger(section)) {
+      try {
+        sessionStorage.setItem(readingKey(modal), JSON.stringify({ section, offset, y }));
+      } catch {
+        /* Keep the in-memory anchor. */
+      }
+    }
   }
 });
 
