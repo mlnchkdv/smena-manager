@@ -30,7 +30,11 @@ function readSessionPosition(modal) {
 }
 export function fitHtmlReader() {
   const frame = document.querySelector('.html-reader iframe');
-  if (frame) frame.contentWindow?.postMessage({ type: 'smena:reader-width', width: S.ui.modals.at(-1)?.originalWidth ? 0 : frame.clientWidth }, '*');
+  if (frame)
+    frame.contentWindow?.postMessage(
+      { type: 'smena:reader-width', language: document.documentElement.lang, width: S.ui.modals.at(-1)?.originalWidth ? 0 : frame.clientWidth },
+      '*',
+    );
 }
 
 window.addEventListener('message', event => {

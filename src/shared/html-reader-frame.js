@@ -2,6 +2,48 @@
 export function installHtmlReaderPosition() {
   let lastPosition;
   let frameWidth;
+  const tables = new Map();
+  function adaptTables(width, ru) {
+    for (const table of document.querySelectorAll('table')) {
+      if (!width || tables.has(table)) continue;
+      const wrap = document.createElement('div'),
+        hint = document.createElement('div');
+      wrap.className = 'smena-reader-table';
+      hint.className = 'smena-reader-hint';
+      table.before(hint, wrap);
+      wrap.append(table);
+      const sync = () => {
+        const overflow = wrap.scrollWidth > wrap.clientWidth + 1;
+        const more = overflow && wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 1;
+        if (overflow) {
+          wrap.tabIndex = 0;
+          wrap.setAttribute('role', 'region');
+          wrap.setAttribute('aria-label', ru ? 'Таблица с прокруткой' : 'Scrollable table');
+        } else {
+          wrap.removeAttribute('tabindex');
+          wrap.removeAttribute('role');
+          wrap.removeAttribute('aria-label');
+        }
+        hint.hidden = !overflow;
+        hint.textContent = more ? (ru ? 'Ещё столбцы справа →' : 'More columns to the right →') : ru ? '← Столбцы слева' : '← Columns to the left';
+        wrap.classList.toggle('has-more', more);
+      };
+      const observer = new ResizeObserver(sync);
+      observer.observe(wrap);
+      observer.observe(table);
+      wrap.addEventListener('scroll', sync, { passive: true });
+      tables.set(table, { wrap, hint, sync, observer });
+    }
+    for (const [table, entry] of tables) {
+      if (width) entry.sync();
+      else {
+        entry.observer.disconnect();
+        entry.hint.remove();
+        entry.wrap.replaceWith(table);
+        tables.delete(table);
+      }
+    }
+  }
   // Use the actual host width even in a scaled embedded viewport.
   const layout = document.createElement('style');
   document.head.append(layout);
@@ -16,10 +58,15 @@ export function installHtmlReaderPosition() {
       body { box-sizing:border-box!important; min-width:0!important; width:auto!important; max-width:100%!important }
       body :is(main,section,article,header,footer,div,figure) { box-sizing:border-box; min-width:0!important; max-width:100%!important }
       body :is(img,video,canvas,svg) { max-width:100%!important; height:auto }
-      body :is(pre,table) { display:block; max-width:100%!important; overflow-x:auto }
+      body pre { max-width:100%!important; overflow-x:auto }
+      body .smena-reader-table { display:block; overflow-x:auto; min-width:0; max-width:100%; }
+      body .smena-reader-table.has-more { mask-image:linear-gradient(to left, transparent, black 16px) }
+      body .smena-reader-hint { font: 500 13px/1.5 system-ui; margin:4px 0; text-align:right }
       @media(max-width:640px){body{margin:12px!important}}
     `
       : '';
+    if (width && width < 420) layout.textContent += 'body h1 {font-size:clamp(20px,' + width * 0.072 + 'px,28px)!important;line-height:1.2!important;}';
+    adaptTables(width, event.data.language === 'ru');
     if (lastPosition) restorePosition(lastPosition);
   });
   const selector = 'h1,h2,h3,h4,h5,h6,section[id]';
