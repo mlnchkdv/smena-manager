@@ -167,9 +167,14 @@ test('focused whiteboards yield keyboard ownership to readers and command menus 
     await expect(page.locator('.palette')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.palette')).toHaveCount(0);
-    await expect(page.locator('.project-whiteboard')).toHaveClass(/is-focused/);
+    const board = page.locator('.project-whiteboard');
+    await expect(board).toHaveClass(/is-focused/);
+    await expect(board).toHaveAttribute('data-has-selection', 'true');
     await page.keyboard.press('Escape');
-    await expect(page.locator('.project-whiteboard')).not.toHaveClass(/is-focused/);
+    await expect(board).toHaveAttribute('data-has-selection', 'false');
+    await expect(board).toHaveClass(/is-focused/);
+    await page.keyboard.press('Escape');
+    await expect(board).not.toHaveClass(/is-focused/);
   }
   expect((await (await page.request.get('/api/workspace')).json()).data.projects.find(p => p.id === project.id).whiteboard.nodes).toEqual(
     project.whiteboard.nodes,
