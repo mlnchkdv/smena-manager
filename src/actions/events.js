@@ -13,7 +13,13 @@ document.addEventListener('mousedown', e => {
   if (e.button !== 0) return;
   const action = e.target.closest?.('[data-a]')?.dataset.a;
   const active = document.activeElement?.id;
-  if ((action === 'clearFileQuery' && active === 'workspace-file-q') || (action === 'clearGraphQuery' && active === 'graph-search')) e.preventDefault();
+  if (
+    (action === 'clearFileQuery' && active === 'workspace-file-q') ||
+    (action === 'clearGraphQuery' && active === 'graph-search') ||
+    (action === 'clearKnowledgeQuery' && active === 'knowledge-search') ||
+    (action === 'clearSearchInput' && active === 'bookmark-search')
+  )
+    e.preventDefault();
 });
 document.addEventListener(
   'click',
@@ -97,21 +103,16 @@ const repositionPop = () => {
   if (S.ui.pop) requestAnimationFrame(placePop);
 };
 // A height-only expansion with the same width signals the Android IME closing.
-// Clear the old focus before a layout pass can re-focus the replacement textarea.
-let editorViewport;
+// Clear focus before a layout pass can re-focus a replacement field.
 if (globalThis.SmenaSession) {
-  document.addEventListener('focusin', e => {
-    editorViewport = e.target.id === 'knowledge-body' ? { width: innerWidth, height: innerHeight } : null;
-  });
+  let width = innerWidth;
+  let height = innerHeight;
   window.addEventListener('resize', () => {
+    const closed = width === innerWidth && innerHeight - height > 120;
+    width = innerWidth;
+    height = innerHeight;
     const field = document.activeElement;
-    if (field?.id !== 'knowledge-body' || !editorViewport) return;
-    if (editorViewport.width === innerWidth && innerHeight - editorViewport.height > 120) {
-      editorViewport = null;
-      field.blur();
-      return;
-    }
-    editorViewport = { width: innerWidth, height: innerHeight };
+    if (closed && field?.matches('#knowledge-body, #knowledge-search, #bookmark-search')) field.blur();
   });
 }
 let mobileNavigation = innerWidth <= 900;
