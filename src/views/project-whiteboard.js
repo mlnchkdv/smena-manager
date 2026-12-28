@@ -173,7 +173,7 @@ export function projectWhiteboard(project) {
     : state.overviewCamera
       ? `<button class="btn btn-secondary board-overview-action" data-a="whiteboardReturnOverview">${ic('arrow-left', 15)}${T('Back to overview', 'К обзору')}</button>`
       : overviewNode
-        ? `<button class="btn btn-secondary board-overview-action board-card-focus" data-a="whiteboardFocusCard" data-id="${esc(overviewNode.id)}"><span translate="no">${esc(whiteboardLabel(overviewNode))}</span>${ic('scan', 15)}${T('Zoom to card', 'Приблизить')}</button>`
+        ? `<button class="btn btn-secondary board-overview-action board-card-focus" data-a="whiteboardFocusCard" data-id="${esc(overviewNode.id)}">${ic('scan', 15)}${T('Zoom to card', 'К карточке')}</button>`
         : '';
   const selectionHelp =
     state.outline || navigationMode === 'scroll'

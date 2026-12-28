@@ -50,7 +50,9 @@ export function whiteboardContext(board, state, editable) {
   const title =
     editable && (edge || node.type !== 'material')
       ? `<form class="whiteboard-context-title" data-submit="whiteboardContextApply" data-scope="${esc(state.scope)}" data-kind="${kind}" data-id="${esc(item.id)}"><input class="input" maxlength="120" value="${esc(text)}" placeholder="${esc(name)}" aria-label="${T(edge ? 'Connection label' : 'Card title', edge ? 'Подпись связи' : 'Название карточки')}" data-in="whiteboardContextText" ${attrs(field)}><button class="ibtn" type="submit" aria-label="${T('Save title', 'Сохранить название')}" title="${T('Save title', 'Сохранить название')}" ${draft ? '' : 'hidden'}>${ic('check', 16)}</button><button class="ibtn" type="button" data-a="whiteboardContextCancel" aria-label="${T('Discard title draft', 'Отменить изменение названия')}" ${draft ? '' : 'hidden'}>${ic('undo-2', 16)}</button></form>`
-      : `<strong class="trunc" title="${esc(name)}" translate="no">${esc(name)}</strong>`;
+      : media === 'pdf'
+        ? `<details class="ui-menu board-pdf-title" ${disclosureAttributes('pdf-name:' + node.id)}><summary class="trunc" title="${esc(name)}">${esc(name)}</summary><div>${esc(name)}</div></details>`
+        : `<strong class="trunc" title="${esc(name)}" translate="no">${esc(name)}</strong>`;
   const color = editable
     ? `<div class="whiteboard-context-color"><select class="select" data-in="whiteboardContextField" aria-label="${T('Color', 'Цвет')}" ${attrs('color')}>${BOARD_COLORS.map((color, i) => `<option value="${color}" ${item.color === color ? 'selected' : ''}>${colors[i]}</option>`).join('')}</select></div>`
     : '';

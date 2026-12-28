@@ -1745,3 +1745,35 @@
     display: none;
   }
 }
+
+.board-pdf-title {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.board-pdf-title summary {
+  display: block;
+  cursor: pointer;
+  line-height: 44px;
+  font-weight: 600;
+}
+.board-pdf-title > div {
+  width: min(230px, 70vw);
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+.whiteboard-context[data-media-kind='pdf'] .whiteboard-context-actions {
+  flex: none;
+}
+.whiteboard-context[data-media-kind='pdf'] .whiteboard-context-primary {
+  min-height: 44px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .whiteboard-page .whiteboard-context[data-media-kind='pdf'] .whiteboard-context-primary > span {
+    display: inline;
+  }
+  .whiteboard-page .whiteboard-context[data-media-kind='pdf'] .whiteboard-context-primary > svg {
+    display: none;
+  }
+}
