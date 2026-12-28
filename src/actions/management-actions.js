@@ -1249,6 +1249,16 @@ handlers.A.pdfPreviewPage = el => {
   const page = Number(el.dataset.page ?? el.elements?.namedItem('page')?.value);
   if (Number.isInteger(page) && page >= 1 && page <= modal.preview.pages && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
 };
+handlers.A.pdfScale = el => {
+  const modal = S.ui.modals.at(-1);
+  if (modal?.preview?.kind !== 'pdf') return;
+  const region = el.closest('.modal').querySelector('.file-preview-content');
+  modal.pdfScale = el.dataset.scale;
+  modal.actualSize = false;
+  region.dataset.scale = modal.pdfScale;
+  region.dataset.actualSize = 'false';
+  el.parentElement.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button === el)));
+};
 handlers.A.toggleFileReadingMode = () => {
   const modal = S.ui.modals.at(-1);
   const toggle = document.getElementById('file-reading-mode');
@@ -1261,6 +1271,10 @@ handlers.A.toggleFileReadingMode = () => {
   } else {
     modal.actualSize = !modal.actualSize;
     region.dataset.actualSize = String(modal.actualSize);
+    if (modal.preview.kind === 'pdf')
+      toggle.parentElement
+        .querySelectorAll('[data-scale]')
+        .forEach(button => button.setAttribute('aria-pressed', String(!modal.actualSize && button.dataset.scale === (modal.pdfScale || 'page'))));
     toggle.setAttribute('aria-pressed', String(modal.actualSize));
   }
 };
