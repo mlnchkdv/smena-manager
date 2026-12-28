@@ -14,14 +14,13 @@ export function updateCompactSearch() {
       done.className = 'btn btn-ghost compact-search-done';
       done.textContent = isRussian() ? 'Готово' : 'Done';
       done.addEventListener('click', () => {
+        // Sibling controls are hidden while the field or Done has focus.
+        if (wrap.contains(document.activeElement)) document.activeElement.blur();
         if (field.id === 'knowledge-search') {
-          const target = bar.querySelector('.knowledge-filter-options > summary') || document.getElementById('knowledge-view-title');
-          if (target) {
-            target.focus({ preventScroll: true });
-            return;
-          }
+          const filters = bar.querySelector('.knowledge-filter-options > summary');
+          const target = filters?.getClientRects().length ? filters : document.getElementById('knowledge-view-title');
+          target?.focus({ preventScroll: true });
         }
-        done.blur();
       });
       wrap.append(done);
     }
