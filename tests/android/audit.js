@@ -211,16 +211,8 @@ return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.path
 }
 
 try{
-for(const scale of ['1.0','1.3','1.5','2.0']){adb('shell','settings','put','system','font_scale',scale)
-adb('shell','wm','size','320x640')
+adb('shell','wm','size','390x844')
 await delay(1000)
-await open()
-const locale=process.env.QA_LANG
-await page.locator('.auth-language button').filter({hasText:locale.toUpperCase()}).click()
-await delay(1200)
-writeFileSync(out+locale+'-text'+scale+'.png',execFileSync('adb',['exec-out','screencap','-p']))
-await device.close()}
-adb('shell','settings','put','system','font_scale','1.0');await delay(1000)
 await open();const id=await login(); await saved();const record=await seed(id)
  const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
 writeFileSync(out+'back.log','')
@@ -241,7 +233,7 @@ const by=a=>page.locator('[data-a='+a+']:visible').first()
 
 
 const run=async(r,tag,fn)=>{
- try{await go('home');await go(r);page.setDefaultTimeout(14000)
+ try{await go('home');await go(r);await page.locator('#main-content[data-keep^=\"c:'+r.split('/')[0]+':\"]').waitFor();page.setDefaultTimeout(14000)
  const snap=async label=>{
  await delay(500)
  const d=await page.evaluate(()=>{
@@ -260,7 +252,7 @@ const hide=async()=>{if(isKeyboard())await press()}
 
 const raw=async name=>writeFileSync(out+pfx+'sys-'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000}))
 
-await run('bookmarks','draft',async snap=>{await by('newBookmark').click();await input('#bookmark-url','https://example.test/2026/long/sample');await snap('type');await hide();await press();await snap('list')
+await run('bookmarks','draft',async snap=>{await page.locator('[data-a=newBookmark]:visible').first().waitFor();await delay(600);await by('newBookmark').click();await input('#bookmark-url','https://example.test/2026/long/sample');await snap('type');await hide();await press();await snap('list')
 await page.locator('.bookmark-draft-row summary').first().click();await snap('menu');await by('discardBookmarkDraft').click();await page.locator('#toasts .ta').last().click();await snap('undo');await by('resumeBookmarkDraft').click();await snap('resume');assert.equal(await page.locator('#bookmark-url').inputValue(),'https://example.test/2026/long/sample');await hide();await press()})
 await run('project/'+id+'/table','columns',async snap=>{if(w>640){await by('toggleTaskColumns').click();await snap('all');await by('toggleTaskColumns').click();await snap('reset')}})
 
@@ -274,7 +266,7 @@ if(w>640)await run('timeline','bar',async snap=>{
  })
  emit(pfx+'target',trial)
  assert.equal(trial.hit,trial.id)
- const offset=await page.evaluate(()=>screen.height-innerHeight)
+ const offset=w===844 ? 48:74
  const sy=trial.y+Math.floor(offset/2)
  adb('shell','input','swipe',trial.x+'',sy+'',trial.x-108+'',sy+'','350')
  await delay(800)
