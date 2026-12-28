@@ -915,8 +915,11 @@
 }
 
 @media (max-width: 1024px) {
-  .knowledge-main .knowledge-content[data-searching='true'] {
-    row-gap: 4px;
+  .knowledge-shell .knowledge-main:has(> .knowledge-content[data-searching='true'] .knowledge-query-scope button) {
+    padding-top: 8px;
+  }
+  .knowledge-content[data-searching='true'] > .knowledge-content-toolbar:has(+ .knowledge-query-context .knowledge-query-scope button) {
+    margin-bottom: 0;
   }
   .knowledge-content[data-searching='true'] > .knowledge-folder-options {
     margin-block: 0;
