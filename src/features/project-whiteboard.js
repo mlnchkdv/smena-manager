@@ -818,12 +818,29 @@ A.whiteboardToggleFocus = () => {
     });
   document.querySelector('[data-a="whiteboardToggleFocus"]')?.focus({ preventScroll: true });
 };
+function cardCamera(node, el) {
+  const box = el?.getBoundingClientRect();
+  if (!box) return null;
+  const tools = el.closest('.whiteboard-stage')?.querySelector('.whiteboard-navigation')?.getBoundingClientRect();
+  const height = tools && tools.top > box.top && tools.top < box.bottom ? tools.top - box.top : box.height;
+  return whiteboardNodeCamera(node, { width: box.width, height });
+}
+function refitLocatedCard(owner, el) {
+  if (!owner.locatedCard || owner.locatedCard !== owner.selected || gesture) return false;
+  const camera = cardCamera(
+    visibleBoard().nodes.find(n => n.id === owner.locatedCard),
+    el,
+  );
+  if (!camera) return false;
+  Object.assign(owner, camera);
+  return true;
+}
 function focusWhiteboardCard(id) {
   const node = visibleBoard().nodes.find(node => node.id === id);
-  const camera = whiteboardNodeCamera(node, document.querySelector('.whiteboard-viewport')?.getBoundingClientRect());
+  const camera = cardCamera(node, document.querySelector('.whiteboard-viewport'));
   if (!camera) return;
-  Object.assign(whiteboardState(), camera, { fit: false, autoFit: false });
-  paintView();
+  Object.assign(whiteboardState(), camera, { fit: false, autoFit: false, locatedCard: id });
+  paintView(true);
   return true;
 }
 A.whiteboardFocusCard = el => {
@@ -1249,9 +1266,10 @@ document.addEventListener('keydown', event => {
   s.fit = s.autoFit = false;
   paintView();
 });
-function paintView() {
+function paintView(keepLocated = false) {
   const s = whiteboardState(),
     world = document.querySelector('.whiteboard-world');
+  if (!keepLocated) delete s.locatedCard;
   refreshWhiteboardMinimap(s);
   if (world) {
     world.style.transform = `translate(${s.x}px,${s.y}px) scale(${s.zoom})`;
@@ -1836,7 +1854,7 @@ export function mountProjectWhiteboard() {
     const owner = next && whiteboardState();
     const size = next ? { width: next.clientWidth, height: next.clientHeight } : null;
     const recenter = owner && owner === cameraOwner && cameraSize && !owner.autoFit && (size.width !== cameraSize.width || size.height !== cameraSize.height);
-    if (recenter) {
+    if (recenter && !refitLocatedCard(owner, next)) {
       owner.x += (size.width - cameraSize.width) / 2;
       owner.y += (size.height - cameraSize.height) / 2;
     }
@@ -1847,7 +1865,7 @@ export function mountProjectWhiteboard() {
     cancelAnimationFrame(cameraFrame);
     cameraSize = size;
     cameraOwner = owner;
-    if (recenter) paintView();
+    if (recenter) paintView(true);
     if (next) {
       cameraObserver = new ResizeObserver(() => {
         cancelAnimationFrame(cameraFrame);
@@ -1856,10 +1874,11 @@ export function mountProjectWhiteboard() {
           const size = { width: next.clientWidth, height: next.clientHeight };
           if (!size.width || !size.height) return;
           if (owner.autoFit) A.whiteboardFit();
+          else if (cameraSize && (cameraSize.width !== size.width || cameraSize.height !== size.height) && refitLocatedCard(owner, next)) paintView(true);
           else if (cameraSize) {
             owner.x += (size.width - cameraSize.width) / 2;
             owner.y += (size.height - cameraSize.height) / 2;
-            paintView();
+            paintView(true);
           }
           cameraSize = size;
         });
