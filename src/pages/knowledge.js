@@ -233,6 +233,7 @@ export function pageKnowledge() {
           ? 'Search covers downloaded notes only.'
           : '';
   const scoped = folderFilter !== 'all' || String(S.ui.knowledgeQuery || '').trim() || S.ui.knowledgeTag;
+  const folderTotal = folderIndex.counts.get(folderFilter);
   const resultSummary = metadataOnly
     ? (isRussian() ? 'Названия и теги · ' : 'Titles and tags · ') + total
     : indexed?.syntaxError
@@ -241,11 +242,15 @@ export function pageKnowledge() {
         : 'Check query'
       : indexed?.pending
         ? '…'
-        : scoped
+        : folderIndex.byId.has(folderFilter) && Number.isInteger(folderTotal) && total <= folderTotal
           ? isRussian()
-            ? `Найдено ${total} · В базе ${notes.length}`
-            : `Found ${total} · ${notes.length} in library`
-          : uiCount(notes.length, 'note');
+            ? `В папке найдено ${total} из ${folderTotal}`
+            : `${total} of ${folderTotal} in this folder`
+          : scoped
+            ? isRussian()
+              ? `Найдено ${total} · В базе ${notes.length}`
+              : `Found ${total} · ${notes.length} in library`
+            : uiCount(notes.length, 'note');
   const pageSummary =
     total > visible.length && visible.length
       ? isRussian()

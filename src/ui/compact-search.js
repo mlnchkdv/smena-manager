@@ -14,6 +14,13 @@ export function updateCompactSearch() {
       done.className = 'btn btn-ghost compact-search-done';
       done.textContent = isRussian() ? 'Готово' : 'Done';
       done.addEventListener('click', () => {
+        if (field.id === 'knowledge-search') {
+          const target = bar.querySelector('.knowledge-filter-options > summary') || document.getElementById('knowledge-view-title');
+          if (target) {
+            target.focus({ preventScroll: true });
+            return;
+          }
+        }
         done.blur();
       });
       wrap.append(done);
