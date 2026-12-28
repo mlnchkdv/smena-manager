@@ -1526,3 +1526,26 @@
     line-height: 1.4;
   }
 }
+
+.graph-result-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.graph-result-steps button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.graph-result-steps + .graph-layout .graph-selection-title h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: block;
+  max-height: none;
+}
+.graph-page:not(.is-focused):has(.graph-result-steps) .graph-layout {
+  min-height: 190px;
+  flex-basis: 190px;
+}

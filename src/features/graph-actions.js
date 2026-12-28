@@ -41,6 +41,12 @@ A.clearGraphQuery = (_button, refocus = true) => {
   render();
   if (refocus) document.getElementById('graph-search')?.focus({ preventScroll: true });
 };
+A.stepGraphResult = el => {
+  const step = el.dataset.step;
+  IN.graphLocate({ value: el.dataset.key });
+  document.querySelector(`.graph-result-steps [data-step="${step}"]`)?.focus({ preventScroll: true });
+  window.dispatchEvent(new CustomEvent('smena:graph-control', { detail: 'selection' }));
+};
 IN.graphLocate = el => {
   S.ui.graphSelected = el.value;
   S.ui.graphSelectionClosed = !el.value;
