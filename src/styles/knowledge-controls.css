@@ -913,3 +913,21 @@
     display: none;
   }
 }
+
+@media (max-width: 1024px) {
+  .knowledge-main .knowledge-content[data-searching='true'] {
+    row-gap: 4px;
+  }
+  .knowledge-content[data-searching='true'] > .knowledge-folder-options {
+    margin-block: 0;
+  }
+  .knowledge-main .knowledge-content[data-searching='true'] .knowledge-folder-title-button span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .knowledge-content[data-searching='true'] .knowledge-query-scope > span:first-child {
+    display: none;
+  }
+}
