@@ -179,7 +179,7 @@ async function seed(id) {
 async function scan(p,lang,width,height,route,tag){
  await p.goto(origin+'/e2e-team/'+route,{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>{let c=document.querySelector('#main-content');return c?.innerText.trim().length>1 && !c.querySelector(':scope > [aria-busy=true]')},null,{timeout:20000})
- await p.waitForTimeout(700)
+ await p.waitForTimeout(420)
  const info=await p.evaluate(()=>{
  const c=document.querySelector('#main-content')
  const fmt=el=>(el.getAttribute('aria-label')||el.innerText||el.title||el.placeholder||el.dataset.a||el.className.toString()).trim().slice(0,52)
@@ -203,10 +203,7 @@ const rect=el=>{const b=el.getBoundingClientRect();return [Math.floor(b.x),Math.
 const ctrl=[...surface.querySelectorAll('button,a,summary,input,select,textarea,[role=button]')].filter(visible).map(n=>[fmt(n),n.dataset.a||n.dataset.in||n.tagName,...rect(n),n.disabled||false])
 const nested=[...surface.querySelectorAll('div,article,ul,form,section,details,nav,header,footer,main')].filter(n=>visible(n)&&n.clientWidth>0&&n.scrollWidth>n.clientWidth+4).map(n=>[n.className.toString().slice(0,60),n.clientWidth,n.scrollWidth,getComputedStyle(n).overflowX])
 const textSmall=[...surface.querySelectorAll('p,span,button,a,small,label,h1,h2')].filter(n=>visible(n)&&n.innerText.trim()&&parseFloat(getComputedStyle(n).fontSize)<12).map(n=>[fmt(n),getComputedStyle(n).fontSize]).slice(0,18)
-const nav=document.querySelector('.bottomnav')?.getBoundingClientRect()
-const fields=[...surface.querySelectorAll('input,textarea,select')].filter(visible).map(n=>[n.id,fmt(n),n.getAttribute('aria-label')||n.labels?.[0]?.innerText?.slice(0,40)||n.getAttribute('aria-labelledby'),getComputedStyle(n).fontSize])
-const sticky=[...surface.querySelectorAll('*')].filter(n=>visible(n)&&getComputedStyle(n).position==='sticky').map(n=>[n.className.toString().slice(0,45),...rect(n)])
-return {fields,sticky,nav:nav?.height?nav.top:innerHeight,vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.pathname,lang:document.documentElement.lang,key:c.dataset.keep,overflow:document.documentElement.scrollWidth-innerWidth,err:c.querySelectorAll('.fullstate .err,.fullstate .code').length,tiny,clip,miss,unlabeled,content:c.innerText.slice(0,1100),height:c.clientHeight,scroll:c.scrollHeight}
+return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.pathname,lang:document.documentElement.lang,key:c.dataset.keep,overflow:document.documentElement.scrollWidth-innerWidth,err:c.querySelectorAll('.fullstate .err,.fullstate .code').length,tiny,clip,miss,unlabeled,content:c.innerText.slice(0,1100),height:c.clientHeight,scroll:c.scrollHeight}
  })
  const name='ui-'+lang+'-'+width+'-'+tag;
  await p.screenshot({path:out+name+'.png',timeout:12000})
@@ -214,7 +211,17 @@ return {fields,sticky,nav:nav?.height?nav.top:innerHeight,vw:innerWidth,vh:inner
 }
 
 try{
- await open();const id=await login(); await saved();const record=await seed(id)
+ adb('shell','settings','put','system','font_scale','1.5')
+adb('shell','wm','size','320x640')
+await delay(1000)
+await open()
+const locale=process.env.QA_LANG
+await page.locator('.auth-language button').filter({hasText:locale.toUpperCase()}).click()
+await delay(1200)
+writeFileSync(out+locale+'-text150.png',execFileSync('adb',['exec-out','screencap','-p']))
+await device.close()
+adb('shell','settings','put','system','font_scale','1.0');await delay(1000)
+await open();const id=await login(); await saved();const record=await seed(id)
  const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
 writeFileSync(out+'back.log','')
 const emit=(...facts)=>{appendFileSync(out+'back.log',JSON.stringify(facts)+'\n');console.log(...facts)}
@@ -223,17 +230,41 @@ await page.goto(origin+'/e2e-team/settings/language')
 await page.locator('select[data-k="lang"]').selectOption(lang==='ru'?'Русский':'English (US)')
 await saved()
 const go=async route=>{await page.goto(origin+'/e2e-team/'+route);await page.locator('#main-content').waitFor();await delay(700)}
-for(const [w,h] of (process.env.QA_GROUP==='phones'?[[320,640],[390,844]]:[[768,1024],[844,390]])){
+for(const [w,h] of [[320,640],[390,844],[768,1024],[844,390]]){
 adb('shell','wm','size',w+'x'+h)
 await page.waitForFunction(w=>innerWidth===w,w,{timeout:15000})
-for(const r of cases){
-const tag=r.replace('project/'+id+'/','project-').replace(record,'entry').replaceAll('/','-')
-try{await scan(page,lang,w,h,r,tag)
-if (['mytasks','files','project-files','settings-shortcuts','overview','timeline','knowledge','project-research','project-table','project-calendar','settings-security','inbox','settings-notif-delivery'].includes(tag)){
- emit(lang+'-'+w+'-'+tag,'measures',await page.evaluate(()=>[...document.querySelectorAll('.file-row-details summary,.notification-queue-review summary,.panel-b [class*="portfolio-status"],.inbox-tabs .tab,.knowledge-tag,.knowledge-note-time,.trow .c-more,.research-toolbar .select-btn,.research-toolbar .seg,.tbl-wrap tr[data-id],.cal-agenda,.bar[data-bar],.auth-session-title b,.file-stem')].filter(n=>n.offsetHeight).slice(0,20).map(n=>{const b=n.getBoundingClientRect();return [n.className||n.tagName,Math.round(b.width),Math.round(b.height),Math.round(b.top),getComputedStyle(n).fontSize,n.innerText.slice(0,30)]})))
-}}
-catch(e){emit(lang+'-'+w+'-'+tag,'problem',e.message.slice(0,140));if(page.isClosed()){await device.close();await open()}}
+const pfx=lang+'-'+w+'-'
+const shot=async label=>{await delay(450);await page.screenshot({path:out+pfx+label+'.png',timeout:7000})}
+const isKeyboard=()=>/mInputShown=true/.test(adb('shell','dumpsys','input_method'))
+const press=async()=>{adb('shell','input','keyevent','BACK');await delay(900)}
+const by=a=>page.locator('[data-a='+a+']:visible').first()
+
+
+const run=async(r,tag,fn)=>{
+ try{await go('home');await go(r);page.setDefaultTimeout(5800)
+ const snap=async label=>{
+ await delay(500)
+ const d=await page.evaluate(()=>{
+ const e=document.activeElement,b=e.getBoundingClientRect(),m=document.querySelector('[role=dialog],.modal')
+ const q=s=>document.querySelector(s)?.value
+ const rect=s=>{const el=document.querySelector(s); if(!el)return; const v=el.getBoundingClientRect();return [Math.round(v.top),Math.round(v.bottom),Math.round(el.scrollTop)]}
+ return {fields:[...document.querySelectorAll('input,textarea')].filter(k=>k.offsetWidth&&k.value&&k.value!=='on').slice(0,12).map(k=>[k.id,k.value.slice(0,70)]),text:(m||document.querySelector('#main-content'))?.innerText.slice(0,560),url:location.pathname,lang:document.documentElement.lang,w:innerWidth,h:innerHeight,focus:e.id||e.dataset?.a||e.tagName,top:Math.round(b.top),bot:Math.round(b.bottom),modal:m?.innerText.slice(0,55),q:q('#workspace-file-q')||q('#research-query')||q('#settings-find-mobile')||q('#composer-in')||q('#bookmark-url'),main:rect('#main-content'),frame:rect('iframe'),nav:rect('.bottomnav'),card:rect('.whiteboard-card'),tools:rect('.whiteboard-navigation'),has:document.querySelector('.project-whiteboard')?.dataset.hasSelection,action:rect('[data-a=researchSave]'),first:document.querySelector('#main-content')?.innerText.slice(0,90)}
+ })
+ emit(pfx+tag+label,isKeyboard(),d);await shot(tag+label)
+ }
+ await fn(snap)
+ }catch(e){emit(pfx+tag,'problem',e.message.slice(0,120));if(page.isClosed()){await device.close();await open()}}
 }
+const input=async(sel,value)=>{const a=page.locator(sel).first();await a.click();await a.fill(value);await delay(750)}
+const hide=async()=>{if(isKeyboard())await press()}
+
+const raw=async name=>writeFileSync(out+pfx+'sys-'+name+'.png',execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:8000000}))
+
+await run('bookmarks','draft',async snap=>{await by('newBookmark').click();await input('#bookmark-url','https://example.test/2026/long/sample');await snap('type');await hide();await press();await snap('list')
+await page.locator('.bookmark-draft-row summary').first().click();await snap('menu');await by('discardBookmarkDraft').click();await page.locator('#toasts .ta').last().click();await snap('undo');await by('resumeBookmarkDraft').click();await snap('resume');assert.equal(await page.locator('#bookmark-url').inputValue(),'https://example.test/2026/long/sample');await hide();await press()})
+await run('project/'+id+'/table','columns',async snap=>{if(w>640){await by('toggleTaskColumns').click();await snap('all');await by('toggleTaskColumns').click();await snap('reset')}})
+await run('project/'+id+'/research','validate',async snap=>{await by('researchNew').click();await by('researchSave').click();await delay(900);await raw('research');await snap('empty');await hide()})
+await run('project/'+id+'/calendar','calendar',async snap=>{await snap('view')})
+await run('mytasks','rotate',async snap=>{await by('newTask').click();await input('#f-title','Meeting-'+w);adb('shell','wm','size',h+'x'+w);await delay(1200);await snap('turn');adb('shell','wm','size',w+'x'+h);await delay(850);await hide();await snap('return');await press();await snap('draft')})
 }
-emit('errors',errors.slice(-10))
 }finally{await device?.close();web.httpServer.close();api.close()}
