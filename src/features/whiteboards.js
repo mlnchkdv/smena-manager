@@ -138,6 +138,12 @@ IN.whiteboardsFilter = el => {
 };
 A.whiteboardCatalogFilters = () =>
   openModal({
+    onClose() {
+      if (S.ui.route !== 'whiteboards' || S.ui.modals.length || document.activeElement !== document.body) return;
+      const targets = document.querySelectorAll('.whiteboards-filter-trigger,.whiteboards-desktop-filters .select-btn');
+      const target = [...targets].find(button => button.getClientRects().length && !button.disabled) || document.querySelector('.whiteboards-search input');
+      target?.focus({ preventScroll: true });
+    },
     type: 'knowledgeTool',
     render: (_m, H) =>
       `${H(T('Whiteboard filters and view', 'Фильтры и вид холстов'))}<div class="modal-b" translate="no">${whiteboardCatalogControls(
