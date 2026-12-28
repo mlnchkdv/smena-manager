@@ -574,7 +574,13 @@ ${srow(
       );
     case 'shortcuts':
       return (
-        H(globalThis.SmenaSession ? (isRussian() ? 'Управление касанием и внешней клавиатурой.' : 'Touch and external keyboard controls.') : 'Move faster with the keyboard.') +
+        H(
+          globalThis.SmenaSession
+            ? isRussian()
+              ? 'Управление касанием и внешней клавиатурой.'
+              : 'Touch and external keyboard controls.'
+            : 'Move faster with the keyboard.',
+        ) +
         androidTouchGuide() +
         SHORTCUTS.map(
           ([g, list]) =>
