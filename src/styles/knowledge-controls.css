@@ -964,3 +964,13 @@
     flex: none;
   }
 }
+
+@media (max-width: 350px) {
+  .knowledge-drawer .knowledge-reader-head:has(.knowledge-preview-pager) {
+    padding-inline: 4px;
+    column-gap: 0;
+  }
+  .knowledge-reader-head .knowledge-reader-tools:has(.knowledge-preview-pager) {
+    gap: 0;
+  }
+}
