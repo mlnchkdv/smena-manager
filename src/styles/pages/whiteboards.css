@@ -859,3 +859,11 @@
     }
   }
 }
+
+.whiteboard-document-info mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 23%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 2px;
+}
