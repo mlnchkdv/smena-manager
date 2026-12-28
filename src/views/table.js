@@ -78,8 +78,18 @@ export function tcell(t, c) {
 function columnLabel(expanded) {
   return expanded ? (isRussian() ? 'Основные столбцы' : 'Key columns') : isRussian() ? 'Все столбцы' : 'All columns';
 }
+const compactWidths = { title: 240, due: 113, status: 135, assignee: 132 };
+function visibleColumns(view, project) {
+  if (project && !view._projHidden) {
+    view._projHidden = true;
+    if (!view.hidden.includes('project')) view.hidden.push('project');
+  }
+  return TCOLS.filter(([field]) => field === 'title' || !view.hidden.includes(field));
+}
+const hasExtraColumns = cols => cols.some(([field]) => !Object.hasOwn(compactWidths, field));
 export function projectColumnToggle(key) {
   if (!matchMedia('(min-width:641px) and (max-width:1024px)').matches) return '';
+  if (!hasExtraColumns(visibleColumns(viewOf(key), true))) return '';
   const expanded = S.ui.expandedTaskTable === key;
   const label = columnLabel(expanded);
   return `<button class="ibtn" data-a="toggleTaskColumns" data-key="${esc(key)}" aria-expanded="${expanded}" aria-label="${label}" title="${label}">${ic('columns-3', 16)}</button>`;
@@ -90,11 +100,7 @@ export function tableHtml(ts, key, p) {
   const window = listWindow(ts, S.ui.listPages?.[pageKey]);
   ts = window.items;
   const v = viewOf(key);
-  if (p && !v._projHidden) {
-    v._projHidden = true;
-    if (!v.hidden.includes('project')) v.hidden.push('project');
-  }
-  let cols = TCOLS.filter(c => c[0] === 'title' || !v.hidden.includes(c[0]));
+  let cols = visibleColumns(v, p);
   const tablet = matchMedia('(min-width:641px) and (max-width:1024px)').matches;
   if (tablet) {
     const due = cols.findIndex(c => c[0] === 'due');
@@ -102,10 +108,9 @@ export function tableHtml(ts, key, p) {
   }
   const expanded = S.ui.expandedTaskTable === key;
   const compact = tablet && !expanded;
-  const widths = { title: 240, due: 113, status: 135, assignee: 132 };
-  const canExpand = tablet && cols.some(([field]) => !Object.hasOwn(widths, field));
-  if (compact) cols = cols.filter(([field]) => Object.hasOwn(widths, field));
-  const w = c => (compact ? widths[c[0]] : v.colW[c[0]] || (tablet && c[0] === 'title' ? 270 : c[2]));
+  const canExpand = tablet && hasExtraColumns(cols);
+  if (compact) cols = cols.filter(([field]) => Object.hasOwn(compactWidths, field));
+  const w = c => (compact ? compactWidths[c[0]] : v.colW[c[0]] || (tablet && c[0] === 'title' ? 270 : c[2]));
   const groups = groupTasks(ts, v.group);
   const totalW = cols.reduce((a, c) => a + w(c), 0);
   if (!ts.length)
