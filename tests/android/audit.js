@@ -213,7 +213,7 @@ return {vw:innerWidth,vh:innerHeight,txt,ctrl,nested,textSmall,url:location.path
 try{
 adb('shell','wm','size','390x844')
 await delay(1000)
-await open();const id=await login(); await saved();const record=await seed(id)
+await delay(4000);await open();const id=await login(); await saved();const record=await seed(id)
  const cases=['home','inbox','mytasks','favorites','notifications','search','overview','projects','files','tasks','calendar','timeline','knowledge','bookmarks','whiteboards','graph','members','teams','activity','settings','archive','whiteboard/board1','note/knowledge1','task/sprint0',...['board','overview','list','table','calendar','timeline','files','research','activity','research/'+record].map(t=>'project/'+id+'/'+t),...['profile','appearance','language','datetime','preferences','shortcuts','workspace','members','teams','projects','permissions','integrations','data-transfer','notif-mentions','notif-assign','notif-email','notif-push','notif-delivery','security','help'].map(k=>'settings/'+k)];
 writeFileSync(out+'back.log','')
 const emit=(...facts)=>{appendFileSync(out+'back.log',JSON.stringify(facts)+'\n');console.log(...facts)}
@@ -255,7 +255,22 @@ const raw=async name=>writeFileSync(out+pfx+'sys-'+name+'.png',execFileSync('adb
 
 for (const [r,q,clear] of [['knowledge','#knowledge-search','[data-a=clearKnowledgeQuery]'],['bookmarks','#bookmark-search','[data-input=bookmark-search]'],['files','#workspace-file-q','[data-a=clearFileQuery]']])await run(r,r,async snap=>{
  const field=page.locator(q)
+ const focus=()=>adb('shell','dumpsys','window','windows').split('\n').filter(x=>x.includes('mCurrentFocus=')).join()
+ if(/nexuslauncher|Pixel Launcher|launcher3/i.test(focus())){
+  console.log('Dismiss launcher ANR',focus())
+  adb('shell','am','force-stop','com.google.android.apps.nexuslauncher')
+  await delay(1000)
+ }
+ console.log('Current window',focus())
+
  await input(q,'3DGS')
+ if(!isKeyboard()){
+  console.log('IME unavailable',focus())
+  if(/nexuslauncher|Pixel Launcher|launcher3/i.test(focus()))adb('shell','am','force-stop','com.google.android.apps.nexuslauncher')
+  await delay(1500)
+  await field.click()
+  await delay(700)
+ }
  await raw(r);assert(isKeyboard())
  await hide();await press();await snap('back');assert(!isKeyboard());assert.equal(await field.inputValue(),'')
  await input(q,'3DGS')
