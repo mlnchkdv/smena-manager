@@ -210,3 +210,13 @@
     min-width: 44px;
   }
 }
+
+#pdf-page-error {
+  flex-basis: 100%;
+  font-size: var(--fs-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#file-reader-page[aria-invalid='true'] {
+  border-color: currentColor;
+}

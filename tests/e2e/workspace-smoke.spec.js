@@ -2463,6 +2463,16 @@ test('PDF previews render pages locally without document scripts in Russian and 
     const image = page.locator('.modal .file-preview-image');
     await expect(image).toBeVisible({ timeout: 30000 });
     await expect(image).toHaveJSProperty('width', 480);
+    const numberField = page.locator('#file-reader-page');
+    for (const bad of ['', '0', '1.5', '3']) {
+      await numberField.fill(bad);
+      await numberField.press('Enter');
+      await expect(page.locator('#pdf-page-error')).toHaveText(language === 'Русский' ? 'Введите страницу от 1 до 2' : 'Enter a page from 1 to 2');
+      await expect(page.locator('#pdf-page-error')).toBeVisible();
+      await expect(numberField).toBeFocused();
+    }
+    await numberField.fill('1');
+    await expect(page.locator('#pdf-page-error')).toBeHidden();
     const readingMode = page.locator('#file-reading-mode');
     for (const width of [320, 768]) {
       await page.setViewportSize({ width, height: 844 });

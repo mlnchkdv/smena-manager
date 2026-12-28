@@ -1247,7 +1247,22 @@ handlers.A.pdfPreviewPage = el => {
   const modal = S.ui.modals.at(-1);
   if (modal?.preview?.kind !== 'pdf') return;
   const page = Number(el.dataset.page ?? el.elements?.namedItem('page')?.value);
-  if (Number.isInteger(page) && page >= 1 && page <= modal.preview.pages && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
+  const invalid = !Number.isInteger(page) || page < 1 || page > modal.preview.pages;
+  const input = el.elements?.namedItem('page');
+  if (input) {
+    const error = el.querySelector('#pdf-page-error');
+    error.hidden = !invalid;
+    input.setAttribute('aria-invalid', String(invalid));
+    if (invalid) {
+      input.focus();
+      input.oninput = () => {
+        error.hidden = true;
+        input.removeAttribute('aria-invalid');
+        input.oninput = null;
+      };
+    }
+  }
+  if (!invalid && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
 };
 handlers.A.pdfScale = el => {
   const modal = S.ui.modals.at(-1);

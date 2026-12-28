@@ -378,12 +378,13 @@ function fileReadingControls(modal) {
   if (pages === 1) return zoom;
   const step = (direction, name) =>
     `<button type="button" class="ibtn" data-a="pdfPreviewPage" data-page="${page + direction}" aria-label="${name}" title="${name}" ${loading || page + direction < 1 || page + direction > pages ? 'disabled' : ''}>${ic(direction < 0 ? 'chevron-left' : 'chevron-right', 16)}</button>`;
-  return `<form class="file-reader-pages" data-submit="pdfPreviewPage" translate="no">
+  return `<form class="file-reader-pages" novalidate data-submit="pdfPreviewPage" translate="no">
     ${step(-1, ru ? 'Предыдущая страница' : 'Previous page')}
-    <input id="file-reader-page" class="input" name="page" type="number" inputmode="numeric" required min="1" max="${pages}" value="${page}" aria-label="${ru ? 'Номер страницы' : 'Page number'}" ${loading ? 'disabled' : ''}>
+    <input id="file-reader-page" class="input" aria-describedby="pdf-page-error" name="page" type="number" inputmode="numeric" required min="1" max="${pages}" value="${page}" aria-label="${ru ? 'Номер страницы' : 'Page number'}" ${loading ? 'disabled' : ''}>
     <span class="hint num">/ ${pages}</span>
     <button class="btn btn-secondary btn-sm" type="submit" ${loading ? 'disabled' : ''}>${ru ? 'Перейти' : 'Go'}</button>
     ${step(1, ru ? 'Следующая страница' : 'Next page')}
+    <span role="alert" id="pdf-page-error" class="bad" hidden>${ru ? `Введите страницу от 1 до ${pages}` : `Enter a page from 1 to ${pages}`}</span>
   </form>${zoom}`;
 }
 
