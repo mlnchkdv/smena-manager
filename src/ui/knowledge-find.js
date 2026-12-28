@@ -41,7 +41,7 @@ function updateBar(find, pending = false) {
     label.textContent = pending
       ? kc('Searching…', 'Поиск…')
       : find.count
-        ? `${find.index + 1} / ${find.count}${find.count === 300 ? '+' : ''}`
+        ? `${kc('Match', 'В тексте')} ${find.index + 1} / ${find.count}${find.count === 300 ? '+' : ''}`
         : kc('Match in note details', 'Совпадение в сведениях');
   for (const button of bar.querySelectorAll('[data-a="stepKnowledgeMatch"]')) button.disabled = pending || !find.count;
 }
@@ -87,7 +87,7 @@ export function knowledgeFind(markup, noteId) {
   const find = S.ui.knowledgeFind;
   if (!current(find) || !parseKnowledgeQuery(find.query).terms.length) return { markup, bar: '' };
   if (find.noteId !== noteId) Object.assign(find, { noteId, index: 0, count: 0 });
-  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}"><span class="trunc" translate="no">${esc(find.query)}</span><span class="num" role="status" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
+  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}"><span class="trunc" translate="no">${esc(find.query)}</span><span class="num" role="status" aria-atomic="true" translate="no" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
   return { markup, bar };
 }
 A.stepKnowledgeMatch = el => {

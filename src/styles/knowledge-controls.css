@@ -931,3 +931,33 @@
     display: none;
   }
 }
+
+.knowledge-preview-position {
+  text-align: center;
+  white-space: nowrap;
+}
+.knowledge-find [data-knowledge-find-count] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.knowledge-quick-content mark[data-knowledge-match] {
+  scroll-margin-block-start: 78px;
+}
+@media (max-width: 768px) {
+  .knowledge-preview-position .knowledge-counter-label {
+    display: block;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .knowledge-reader-head .knowledge-preview-pager {
+    gap: 0;
+  }
+  .knowledge-drawer-body .knowledge-find {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .knowledge-drawer-body .knowledge-find .ibtn {
+    flex: none;
+  }
+}
