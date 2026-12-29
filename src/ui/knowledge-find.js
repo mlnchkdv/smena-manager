@@ -10,6 +10,7 @@ let states = new WeakMap(),
   scan,
   frame,
   revealFrame,
+  matchObserver,
   revealGeneration = 0,
   lastTarget = '';
 const root = () => document.querySelector('.knowledge-drawer .knowledge-quick-content');
@@ -21,6 +22,8 @@ function cancelScan() {
   scan = null;
 }
 function cancelReveal() {
+  matchObserver?.disconnect();
+  matchObserver = null;
   cancelAnimationFrame(revealFrame);
   revealGeneration++;
 }
@@ -68,7 +71,8 @@ function reveal(find) {
     if (generation !== revealGeneration || S.ui.knowledgeFind !== find || !current(find) || !target.isConnected || !body.isConnected) return;
     const box = body.getBoundingClientRect(),
       match = target.getBoundingClientRect();
-    const visible = match.top >= box.top + 8 && match.bottom <= box.bottom - 8;
+    const toolbar = body.querySelector('.knowledge-find')?.getBoundingClientRect();
+    const visible = match.top >= Math.max(box.top, toolbar?.bottom || 0) + 8 && match.bottom <= box.bottom - 8;
     if (visible) stable++;
     else {
       stable = 0;
@@ -76,6 +80,17 @@ function reveal(find) {
     }
     if (--remaining > 0 && stable < 2) revealFrame = requestAnimationFrame(settle);
   };
+  // Width reflow and late-loading images can move the match without
+  // changing its index. Stop tracking on explicit user navigation.
+  matchObserver = new ResizeObserver(() => {
+    if (generation !== revealGeneration || !target.isConnected) return;
+    cancelAnimationFrame(revealFrame);
+    remaining = 8;
+    stable = 0;
+    revealFrame = requestAnimationFrame(settle);
+  });
+  matchObserver.observe(body);
+  matchObserver.observe(node);
   settle();
 }
 

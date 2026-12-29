@@ -81,7 +81,12 @@ test('reaudit reader matches range selection and personal views work in both lan
     await page.locator('.knowledge-preview-open').filter({ hasText: 'N24Selection 0' }).click();
     await expect(page.locator('[data-knowledge-match]')).toHaveCount(2);
     await page.locator('[data-a="stepKnowledgeMatch"][data-direction="1"]').click();
-    await expect(page.locator('[data-knowledge-match="1"]')).toHaveAttribute('aria-current', 'true');
+    const activeHit = page.locator('[data-knowledge-match="1"]');
+    for (const width of [320, 390, 768, 1366]) {
+      await page.setViewportSize({ width, height: 768 });
+      await expect(activeHit).toHaveAttribute('aria-current', 'true');
+      await expect(activeHit).toBeInViewport();
+    }
     await expect
       .poll(async () =>
         page.locator('.knowledge-find').evaluate(el => {
