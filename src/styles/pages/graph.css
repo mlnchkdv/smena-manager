@@ -1605,3 +1605,26 @@
     display: none;
   }
 }
+
+@media (max-width: 640px) {
+  .graph-page:not(.is-focused) .graph-layout.has-detail .graph-detail {
+    box-sizing: border-box;
+    width: auto;
+    max-width: calc(100% - 16px);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .graph-page:not(.is-focused) .graph-detail.is-expanded .graph-detail-primary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .graph-page .graph-detail :is(.graph-detail-actions, .graph-detail-head, .badge, .btn) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .graph-page .graph-detail .graph-detail-actions .btn {
+    white-space: normal;
+  }
+  .graph-page .graph-detail .graph-detail-head .ibtn {
+    flex: none;
+  }
+}

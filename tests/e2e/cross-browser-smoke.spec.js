@@ -854,6 +854,12 @@ test('graph search keeps the mobile drawing visible and exposes details on deman
       [768, 1024],
     ]) {
       await page.setViewportSize({ width, height });
+      const fits = () =>
+        card.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1;
+        });
+      await expect.poll(fits).toBe(true);
       if (width > 640) continue;
       await expect
         .poll(() => card.evaluate(el => el.getBoundingClientRect().top - document.querySelector('#knowledge-graph-canvas').getBoundingClientRect().top))
@@ -861,6 +867,7 @@ test('graph search keeps the mobile drawing visible and exposes details on deman
       const toggle = card.locator('.graph-detail-expand');
       await toggle.click();
       await expect(card.locator('[data-a="openRelatedEntity"]')).toBeVisible();
+      await expect.poll(fits).toBe(true);
       await toggle.click();
       await expect(toggle).toBeFocused();
     }
