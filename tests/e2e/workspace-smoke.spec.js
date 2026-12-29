@@ -2488,6 +2488,17 @@ test('PDF previews render pages locally without document scripts in Russian and 
     await expect(image).toBeVisible({ timeout: 30000 });
     await expect(image).toHaveJSProperty('width', 480);
     const numberField = page.locator('#file-reader-page');
+    await numberField.fill('2');
+    await page.setViewportSize({ width: 390, height: 480 });
+    await page.waitForTimeout(300); // allow the catalogue resize debounce to fire
+    await expect(numberField).toHaveValue('2');
+    await numberField.fill('3');
+    await numberField.press('Enter');
+    await page.setViewportSize({ width: 768, height: 844 });
+    await page.waitForTimeout(300);
+    await expect(numberField).toHaveValue('3');
+    await expect(page.locator('#pdf-page-error')).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
     for (const bad of ['', '0', '1.5', '3']) {
       await numberField.fill(bad);
       await numberField.press('Enter');

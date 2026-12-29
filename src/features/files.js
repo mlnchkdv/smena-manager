@@ -265,6 +265,9 @@ window.addEventListener('resize', () => {
     return;
   }
   folderResizeTimer = setTimeout(() => {
+    // Closing a preview renders the catalogue at the new size. Until then,
+    // rebuilding the modal would discard the draft page number and its error.
+    if (S.ui.modals.some(modal => modal.type === 'filePreview' && modal.preview?.kind === 'pdf')) return;
     if (!S.ui.auth && (S.ui.route === 'files' || (S.ui.route === 'project' && S.ui.params.tab === 'files'))) render();
   }, 150);
 });
