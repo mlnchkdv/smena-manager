@@ -20,11 +20,22 @@ import { groupSelectionBox, groupSelectionToolbar, savedWhiteboardGroups } from 
 import { expandWhiteboardSelection } from '../shared/whiteboard-selection.js';
 import { whiteboardLayersPanel } from '../ui/whiteboard-layers-panel.js';
 import { whiteboardConnectionControls, whiteboardContext, whiteboardNavigation, whiteboardNavigationHint } from '../ui/whiteboard-context.js';
-import { whiteboardLabel, whiteboardMaterial, whiteboardNavigationMode, whiteboardState, wbText as T, wbCount as C } from '../core/whiteboard-state.js';
+import {
+  boardFileStatus,
+  whiteboardLabel,
+  whiteboardMaterial,
+  whiteboardNavigationMode,
+  whiteboardState,
+  wbText as T,
+  wbCount as C,
+} from '../core/whiteboard-state.js';
 const button = (action, icon, en, ru, extra = '', context = '') =>
   `<button class="ibtn" data-a="${action}" aria-label="${esc(T(en, ru) + (context ? ': ' + context : ''))}" title="${esc(T(en, ru) + (context ? ': ' + context : ''))}" ${extra}>${ic(icon, 16)}</button>`;
 const icons = { text: 'sticky-note', material: 'file-text', group: 'square-dashed', shape: 'shapes' };
 function materialContent(node, preview, source) {
+  const status = !preview && boardFileStatus(node);
+  if (status === 'loading') return `<p class="hint" role="status">${T('Loading material…', 'Загружаем материал…')}</p>`;
+  if (status === 'error') return `<button class="link" data-a="whiteboardRetryMaterials">${T('Retry loading', 'Повторить загрузку')}</button>`;
   if (!preview)
     return `<p class="hint">${esc(T('It may have been removed, or access is unavailable.', 'Возможно, материал удалён или нет доступа.'))}</p><button class="link" data-a="whiteboardRetryMaterials">${T('Retry', 'Повторить')}</button>`;
   const names = {

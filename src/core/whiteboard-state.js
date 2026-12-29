@@ -62,12 +62,23 @@ export function whiteboardMaterial(node) {
   const entity = resolveGraphEntity(D(), node.target);
   return entity && entityAllowed(D(), node.target, { role: S.ui.currentUser?.role, memberId: D().me }) ? entity : null;
 }
+export function boardFileStatus(node) {
+  if (!node.target?.startsWith('file:')) return null;
+  const id = node.target.slice(5);
+  if (D().files.some(file => file.id === id)) return null;
+  return whiteboardState().fileStatus?.get(id) || 'loading';
+}
 export function whiteboardLabel(node = {}) {
   if (node.type !== 'material')
     return (
       node.title || wbText(node.type === 'group' ? 'Untitled frame' : 'Untitled card', node.type === 'group' ? 'Рамка без названия' : 'Карточка без названия')
     );
   const item = whiteboardMaterial(node)?.item;
+  if (!item) {
+    const status = boardFileStatus(node);
+    if (status === 'loading') return wbText('Loading material…', 'Загружаем материал…');
+    if (status === 'error') return wbText('Could not load material', 'Не удалось загрузить материал');
+  }
   const name = item?.title || item?.name || item?.url || wbText('Material unavailable', 'Материал недоступен');
   return node.media?.fixed ? wbText(`Page ${node.media.page}`, `Страница ${node.media.page}`) + ' · ' + name : name;
 }

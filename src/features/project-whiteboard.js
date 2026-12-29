@@ -1415,8 +1415,7 @@ document.addEventListener('keyup', event => {
 window.addEventListener('blur', stopSpacePan);
 let cameraSize, cameraOwner;
 const pointers = new Map(),
-  mounted = new WeakSet(),
-  hydrations = new Set();
+  mounted = new WeakSet();
 const canvasControl = 'button:not([data-board-drag]),a,input,textarea,select,label,[contenteditable],[data-board-edge]';
 function clearMarquee() {
   const box = viewport?.querySelector('.whiteboard-marquee');
@@ -2026,19 +2025,24 @@ export function mountProjectWhiteboard() {
     .nodes.filter(n => n.type === 'material' && n.target.startsWith('file:'))
     .map(n => n.target.slice(5))
     .filter(id => !D().files.some(f => f.id === id));
-  const key = whiteboardScope(p.id) + JSON.stringify(ids);
-  if (!ids.length || hydrations.has(key)) return;
-  hydrations.add(key);
-  if (hydrations.size > 30) hydrations.delete(hydrations.values().next().value);
-  void ensureFileIdentities(ids)
-    .then(() => {
-      if (current()?.id === p.id && key.startsWith(whiteboardScope(p.id))) render();
-    })
-    .catch(() => {});
+  const state = whiteboardState(p.id);
+  const statuses = (state.fileStatus ??= new Map());
+  const pending = [...new Set(ids.filter(id => !statuses.has(id)))];
+  if (!pending.length) return;
+  for (const id of pending) statuses.set(id, 'loading');
+  const finish = result => {
+    if (current()?.id !== p.id || whiteboardState(p.id).fileStatus !== statuses) return;
+    for (const id of pending) statuses.set(id, result);
+    render();
+  };
+  void ensureFileIdentities(pending).then(
+    () => finish('resolved'),
+    () => finish('error'),
+  );
 }
 A.whiteboardRetryMaterials = () => {
-  hydrations.clear();
-  mountProjectWhiteboard();
+  whiteboardState().fileStatus = new Map();
+  render();
 };
 document.addEventListener(
   'keydown',
