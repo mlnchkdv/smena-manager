@@ -1,4 +1,4 @@
-const DEFAULT_ORIGIN = 'https://smena-manager.vercel.app';
+const DEFAULT_ORIGIN = 'https://smena.team';
 
 export function notificationPath(data, route = 'notifications') {
   const slug = encodeURIComponent(String(data?.ws?.url || 'workspace').trim() || 'workspace');
