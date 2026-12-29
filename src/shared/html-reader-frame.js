@@ -12,7 +12,16 @@ export function installHtmlReaderPosition() {
       hint.className = 'smena-reader-hint';
       table.before(hint, wrap);
       wrap.append(table);
+      const direction = document.createElement('span');
+      const fit = document.createElement('button');
+      fit.type = 'button';
+      hint.append(direction, fit);
+      let fitted = false;
       const sync = () => {
+        if (fitted && wrap.clientWidth && table.offsetWidth) {
+          const scale = Math.min(1, (wrap.clientWidth - 2) / table.offsetWidth);
+          table.style.setProperty('zoom', String(Math.max(0.01, scale)), 'important');
+        }
         const overflow = wrap.scrollWidth > wrap.clientWidth + 1;
         const more = overflow && wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 1;
         if (overflow) {
@@ -24,20 +33,40 @@ export function installHtmlReaderPosition() {
           wrap.removeAttribute('role');
           wrap.removeAttribute('aria-label');
         }
-        hint.hidden = !overflow;
-        hint.textContent = more ? (ru ? 'Ещё столбцы справа →' : 'More columns to the right →') : ru ? '← Столбцы слева' : '← Columns to the left';
+        hint.hidden = !overflow && !fitted;
+        fit.textContent = fitted ? (ru ? 'Исходный размер' : 'Actual size') : ru ? 'Уместить' : 'Fit table';
+        fit.setAttribute('aria-pressed', String(fitted));
+        direction.textContent = !overflow
+          ? ''
+          : more
+            ? ru
+              ? 'Ещё столбцы справа →'
+              : 'More columns to the right →'
+            : ru
+              ? '← Столбцы слева'
+              : '← Columns to the left';
         wrap.classList.toggle('has-more', more);
       };
+      const priorZoom = table.style.getPropertyValue('zoom');
+      const priority = table.style.getPropertyPriority('zoom');
+      const restore = () => table.style.setProperty('zoom', priorZoom, priority);
+      fit.addEventListener('click', () => {
+        fitted = !fitted;
+        if (!fitted) restore();
+        wrap.scrollLeft = 0;
+        sync();
+      });
       const observer = new ResizeObserver(sync);
       observer.observe(wrap);
       observer.observe(table);
       wrap.addEventListener('scroll', sync, { passive: true });
-      tables.set(table, { wrap, hint, sync, observer });
+      tables.set(table, { wrap, hint, sync, observer, restore });
     }
     for (const [table, entry] of tables) {
       if (width) entry.sync();
       else {
         entry.observer.disconnect();
+        entry.restore();
         entry.hint.remove();
         entry.wrap.replaceWith(table);
         tables.delete(table);
@@ -62,6 +91,7 @@ export function installHtmlReaderPosition() {
       body .smena-reader-table { display:block; overflow-x:auto; min-width:0; max-width:100%; }
       body .smena-reader-table.has-more { mask-image:linear-gradient(to left, transparent, black 16px) }
       body .smena-reader-hint { font: 500 13px/1.5 system-ui; margin:4px 0; text-align:right }
+      body .smena-reader-hint button {min-height:44px; margin-inline-start:6px; padding:4px 10px; font:inherit; border:1px solid currentColor; border-radius:8px; color:inherit; background:transparent; cursor:pointer}
       @media(max-width:640px){body{margin:12px!important}}
     `
       : '';
