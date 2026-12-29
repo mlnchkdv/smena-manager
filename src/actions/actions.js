@@ -103,6 +103,7 @@ registerManagementActions(
       'openMediaBackups',
       'toggleMediaGallery',
       'previewFile',
+      'openFromFileDetails',
       'continueFilePreviewPage',
       'stepFilePreview',
       'toggleHtmlInteraction',

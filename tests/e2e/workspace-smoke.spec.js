@@ -2468,6 +2468,11 @@ test('PDF previews render pages locally without document scripts in Russian and 
     expect(await pdfBeforeResize.evaluate(button => button.isConnected)).toBe(true);
     await tableBeforeResize.dispose();
     await pdfBeforeResize.dispose();
+    await rowDetails.locator('summary').press('Enter');
+    await rowDetails.locator('[data-a="openFromFileDetails"]').press('Enter');
+    await expect(page.locator('.pdf-bar')).toBeVisible({ timeout: 30000 });
+    await page.locator('.pdf-bar .html-reader-close').click();
+    await expect(page.locator('.workspace-file-table')).toBeVisible();
     const firstRow = page.locator('.workspace-file-table tbody tr').first();
     const nameBox = await firstRow.locator('td').first().boundingBox();
     const actionsBox = await firstRow.locator('.workspace-file-actions').boundingBox();
