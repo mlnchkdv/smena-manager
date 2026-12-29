@@ -913,3 +913,64 @@
     display: none;
   }
 }
+
+@media (max-width: 1024px) {
+  .knowledge-shell .knowledge-main:has(> .knowledge-content[data-searching='true'] .knowledge-query-scope button) {
+    padding-top: 8px;
+  }
+  .knowledge-content[data-searching='true'] > .knowledge-content-toolbar:has(+ .knowledge-query-context .knowledge-query-scope button) {
+    margin-bottom: 0;
+  }
+  .knowledge-content[data-searching='true'] > .knowledge-folder-options {
+    margin-block: 0;
+  }
+  .knowledge-main .knowledge-content[data-searching='true'] .knowledge-folder-title-button span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .knowledge-content[data-searching='true'] .knowledge-query-scope > span:first-child {
+    display: none;
+  }
+}
+
+.knowledge-preview-position {
+  text-align: center;
+  white-space: nowrap;
+}
+.knowledge-find [data-knowledge-find-count] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.knowledge-quick-content mark[data-knowledge-match] {
+  scroll-margin-block-start: 78px;
+}
+@media (max-width: 768px) {
+  .knowledge-preview-position .knowledge-counter-label {
+    display: block;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .knowledge-reader-head .knowledge-preview-pager {
+    gap: 0;
+  }
+  .knowledge-drawer-body .knowledge-find {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .knowledge-drawer-body .knowledge-find .ibtn {
+    flex: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .knowledge-drawer .knowledge-reader-head:has(.knowledge-preview-pager) {
+    padding-inline: 4px;
+    column-gap: 0;
+  }
+  .knowledge-reader-head .knowledge-reader-tools:has(.knowledge-preview-pager) {
+    gap: 0;
+  }
+}

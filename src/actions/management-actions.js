@@ -1,4 +1,4 @@
-import { fitHtmlReader } from '../core/file-preview.js';
+import { fitHtmlReader, resetHtmlPosition } from '../core/file-preview.js';
 import { $, $$, TODAY, dOff, diffD, esc, fmtTimestamp, parse, uid } from '../core/utils.js';
 
 import { deviceDraft, writeDeviceDraft } from '../core/device-drafts.js';
@@ -903,6 +903,14 @@ handlers.A.toggleHtmlWidth = el => {
   menu.querySelector('summary')?.focus({ preventScroll: true });
   fitHtmlReader();
 };
+handlers.A.htmlReaderStart = el => {
+  const menu = el.closest('details');
+  menu.open = false;
+  menu.querySelector('summary')?.focus({ preventScroll: true });
+  document.querySelector('.html-reader iframe')?.contentWindow?.postMessage({ type: 'smena:reader-restore', path: [], offset: 0, y: 0 }, '*');
+  const modal = S.ui.modals.at(-1);
+  resetHtmlPosition(modal);
+};
 handlers.A.toggleHtmlInteraction = el => {
   const m = S.ui.modals.at(-1);
   if (m?.type !== 'filePreview' || m.preview?.kind !== 'html' || el.dataset.id !== m.file.id) return;
@@ -1240,7 +1248,32 @@ handlers.A.pdfPreviewPage = el => {
   const modal = S.ui.modals.at(-1);
   if (modal?.preview?.kind !== 'pdf') return;
   const page = Number(el.dataset.page ?? el.elements?.namedItem('page')?.value);
-  if (Number.isInteger(page) && page >= 1 && page <= modal.preview.pages && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
+  const invalid = !Number.isInteger(page) || page < 1 || page > modal.preview.pages;
+  const input = el.elements?.namedItem('page');
+  if (input) {
+    const error = el.querySelector('#pdf-page-error');
+    error.hidden = !invalid;
+    input.setAttribute('aria-invalid', String(invalid));
+    if (invalid) {
+      input.focus();
+      input.oninput = () => {
+        error.hidden = true;
+        input.removeAttribute('aria-invalid');
+        input.oninput = null;
+      };
+    }
+  }
+  if (!invalid && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
+};
+handlers.A.pdfScale = el => {
+  const modal = S.ui.modals.at(-1);
+  if (modal?.preview?.kind !== 'pdf') return;
+  const region = el.closest('.modal').querySelector('.file-preview-content');
+  modal.pdfScale = el.dataset.scale;
+  modal.actualSize = false;
+  region.dataset.scale = modal.pdfScale;
+  region.dataset.actualSize = 'false';
+  el.parentElement.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button === el)));
 };
 handlers.A.toggleFileReadingMode = () => {
   const modal = S.ui.modals.at(-1);
@@ -1254,6 +1287,10 @@ handlers.A.toggleFileReadingMode = () => {
   } else {
     modal.actualSize = !modal.actualSize;
     region.dataset.actualSize = String(modal.actualSize);
+    if (modal.preview.kind === 'pdf')
+      toggle.parentElement
+        .querySelectorAll('[data-scale]')
+        .forEach(button => button.setAttribute('aria-pressed', String(!modal.actualSize && button.dataset.scale === (modal.pdfScale || 'page'))));
     toggle.setAttribute('aria-pressed', String(modal.actualSize));
   }
 };

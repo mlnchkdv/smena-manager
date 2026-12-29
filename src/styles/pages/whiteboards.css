@@ -826,3 +826,44 @@
     flex: 1 1 0;
   }
 }
+
+/* Default mobile selection shares the toolbar row with the add menu. */
+@media (max-width: 640px) and (min-height: 501px) {
+  .whiteboard-page:not(.show-toolbox)
+    .project-whiteboard:not(.is-focused, .is-presenting):has(> .whiteboard-context):not(:has(.whiteboard-outline, .whiteboard-upload-status)) {
+    position: relative;
+    & > .whiteboard-toolbar {
+      position: absolute;
+      inset: 4px auto auto 4px;
+      z-index: 5;
+      padding: 0;
+      min-height: 44px;
+      width: 44px;
+      border: 0;
+      background: transparent;
+      overflow: visible;
+    }
+    & > .whiteboard-toolbar:not(:has(.whiteboard-add)) {
+      display: none;
+    }
+    &:has(.whiteboard-add) > .whiteboard-context {
+      padding-inline-start: 52px;
+    }
+    & > .whiteboard-context {
+      min-height: 52px;
+      gap: 3px;
+    }
+    & > .whiteboard-context > strong {
+      min-width: 0;
+      flex: 1;
+    }
+  }
+}
+
+.whiteboard-document-info mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 23%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 2px;
+}

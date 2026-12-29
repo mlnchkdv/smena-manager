@@ -285,6 +285,9 @@ test('knowledge search explains scope and removes individual conditions without 
     await query.fill('type:meeting "Quarterly Review" field:date>=2026-10-31');
     await expect(page.locator('.knowledge-preview-card')).toHaveCount(1);
     await expect(page.locator('.knowledge-query-scope')).toContainText('Scope folder');
+    await query.focus();
+    await page.locator('.knowledge-content-toolbar .compact-search-done').click();
+    await expect(page.locator('.knowledge-filter-options > summary')).toBeFocused();
     await page.locator('.knowledge-query-context details > summary').click();
     await expect(page.locator('.knowledge-query-chips button')).toHaveCount(3);
     await page.locator('[data-a="removeKnowledgeQueryToken"][data-index="0"]').click();

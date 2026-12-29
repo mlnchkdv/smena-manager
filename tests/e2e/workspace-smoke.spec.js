@@ -40,6 +40,94 @@ test('a note opened from search returns to the same catalog card', async ({ page
   }
 });
 
+test('quick whiteboard return keeps the filtered card focused across a catalog redraw', async ({ page }) => {
+  test.setTimeout(120000);
+  await signIn(page);
+  await page.goto('/e2e-team/whiteboards');
+  await page.locator('[data-a="newWhiteboard"]').click();
+  await page.locator('[data-in="whiteboardDocumentField"][data-field="name"]').fill('Rapid return 112');
+  await page.locator('[data-a="saveWhiteboardDocument"]').click();
+  await expect(page).toHaveURL(/\/whiteboard\//);
+  await waitForSaved(page);
+  const search = page.locator('input[data-in="whiteboardsFilter"]');
+  const card = page.locator('[data-a="openWhiteboardDocument"]').filter({ hasText: 'Rapid return 112' });
+  const back = page.locator('.whiteboard-page [data-a="go"][data-r="whiteboards"]');
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitForSaved(page);
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/e2e-team/whiteboards');
+      await search.fill('112');
+      // Re-render the catalog in its first frame, as a late content response can do.
+      await page.evaluate(() => {
+        window.addEventListener('smena:rendered', function redraw() {
+          if (!document.querySelector('.whiteboard-page')) return;
+          window.removeEventListener('smena:rendered', redraw);
+          document.querySelector('.whiteboard-page [data-r="whiteboards"]').click();
+          requestAnimationFrame(() => {
+            document.querySelector('input[data-in="whiteboardsFilter"]').dispatchEvent(new Event('input', { bubbles: true }));
+          });
+        });
+      });
+      await card.press('Enter');
+      await expect(search).toHaveValue('112');
+      await expect(card).toBeFocused();
+      await card.press('Enter');
+      await expect(back).toBeVisible();
+      await page.goBack();
+      await expect(card).toBeFocused();
+      await expect(search).toHaveValue('112');
+    }
+  }
+});
+
+test('whiteboard connection settings close target fits phones and tablets in both languages', async ({ page }) => {
+  test.setTimeout(120000);
+  await signIn(page);
+  await waitForSaved(page);
+  const data = (await (await page.request.get('/api/workspace')).json()).data;
+  const project = data.projects[0];
+  project.whiteboard = {
+    version: 1,
+    nodes: ['a', 'b'].map((id, i) => ({ id, type: 'text', title: id, text: '', x: i * 320, y: 0, width: 240, height: 160, color: 'neutral' })),
+    edges: [{ id: 'edge', from: 'a', to: 'b', label: 'Next', arrow: true, color: 'blue' }],
+  };
+  expect((await page.request.put('/api/workspace', { data: { revision: data.revision, data } })).ok()).toBeTruthy();
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitForSaved(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/e2e-team/project/${project.id}/whiteboard`);
+    await expect(page.locator('.project-whiteboard')).toBeVisible();
+    if (!(await page.locator('.whiteboard-outline').isVisible())) await toggleBoardView(page);
+    await page.locator('.whiteboard-outline [data-a="whiteboardSelectEdge"]').press('Enter');
+    const settings = page.locator('[data-a="whiteboardEditEdge"]');
+    const close = page.locator('.whiteboard-tool-dialog .modal-h [data-a="closeModal"]');
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await settings.press('Enter');
+      await expect(close).toBeVisible();
+      // Wait for the opening scale transition before measuring the hit area.
+      await expect.poll(() => close.evaluate(el => Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await close.click({ position: { x: 4, y: 4 } });
+      await expect(close).toBeHidden();
+      await expect(settings).toBeFocused();
+    }
+  }
+});
+
 test('focused whiteboards yield keyboard ownership to readers and command menus in both languages', async ({ page }) => {
   await signIn(page);
   await waitForSaved(page);
@@ -79,9 +167,14 @@ test('focused whiteboards yield keyboard ownership to readers and command menus 
     await expect(page.locator('.palette')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.palette')).toHaveCount(0);
-    await expect(page.locator('.project-whiteboard')).toHaveClass(/is-focused/);
+    const board = page.locator('.project-whiteboard');
+    await expect(board).toHaveClass(/is-focused/);
+    await expect(board).toHaveAttribute('data-has-selection', 'true');
     await page.keyboard.press('Escape');
-    await expect(page.locator('.project-whiteboard')).not.toHaveClass(/is-focused/);
+    await expect(board).toHaveAttribute('data-has-selection', 'false');
+    await expect(board).toHaveClass(/is-focused/);
+    await page.keyboard.press('Escape');
+    await expect(board).not.toHaveClass(/is-focused/);
   }
   expect((await (await page.request.get('/api/workspace')).json()).data.projects.find(p => p.id === project.id).whiteboard.nodes).toEqual(
     project.whiteboard.nodes,
@@ -815,7 +908,7 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
         name: 'audit-report.html',
         mimeType: 'text/html',
         buffer: Buffer.from(
-          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1></main><script>document.querySelector("h1").textContent="Interactive"</script>',
+          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1><a href="#results">Results</a><div style="height:1400px"></div><section id="results" style="height:1600px">Target</section></main><script>document.querySelector("h1").textContent="Interactive"</script>',
         ),
       },
       revision: String(initial.revision),
@@ -848,6 +941,17 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
       await expect.poll(() => frame.locator('main').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
       await expect.poll(() => page.locator('.html-reader-bar').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     }
+    const sectionTop = () => frame.locator('#results').evaluate(el => Math.abs(el.getBoundingClientRect().top));
+    await frame.getByText('Results', { exact: true }).click();
+    await expect.poll(sectionTop).toBeLessThan(2);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect.poll(sectionTop).toBeLessThan(2);
+    await page.locator('.html-reader-close').click();
+    await page.locator(`[data-a="previewFile"][data-id="${file.id}"]:visible`).first().click();
+    await expect.poll(sectionTop).toBeLessThan(2);
+    await page.locator('.html-reader-menu summary').first().click();
+    await page.locator('[data-a="htmlReaderStart"]').click();
+    await expect.poll(sectionTop).toBeGreaterThan(1000);
     const fit = page.locator('[data-a="toggleHtmlWidth"]');
     for (const original of [true, false]) {
       await page.locator('.html-reader-menu summary').first().click();
@@ -2364,6 +2468,16 @@ test('PDF previews render pages locally without document scripts in Russian and 
     const image = page.locator('.modal .file-preview-image');
     await expect(image).toBeVisible({ timeout: 30000 });
     await expect(image).toHaveJSProperty('width', 480);
+    const numberField = page.locator('#file-reader-page');
+    for (const bad of ['', '0', '1.5', '3']) {
+      await numberField.fill(bad);
+      await numberField.press('Enter');
+      await expect(page.locator('#pdf-page-error')).toHaveText(language === 'Русский' ? 'Введите страницу от 1 до 2' : 'Enter a page from 1 to 2');
+      await expect(page.locator('#pdf-page-error')).toBeVisible();
+      await expect(numberField).toBeFocused();
+    }
+    await numberField.fill('1');
+    await expect(page.locator('#pdf-page-error')).toBeHidden();
     const readingMode = page.locator('#file-reading-mode');
     for (const width of [320, 768]) {
       await page.setViewportSize({ width, height: 844 });
