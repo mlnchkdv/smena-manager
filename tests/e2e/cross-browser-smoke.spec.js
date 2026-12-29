@@ -822,3 +822,47 @@ test('core task flow and responsive shell work across browser engines', async ({
   await page.goto('/e2e-team/settings/language');
   await page.locator('select[data-k="lang"]').selectOption('Русский', { force: true });
 });
+
+test('graph search keeps the mobile drawing visible and exposes details on demand', async ({ page }) => {
+  test.setTimeout(120000);
+  await signIn(page);
+  await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
+  const snapshot = (await (await page.request.get('/api/workspace-documents/knowledge')).json()).data;
+  for (let i = 0; i < 3; i++)
+    snapshot.knowledgeNotes.push({
+      id: 'step-' + i,
+      title: 'Findthis ' + i + ' ' + 'LongTitle'.repeat(12),
+      formatted_markdown: 'Sample',
+      tags: [],
+      folderId: null,
+    });
+  expect((await page.request.put('/api/workspace-documents/knowledge', { data: { revision: snapshot.revision, data: snapshot } })).ok()).toBeTruthy();
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await page.waitForTimeout(650);
+    await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/e2e-team/graph');
+    await page.locator('#graph-search').fill('Findthis');
+    await page.locator('.graph-result-steps button').last().click();
+    const card = page.locator('.graph-detail');
+    await expect(card).toBeVisible();
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      if (width > 640) continue;
+      await expect
+        .poll(() => card.evaluate(el => el.getBoundingClientRect().top - document.querySelector('#knowledge-graph-canvas').getBoundingClientRect().top))
+        .toBeGreaterThanOrEqual(200);
+      const toggle = card.locator('.graph-detail-expand');
+      await toggle.click();
+      await expect(card.locator('[data-a="openRelatedEntity"]')).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toBeFocused();
+    }
+  }
+});

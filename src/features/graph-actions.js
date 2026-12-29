@@ -48,6 +48,7 @@ A.stepGraphResult = el => {
   window.dispatchEvent(new CustomEvent('smena:graph-control', { detail: 'selection' }));
 };
 IN.graphLocate = el => {
+  if (S.ui.graphSelected !== el.value) S.ui.graphInspectorExpanded = false;
   S.ui.graphSelected = el.value;
   S.ui.graphSelectionClosed = !el.value;
   render();
@@ -107,6 +108,7 @@ A.toggleGraphInteraction = () => {
 };
 A.clearGraphSelection = () => {
   const key = S.ui.graphSelected;
+  S.ui.graphInspectorExpanded = false;
   S.ui.graphSelected = '';
   S.ui.graphSelectionClosed = true;
   render();
@@ -174,6 +176,7 @@ A.graphDisplayFocus = () => {
 A.toggleGraphInspector = () => {
   S.ui.graphInspectorExpanded = !S.ui.graphInspectorExpanded;
   render();
+  document.querySelector('.graph-detail-expand')?.focus({ preventScroll: true });
 };
 
 const hitScope = () =>

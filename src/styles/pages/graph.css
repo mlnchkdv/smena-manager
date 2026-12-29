@@ -1573,3 +1573,35 @@
   min-height: 190px;
   flex-basis: 190px;
 }
+
+@media (max-width: 640px) {
+  .graph-page:not(.is-focused) .graph-layout.has-detail .graph-detail:not(.is-expanded) {
+    padding: 4px 6px;
+  }
+  .graph-page:not(.is-focused) .graph-detail:not(.is-expanded) .graph-detail-primary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .graph-page:not(.is-focused) .graph-detail:not(.is-expanded) .graph-detail-head {
+    grid-area: 1/2;
+    gap: 0;
+  }
+  .graph-page:not(.is-focused) .graph-detail:not(.is-expanded) :is(.graph-detail-actions, .badge, .graph-selection-title small) {
+    display: none;
+  }
+  .graph-page:not(.is-focused) .graph-detail:not(.is-expanded) .graph-selection-title {
+    grid-area: 1/1;
+    padding-inline-start: 6px;
+  }
+  .graph-page:not(.is-focused) .graph-detail:not(.is-expanded) .graph-selection-title h2 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .graph-page:not(.is-focused):has(.graph-result-steps):has(.graph-detail) {
+    gap: 4px;
+  }
+  .graph-page:not(.is-focused):has(.graph-result-steps):has(.graph-detail) .graph-head .graph-summary {
+    display: none;
+  }
+}
