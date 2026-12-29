@@ -2440,6 +2440,9 @@ test('PDF previews render pages locally without document scripts in Russian and 
     await expect(page.locator('#workspace-file-q')).toBeFocused();
     await page.keyboard.type('x');
     await expect(page.locator('#workspace-file-q')).toHaveValue('zznomatchx');
+    await openFileFilters(page);
+    await page.locator('#workspace-file-type').selectOption('pdf');
+    await page.keyboard.press('Escape');
     await page.locator('[data-a="clearFileFilters"]').click();
     await expect(page.locator('#workspace-file-type')).toHaveValue('all');
     await expect(page.locator('#workspace-file-q')).toBeFocused();
