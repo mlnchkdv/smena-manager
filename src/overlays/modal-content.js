@@ -388,7 +388,7 @@ function fileReadingControls(modal) {
   return `<form class="file-reader-pages" novalidate data-submit="pdfPreviewPage" translate="no">
     ${step(-1, ru ? 'Предыдущая страница' : 'Previous page')}
     <input id="file-reader-page" class="input" aria-describedby="pdf-page-error" name="page" type="number" inputmode="numeric" required min="1" max="${pages}" value="${page}" aria-label="${ru ? 'Номер страницы' : 'Page number'}" ${loading ? 'disabled' : ''}>
-    <span class="hint num">/ ${pages}</span>
+    <span class="hint num"><span class="pdf-counter-word">${ru ? 'стр.' : 'page'}</span> / ${pages}</span>
     <button class="ibtn" aria-label="${ru ? 'Перейти' : 'Go'}" title="${ru ? 'Перейти' : 'Go'}" type="submit" ${loading ? 'disabled' : ''}>${ic('check', 16)}</button>
     ${step(1, ru ? 'Следующая страница' : 'Next page')}
     <span role="alert" id="pdf-page-error" class="bad" hidden>${ru ? `Введите страницу от 1 до ${pages}` : `Enter a page from 1 to ${pages}`}</span>
@@ -408,7 +408,7 @@ export function filePreviewModal(m, H) {
   const metadata = `<p translate="no">${esc(path)}</p><p>${tr(t.n)} · ${esc(fsize(f.bytes, f.size))} · ${tr('Uploaded by')} <span translate="no">${esc(mem(f.by)?.name || tr('You'))}</span> ${ago(f.at)}</p>${context ? `<p>${isRussian() ? 'Страница каталога' : 'Catalog page'} ${Number(context.page || 0) + 1} / ${context.pages || 1}</p>${context.page > 0 && at === 0 ? `<button class="btn btn-secondary btn-sm" data-a="continueFilePreviewPage" data-page="${context.page - 1}">${isRussian() ? 'К предыдущей странице результатов' : 'Previous result page'}</button>` : ''}${at === context.ids.length - 1 && context.page + 1 < context.pages ? `<button class="btn btn-secondary btn-sm" data-a="continueFilePreviewPage" data-page="${context.page + 1}">${isRussian() ? 'К следующей странице результатов' : 'Next result page'}</button>` : ''}` : ''}`;
   const navigation =
     context?.ids.length > 1
-      ? `<nav class="file-preview-navigation" aria-label="Files"><button class="ibtn" data-a="stepFilePreview" data-direction="-1" aria-label="Previous file" ${at <= 0 ? 'disabled' : ''}>${ic('chevron-left', 16)}</button><span class="hint num" translate="no">${at + 1} / ${context.ids.length}</span><button class="ibtn" data-a="stepFilePreview" data-direction="1" aria-label="Next file" ${at < 0 || at >= context.ids.length - 1 ? 'disabled' : ''}>${ic('chevron-right', 16)}</button></nav>`
+      ? `<nav class="file-preview-navigation" aria-label="Files"><button class="ibtn" data-a="stepFilePreview" data-direction="-1" aria-label="Previous file" ${at <= 0 ? 'disabled' : ''}>${ic('chevron-left', 16)}</button><span class="hint num" translate="no"><span class="reader-file-word">${isRussian() ? 'Файл' : 'File'}</span> ${at + 1} / ${context.ids.length}</span><button class="ibtn" data-a="stepFilePreview" data-direction="1" aria-label="Next file" ${at < 0 || at >= context.ids.length - 1 ? 'disabled' : ''}>${ic('chevron-right', 16)}</button></nav>`
       : '';
   const fileActions = `${canEditFile(f, D(), S.ui.currentUser?.role) && f.storageName ? `<button class="btn btn-ghost" data-a="publicFileLink" data-id="${esc(f.id)}" translate="no">${ic('globe', 14)}${isRussian() ? 'Публичная ссылка' : 'Public link'}</button>` : ''}<button class="btn btn-ghost" data-a="copyLink" data-fid="${f.id}">${ic('link', 14)}Copy link</button>${f.storageName ? `<button class="btn btn-ghost" data-a="keepFileOffline" data-id="${esc(f.id)}" translate="no">${isRussian() ? 'Сохранить офлайн' : 'Keep offline'}</button>` : ''}`;
   const related = `${m.tid ? `<div class="row faint" style="font-size:12.5px">${ic('link', 13)}${tr('Attached to')} <button class="link" data-a="openTask" data-id="${m.tid}">${esc(task(m.tid)?.title)}</button></div>` : ''}<details class="file-preview-relations"><summary>Related materials</summary>${relationsPanel(`file:${f.id}`)}</details>`;
@@ -453,6 +453,7 @@ export function filePreviewModal(m, H) {
       <button class="ibtn html-reader-close" data-a="closeModal" aria-label="Close" title="${tr('Close')}">${ic('x', 18)}</button>
       </header>
       <div class="pdf-reader">
+      <div class="pdf-progress" role="status" translate="no">${preview.loading ? (isRussian() ? `Открываем ${preview.pendingPage} из ${preview.pages}…` : `Opening ${preview.pendingPage} of ${preview.pages}…`) : preview.pageFailed ? (isRussian() ? 'Страница не загрузилась. Повторите переход.' : 'Page could not load. Try again.') : ''}</div>
       <div class="file-preview-content" data-kind="pdf" data-scale="${m.pdfScale || 'page'}" data-actual-size="${!!m.actualSize}" data-keep="file-reading:${esc(m.previewInstance)}:${preview.page}" tabindex="0" role="region" aria-label="${isRussian() ? 'Предпросмотр файла' : 'File preview'}" aria-busy="${Boolean(preview.loading)}">${content}</div>
       </div>`;
   }

@@ -299,12 +299,16 @@ async function showPdfPage(modal, state, number, refresh, worker) {
 export async function changePdfPreviewPage(modal, number, refresh) {
   const state = previews.get(modal);
   if (!state?.pdf || modal.preview?.kind !== 'pdf' || modal.preview.loading) return;
-  modal.preview.loading = true;
+  const previous = modal.preview;
+  modal.preview = { ...previous, loading: true, pendingPage: number, pageFailed: false };
   refresh();
   try {
     await showPdfPage(modal, state, number, refresh);
   } catch {
-    if (!state.controller.signal.aborted) modal.preview = { kind: 'error', message: 'PDF preview is unavailable. Download the file instead.' };
-    if (previews.has(modal) && S.ui.modals.includes(modal)) refresh();
+    if (state.controller.signal.aborted || !previews.has(modal) || !S.ui.modals.includes(modal) || !previewScopeCurrent(state)) return;
+    if (modal.preview.pendingPage === number) {
+      modal.preview = { ...previous, loading: false, pendingPage: null, pageFailed: true };
+      refresh();
+    }
   }
 }

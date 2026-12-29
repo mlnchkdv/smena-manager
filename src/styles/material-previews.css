@@ -227,3 +227,39 @@
 #file-reader-page[aria-invalid='true'] {
   border-color: currentColor;
 }
+
+.pdf-document .pdf-reader {
+  position: relative;
+}
+.pdf-progress:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  inset: 8px 8px auto;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--text);
+  padding: 6px 12px;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+.pdf-progress:empty {
+  position: absolute;
+}
+.reader-file-word {
+  display: block;
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+@media (max-width: 410px) {
+  .pdf-counter-word {
+    display: block;
+    font-size: var(--fs-xs);
+  }
+  .html-reader-bar .file-preview-navigation {
+    gap: 0;
+  }
+}
