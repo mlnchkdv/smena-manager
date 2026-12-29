@@ -57,6 +57,12 @@ test('guided demos show the selected scenario and stay within the phone and tabl
       await steps.locator('[href="#panel-files"]').click();
       await expect(page.locator('.demo-guide')).toContainText('MP4');
       await expect(page.locator('#tab-files')).toBeFocused();
+      await page.locator('.demo-continue a').click();
+      await expect(page.locator('#tab-knowledge')).toBeFocused();
+      await page.goBack();
+      await expect(page.locator('#tab-files')).toHaveAttribute('aria-selected', 'true');
+      await page.locator('.demo-continue button').click();
+      await expect(page.locator('#tab-projects')).toHaveAttribute('aria-selected', 'true');
       await steps.locator('[href="#panel-knowledge"]').click();
       await expect(page.locator('.demo-guide')).toContainText(ru ? 'версии' : 'versions');
       await steps.locator('[data-demo-task]').click();

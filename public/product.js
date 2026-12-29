@@ -48,6 +48,28 @@ if (tabs.length) {
   guide.className = 'demo-guide';
   guide.setAttribute('aria-live', 'polite');
   document.querySelector('.demo-panels').before(guide);
+  const ru = document.documentElement.lang === 'ru';
+  const actions = document.createElement('div');
+  actions.className = 'demo-continue';
+  const next = document.createElement('a');
+  const restart = document.createElement('button');
+  restart.type = 'button';
+  restart.textContent = ru ? 'Начать заново' : 'Start over';
+  actions.append(restart, next);
+  document.querySelector('.demo-panels').after(actions);
+  next.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const target = tabs.find(item => item.hash === next.hash);
+    if (!target) return;
+    event.preventDefault();
+    select(target, false, true);
+    focusDemo();
+  });
+  restart.addEventListener('click', () => {
+    history.pushState(null, '', tabs[0].hash);
+    // Each demo owns its own in-memory edits. Restart all examples together.
+    location.reload();
+  });
   function select(tab, focus = false, updateUrl = false) {
     for (const item of tabs) {
       const selected = item === tab;
@@ -62,7 +84,13 @@ if (tabs.length) {
     guide.hidden = !guide.textContent;
     fitTabs(tab);
     if (focus) tab.focus();
-    if (updateUrl) history.replaceState(null, '', tab.hash);
+    const following = tabs[tabs.indexOf(tab) + 1];
+    next.hidden = !following;
+    if (following) {
+      next.href = following.hash;
+      next.textContent = (ru ? 'Далее · ' : 'Next · ') + following.textContent.trim() + ' →';
+    }
+    if (updateUrl && tab.hash !== location.hash) history.pushState(null, '', tab.hash);
   }
   for (const tab of tabs) {
     const id = tab.hash.slice(1);
@@ -102,11 +130,15 @@ if (tabs.length) {
   );
   const selectFromHash = () => {
     if (location.hash === '#demo') {
+      select(tabs[0]);
       focusDemo();
       return;
     }
     const requested = tabs.find(tab => tab.hash === location.hash);
-    if (requested) select(requested, true);
+    if (requested) {
+      select(requested);
+      focusDemo();
+    } else if (!location.hash) select(tabs[0]);
   };
   window.addEventListener('hashchange', selectFromHash);
   document.querySelectorAll('.hero-paths a, .demo-steps a, [data-demo-entry]').forEach(link =>
@@ -122,7 +154,7 @@ if (tabs.length) {
     }),
   );
   select(tabs.find(tab => tab.hash === location.hash) || tabs[0]);
-  if (location.hash === '#demo') focusDemo();
+  if (location.hash === '#demo' || tabs.some(tab => tab.hash === location.hash)) focusDemo();
 }
 
 const russian = document.documentElement.lang === 'ru';

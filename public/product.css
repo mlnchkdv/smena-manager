@@ -1686,3 +1686,47 @@ dd {
   font-size: 13px;
   cursor: pointer;
 }
+
+.demo-continue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 12px;
+}
+.demo-continue :is(button, a) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+}
+.demo-continue a:not([hidden]) {
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-inline-start: auto;
+}
+.demo-continue a[hidden] {
+  display: none;
+}
+.demo-continue :is(button, a):hover {
+  text-decoration: underline;
+}
+@media (max-width: 410px) {
+  .demo-continue :is(button, a) {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .demo-continue {
+    padding-inline: 6px;
+  }
+}
