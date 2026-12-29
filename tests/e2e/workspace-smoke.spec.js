@@ -908,7 +908,9 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
         name: 'audit-report.html',
         mimeType: 'text/html',
         buffer: Buffer.from(
-          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1><a href="#results">Results</a><table style="width:1180px"><tr><td>Report</td><td>Details</td></tr></table><div style="height:1400px"></div><section id="results" style="height:1600px">Target</section></main><script>document.querySelector("h1").textContent="Interactive"</script>',
+          '<!DOCTYPE html><style>main{width:1024px;min-width:1024px}</style><main><h1>Research / Исследования</h1><a href="#results">Results</a><table><tr>' +
+            '<td>Quarterly</td>'.repeat(18) +
+            '</tr></table><div style="height:1400px"></div><section id="results" style="height:1600px">Target</section></main><script>document.querySelector("h1").textContent="Interactive"</script>',
         ),
       },
       revision: String(initial.revision),
@@ -940,12 +942,12 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
       await page.setViewportSize({ width, height });
       await expect.poll(() => frame.locator('main').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
       await expect.poll(() => page.locator('.html-reader-bar').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      const fitTable = frame.locator('.smena-reader-hint button');
+      await fitTable.click();
+      await expect.poll(() => frame.locator('.smena-reader-table').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await fitTable.click();
+      await expect(fitTable).toHaveAttribute('aria-pressed', 'false');
     }
-    const fitTable = frame.locator('.smena-reader-hint button');
-    await fitTable.click();
-    await expect.poll(() => frame.locator('.smena-reader-table').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    await fitTable.click();
-    await expect(fitTable).toHaveAttribute('aria-pressed', 'false');
     const sectionTop = () => frame.locator('#results').evaluate(el => Math.abs(el.getBoundingClientRect().top));
     await frame.getByText('Results', { exact: true }).click();
     await expect.poll(sectionTop).toBeLessThan(2);
