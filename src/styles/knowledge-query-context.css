@@ -62,3 +62,19 @@
 .knowledge-content[data-searching='true'] .knowledge-query-scope:not(:has(button)) {
   display: none;
 }
+
+.knowledge-no-matches {
+  text-align: center;
+  padding: 16px 8px;
+  overflow-wrap: anywhere;
+}
+.knowledge-no-matches p {
+  margin: 4px 0 12px;
+  color: var(--text-2);
+}
+.knowledge-no-matches button {
+  min-height: 44px;
+}
+.knowledge-query-scope strong {
+  min-width: 0;
+}

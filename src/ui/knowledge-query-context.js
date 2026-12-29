@@ -25,7 +25,7 @@ export function knowledgeQueryContext(folder, label) {
     if (r.field === 'has') return `${kc('Has property', 'Есть свойство')}: ${field ? typeName(field) : r.value}`;
     return `${field ? typeName(field) : r.field} ${r.op} ${r.value}`;
   };
-  return `<section class="knowledge-query-context" aria-label="${kc('Search scope', 'Область поиска')}" translate="no"><div class="knowledge-query-scope"><span>${kc('Search scope', 'Область поиска')}:</span><strong>${esc(label)}</strong>${folder !== 'all' ? `<button class="btn btn-ghost btn-sm" data-a="clearKnowledgeScope" aria-label="${kc('Search all folders', 'Искать во всех папках')}" title="${kc('Search all folders', 'Искать во всех папках')}">${kc('All folders', 'Все папки')}</button>` : ''}</div>${collection ? `<p class="hint">${kc('Collection', 'Подборка')}: ${esc(collection.name)}${collection.query !== S.ui.knowledgeQuery ? ` · ${kc('Modified query', 'Запрос изменён')}` : ''}<button class="ibtn" data-a="clearKnowledgeCollection" aria-label="${kc('Clear collection context', 'Убрать контекст подборки')}">${ic('x', 12)}</button></p>` : ''}${
+  return `<section class="knowledge-query-context" aria-label="${kc('Search scope', 'Область поиска')}" translate="no"><div class="knowledge-query-scope"><span>${kc('Search scope', 'Область поиска')}:</span><strong>${esc(label)}</strong>${folder !== 'all' ? `<button class="btn btn-ghost btn-sm" data-a="clearKnowledgeScope" aria-label="${kc('Search all folders', 'Искать во всех папках')}" title="${kc('Search all folders', 'Искать во всех папках')}">${kc('Search everywhere', 'Во всей базе')}</button>` : ''}</div>${collection ? `<p class="hint">${kc('Collection', 'Подборка')}: ${esc(collection.name)}${collection.query !== S.ui.knowledgeQuery ? ` · ${kc('Modified query', 'Запрос изменён')}` : ''}<button class="ibtn" data-a="clearKnowledgeCollection" aria-label="${kc('Clear collection context', 'Убрать контекст подборки')}">${ic('x', 12)}</button></p>` : ''}${
     tokens.length > 1 || tokens[0]?.rule
       ? `<details ${knowledgeDisclosure('catalog', 'query-conditions')}><summary>${kc('Conditions', 'Условия')} · ${tokens.length} · ${tokens.length > 16 ? kc('limit: 16', 'максимум 16') : kc('all must match', 'должны совпасть все')}</summary><div class="knowledge-query-chips">${tokens
           .map(
@@ -50,4 +50,10 @@ A.clearKnowledgeScope = () => {
 A.clearKnowledgeCollection = () => {
   S.ui.knowledgeActiveCollection = null;
   render();
+};
+
+A.resetKnowledgeSearchHere = () => {
+  S.ui.knowledgeTag = '';
+  S.ui.knowledgeActiveCollection = null;
+  A.clearKnowledgeQuery();
 };

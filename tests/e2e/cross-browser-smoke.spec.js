@@ -282,6 +282,11 @@ test('knowledge search explains scope and removes individual conditions without 
     await page.locator('[data-in="knowledgeFolderQuery"]').fill('Scope folder');
     await page.locator('.knowledge-folders [data-a="setKnowledgeFolder"][data-folder="scope-folder"]').click();
     const query = page.locator('#knowledge-search');
+    await query.fill('does-not-exist-928');
+    await expect(page.locator('.knowledge-no-matches')).toContainText('Scope folder');
+    await page.locator('[data-a="resetKnowledgeSearchHere"]').click();
+    await expect(query).toHaveValue('');
+    await expect(query).toBeFocused();
     await query.fill('type:meeting "Quarterly Review" field:date>=2026-10-31');
     await expect(page.locator('.knowledge-preview-card')).toHaveCount(1);
     await expect(page.locator('.knowledge-query-scope')).toContainText('Scope folder');

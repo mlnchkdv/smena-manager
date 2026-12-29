@@ -331,7 +331,7 @@ export function pageKnowledge() {
             )}</select></div><label class="knowledge-sort-filter"><span class="sr">Sort notes</span><select class="select" data-in="knowledgeSort"><option value="updated" ${S.ui.knowledgeSort !== 'title' ? 'selected' : ''}>Recently updated</option><option value="title" ${S.ui.knowledgeSort === 'title' ? 'selected' : ''}>Note title</option></select></label>${catalogFilterFooter('resetKnowledgePanelFilters', criteria.length)}</div></details>`,
           'Knowledge search and filters',
           'knowledge-content-toolbar',
-        )}${filterCriteria(criteria, 'clearKnowledgeCriterion')}${knowledgeQueryContext(folderFilter, activeFolder?.name || t(folderLabel(folderFilter, folders)))}
+        )}${knowledgeQueryContext(folderFilter, activeFolder?.name || t(folderLabel(folderFilter, folders)))}${filterCriteria(criteria, 'clearKnowledgeCriterion')}
         ${metadataOnly ? `<div class="row" translate="no"><span class="hint" role="status">${indexed.retrying ? t(searchStatus) : !visible.length ? t('No matching note titles or tags.') : isRussian() ? 'Поиск по тексту недоступен' : 'Full text search unavailable'}</span><button class="btn btn-secondary btn-sm" data-a="retryKnowledgeSearch" ${indexed.retrying ? 'disabled' : ''} aria-label="${t('Retry full search')}">${isRussian() ? 'Повторить' : 'Retry'}</button></div>` : ''}
         ${inlineFolders && S.ui.knowledgeNoteLayout !== 'table' ? '' : folderCards}
         ${folderCards && !inlineFolders ? `<div class="knowledge-notes-section-head"><h2>Notes</h2>${folderIndex.children.get(folderFilter)?.length ? '<span>Includes notes from subfolders</span>' : ''}</div>` : ''}
@@ -361,7 +361,7 @@ export function pageKnowledge() {
             : visible.length || metadataOnly
               ? ''
               : S.ui.knowledgeQuery || S.ui.knowledgeTag
-                ? empty('search-x', 'No results found', 'No notes match your filters.')
+                ? `<section class="knowledge-no-matches" role="status" translate="no"><strong>${isRussian() ? 'Нет совпадений' : 'No matches'}</strong><p>${esc(activeFolder?.name || t(folderLabel(folderFilter, folders)))}</p><button class="btn btn-secondary" data-a="resetKnowledgeSearchHere">${isRussian() ? 'Сбросить поиск' : 'Reset search'}</button></section>`
                 : folderFilter === 'recent'
                   ? empty('history', 'No recently opened notes', 'Open a note to find it here later.')
                   : folderFilter === 'favorites'
