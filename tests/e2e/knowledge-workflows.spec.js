@@ -122,7 +122,7 @@ test('knowledge reading editing history search and mobile folders work in Russia
   await page.getByRole('dialog').locator('.modal-f [data-a="closeModal"]').click();
   await waitSaved(page);
   await page.reload();
-  await page.locator('.knowledge-preview-open').filter({ hasText: 'Knowledge Beta' }).click();
+  await expect(page.locator('.knowledge-drawer')).toContainText('Knowledge Beta');
   await page.locator('.knowledge-note-type').click();
   await expect(page.locator('[data-in="noteProperty"][data-field="review"]')).toHaveValue('2026-12-01');
   await page.getByRole('dialog').locator('.modal-f [data-a="closeModal"]').click();
@@ -139,14 +139,14 @@ test('knowledge reading editing history search and mobile folders work in Russia
   await offline.close();
   await page.locator('.knowledge-preview-edit').click();
   await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="source"]').click();
-  await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="blocks"]').click({ timeout: 15000 });
+  await chooseSelect(page, page.locator('[data-in="knowledgeEditorFormat"]'), 'blocks');
   await page.locator('[data-a="editKnowledgeBlock"]').first().click();
   const blockInput = page.locator('[data-in="knowledgeBlockText"]');
   await blockInput.fill('Second reference\n\nExtra');
   await blockInput.press('End');
   await blockInput.pressSequentially(' more');
   await waitSaved(page);
-  await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="source"]').click();
+  await chooseSelect(page, page.locator('[data-in="knowledgeEditorFormat"]'), 'source');
   await expect(page.locator('#knowledge-body')).toHaveValue('Second reference\n\nExtra more');
   await page.locator('#knowledge-body').fill('Second reference [[');
   await expect(page.locator('#relation-search')).toBeVisible();
@@ -235,7 +235,7 @@ test('knowledge reading editing history search and mobile folders work in Russia
   const renamedDocument = await (await page.request.get('/api/workspace-documents/knowledge')).json();
   expect(renamedDocument.data.knowledgeNotes.find(note => note.id === 'kb-a').sourceFormat).toBe('markdown');
   await page.reload();
-  await page.locator('.knowledge-preview-open').filter({ hasText: 'Renamed legacy Alpha' }).click();
+  await expect(page.locator('.knowledge-drawer')).toContainText('Renamed legacy Alpha');
   await expect(page.locator('.knowledge-quick-content').first()).not.toContainText('metadata-only-marker');
   await expect(page.locator('.knowledge-frontmatter').first()).not.toHaveAttribute('open');
   await page.locator('.knowledge-preview-edit').click();
@@ -254,7 +254,7 @@ test('knowledge reading editing history search and mobile folders work in Russia
   await expect(page.locator('.knowledge-editor-save')).toHaveText('Сохранено');
   await page.reload();
   await expect(page.locator('.knowledge-preview-open')).toHaveCount(2);
-  await page.locator('.knowledge-preview-open').filter({ hasText: 'Knowledge Alpha' }).click();
+  await expect(page.locator('.knowledge-drawer')).toContainText('Knowledge Alpha');
   await expect(page.locator('.knowledge-quick-content').first()).toContainText('Updated knowledge body');
   await page.locator('.knowledge-preview-edit').click();
   await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="source"]').click();
@@ -271,7 +271,7 @@ test('knowledge reading editing history search and mobile folders work in Russia
   await page.locator('[data-a="confirmOk"]').click();
   await waitSaved(page);
   await page.reload();
-  await page.locator('.knowledge-preview-open').filter({ hasText: 'Knowledge Alpha' }).click();
+  await expect(page.locator('.knowledge-drawer')).toContainText('Knowledge Alpha');
   await expect(page.locator('.knowledge-quick-content').first()).toContainText('Original knowledge content');
   await page.locator('button[data-a="closeKnowledgeDrawer"]').click();
   expect(await page.locator('.knowledge-content-actions').evaluate(el => parseFloat(getComputedStyle(el).columnGap))).toBeGreaterThanOrEqual(8);
@@ -541,13 +541,15 @@ test('knowledge scale search folder paging and bulk moves work in both languages
           .evaluate(el => el.scrollWidth - el.clientWidth),
       ).toBeLessThanOrEqual(2);
     }).toPass({ timeout: 10000 });
+    await page.locator('#knowledge-selection-start').click();
+    await page.locator('.knowledge-bulk-options > summary').click();
     await page.locator('[data-a="selectKnowledgePage"]').click();
     await page.locator('.knowledge-pagination [data-offset="60"]').click();
     // Once selection starts, page selection moves into the bulk actions menu.
     await page.locator('.knowledge-bulk-options > summary').click();
     await page.locator('[data-a="selectKnowledgePage"]').click();
     await expect(page.locator('.knowledge-selection-count b')).toHaveText('120');
-    await page.locator('[data-a="clearKnowledgeQuery"]').click();
+    await page.locator('.knowledge-pagination [data-offset="0"]').click();
     await expect(page.locator('.knowledge-pagination .num')).toContainText('1–60');
     await expect(page.locator('.knowledge-selection-count b')).toHaveText('120');
     await page.locator('.knowledge-bulk [data-a="moveKnowledgeNote"]').click();
@@ -568,13 +570,16 @@ test('knowledge scale search folder paging and bulk moves work in both languages
     await page.locator(`.knowledge-sidebar .knowledge-folder[data-folder="scale-folder-${target}"]`).click();
     await expect(page.locator('#knowledge-view-title')).toBeFocused();
     await expect(page.locator('.knowledge-preview-card')).toHaveCount(60);
-    await expect(page.locator('.knowledge-folder-browser')).toHaveClass(/knowledge-folder-browser-compact/);
-    const compactFolders = language === 'Русский' ? page.locator('.knowledge-folder-browser') : page.locator('.knowledge-folder-browser-head');
-    expect((await compactFolders.boundingBox()).height).toBeLessThanOrEqual(64);
-    await expect(page.locator('.knowledge-notes-section-head>span')).toHaveCount(0);
+    await expect(page.locator('.knowledge-folder-browser, .knowledge-notes-section-head')).toHaveCount(0);
+    const options = page.locator('.knowledge-breadcrumbs .knowledge-folder-options');
+    await options.locator('summary').click();
+    await expect(options.locator('[data-a="newKnowledgeFolder"]')).toBeInViewport();
+    await expect(options.locator('.select-btn')).toBeInViewport();
+    await options.locator('summary').click();
     expect(await page.locator('.knowledge-main').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(2);
     await page.screenshot({ path: `output/playwright/knowledge-scale-move-${language === 'Русский' ? 'ru' : 'en'}-320.png` });
-    await page.locator('.knowledge-breadcrumbs [data-a="setKnowledgeFolder"]').first().click();
+    await page.locator('.knowledge-folder-title-button').click();
+    await page.locator('.knowledge-sidebar .knowledge-folder[data-folder="all"]').click();
     await page.locator('[data-in="knowledgeQuery"]').fill('"unique-2999"');
     await expect(page.locator('.knowledge-preview-card')).toHaveCount(1);
     await expect(page.locator('.knowledge-preview-card')).toHaveAttribute('data-id', 'scale-note-2999');
@@ -667,4 +672,49 @@ test('large note opens matches and version history without losing reading contex
   const output = testInfo.outputPath('note-timings.json');
   await fs.writeFile(output, JSON.stringify(results));
   await testInfo.attach('note-timings.json', { path: output, contentType: 'application/json' });
+});
+
+test('leaf folder keeps the first note and folder actions in reach on mobile and tablet', async ({ page }) => {
+  await signInKnowledge(page);
+  const snapshot = await (await page.request.get('/api/workspace-documents/knowledge')).json();
+  const leaf = { id: 'folder-leaf', name: 'Еженедельные отчёты / Weekly reports', parentId: 'folder-parent' };
+  const data = {
+    knowledgeFolders: [{ id: 'folder-parent', name: 'Projects', parentId: null }, leaf],
+    knowledgeNotes: [
+      {
+        id: 'note-demo',
+        title: 'Weekly digest 21–27 Dec 2026',
+        formatted_markdown: '# Weekly digest 21–27 Dec 2026\n\nNext steps',
+        folderId: leaf.id,
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+  };
+  expect((await page.request.put('/api/workspace-documents/knowledge', { data: { revision: snapshot.data.revision, data } })).ok()).toBeTruthy();
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitSaved(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/e2e-team/knowledge');
+    await page.locator('.knowledge-folder-title-button').click();
+    await page.locator('[data-in="knowledgeFolderQuery"]').fill('Weekly');
+    await page.locator('.knowledge-sidebar .knowledge-folder[data-folder="folder-leaf"]').click();
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('.knowledge-folder-disclosure,.knowledge-notes-section-head')).toHaveCount(0);
+      await expect(page.locator('.knowledge-preview-card').first()).toBeInViewport();
+      const options = page.locator('.knowledge-folder-options');
+      await options.locator('summary').click();
+      await expect(options.locator('[data-a="newKnowledgeFolder"]')).toBeInViewport({ ratio: 0.98 });
+      await expect(options.locator('.select-btn')).toBeInViewport({ ratio: 0.98 });
+      await page.keyboard.press('Escape');
+      await expect(options).not.toHaveAttribute('open');
+      await page.screenshot({ path: 'output/playwright/boards-audit/leaf-' + language.slice(0, 2) + '-' + width + '.png' });
+    }
+  }
 });
