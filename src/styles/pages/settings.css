@@ -406,6 +406,18 @@
     display: none;
   }
 }
+/* Pin actions only when the viewport can fit both the name and the controls.
+   The Android keyboard reduces the viewport and returns them to normal flow. */
+@media (max-width: 640px) and (min-height: 760px) {
+  .workspace-settings-actions {
+    position: sticky;
+    bottom: calc(12px + var(--bottom-nav-height, 64px));
+    z-index: 1;
+  }
+  .set-body:has(.workspace-settings-actions [data-state='dirty']) {
+    scroll-padding-bottom: calc(156px + var(--bottom-nav-height, 64px));
+  }
+}
 @media (max-height: 360px) {
   body:has(.workspace-settings-form :is(input, textarea):focus) :is(.settings-section-nav, .topbar, .bottomnav) {
     display: none;

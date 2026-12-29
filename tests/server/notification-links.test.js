@@ -13,5 +13,5 @@ test('notification links include the encoded workspace and requested destination
 });
 
 test('notification URLs reject non-web origins and unsafe route characters', () => {
-  assert.equal(notificationUrl({ ws: { url: 'team' } }, '../notifications', 'javascript:alert(1)'), 'https://smena-manager.vercel.app/team/notifications');
+  assert.equal(notificationUrl({ ws: { url: 'team' } }, '../notifications', 'javascript:alert(1)'), 'https://smena.team/team/notifications');
 });

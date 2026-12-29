@@ -44,6 +44,10 @@ if (tabs.length) {
   const refreshTabs = () => fitTabs(tabs.find(item => item.getAttribute('aria-selected') === 'true') || tabs[0]);
   new ResizeObserver(refreshTabs).observe(strip);
   document.fonts.ready.then(refreshTabs);
+  const guide = document.createElement('p');
+  guide.className = 'demo-guide';
+  guide.setAttribute('aria-live', 'polite');
+  document.querySelector('.demo-panels').before(guide);
   function select(tab, focus = false, updateUrl = false) {
     for (const item of tabs) {
       const selected = item === tab;
@@ -54,6 +58,8 @@ if (tabs.length) {
       panel.hidden = !selected;
       panel.classList.toggle('demo-is-active', selected);
     }
+    guide.textContent = document.getElementById(tab.getAttribute('aria-controls')).dataset.tipText || '';
+    guide.hidden = !guide.textContent;
     fitTabs(tab);
     if (focus) tab.focus();
     if (updateUrl) history.replaceState(null, '', tab.hash);

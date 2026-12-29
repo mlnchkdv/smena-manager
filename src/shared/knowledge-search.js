@@ -89,14 +89,24 @@ export function knowledgeExcerpt(note, query, length = 180) {
   return excerptText(searchExcerptParts(note, terms).chosen, length);
 }
 // Catalog copy only: never rewrite source text or suppress actual search matches.
+function excerptWithoutTitle(preview, title) {
+  if (!title || !preview) return preview;
+  const canonical = text => text.replace(/(\d{4})\s+года$/iu, '$1').replace(/[–—−]/gu, '-');
+  const label = canonical(title);
+  for (const boundary of preview.matchAll(/\s+/gu)) {
+    if (sameReadingTitle(canonical(preview.slice(0, boundary.index)), label)) {
+      const remaining = preview.slice(boundary.index).trim();
+      return /\d{4}$/u.test(label) ? remaining.replace(/^года\s+/iu, '') : remaining;
+    }
+  }
+  return sameReadingTitle(canonical(preview), label) ? '' : preview;
+}
+
 export function noteCardExcerpt(note, query) {
   if (note.bodyPending && !Object.hasOwn(note, 'formatted_markdown')) {
     const preview = String(note.summary || note.bodyPreview || '').slice(0, 180);
     if (query || !note.title || note.sourceFormat === 'text') return preview;
-    for (const boundary of preview.matchAll(/\s+/gu)) {
-      if (sameReadingTitle(preview.slice(0, boundary.index), note.title)) return preview.slice(boundary.index).trim();
-    }
-    return sameReadingTitle(preview, note.title) ? '' : preview;
+    return excerptWithoutTitle(preview, note.title);
   }
   if (!query && note.sourceFormat !== 'text') {
     const opening = knowledgeDisplayParts(note).body.slice(0, 4096);
@@ -106,7 +116,11 @@ export function noteCardExcerpt(note, query) {
       if (paragraph) return paragraph.length > 180 ? paragraph.slice(0, 180) + '…' : paragraph;
     }
   }
-  if (query || note.summary || note.sourceFormat === 'text') return knowledgeExcerpt(note, query);
+  if (query || note.sourceFormat === 'text') return knowledgeExcerpt(note, query);
+  if (note.summary) {
+    const preview = knowledgeExcerpt(note, query);
+    return note.title?.length >= 12 ? excerptWithoutTitle(preview, note.title) || preview : preview;
+  }
   const body = String(note.formatted_markdown || '').replace(
     /^# (?:Новая заметка\r?\n\r?\nДобавьте сюда знания, регламент или рабочие договорённости команды\.|New note\r?\n\r?\nAdd team knowledge, guidelines, or working agreements here\.)\s*/u,
     '',

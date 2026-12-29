@@ -143,7 +143,16 @@ export function modalHtml(m) {
       return wrap('', teamModal(m, H));
     case 'filePreview': {
       const body = filePreviewModal(m, H);
-      return wrap(m.preview?.kind === 'html' ? 'html-reader' : ['pdf', 'image', 'video', 'text'].includes(m.preview?.kind) ? 'lg file-reader' : 'lg', body);
+      return wrap(
+        m.preview?.kind === 'html'
+          ? 'html-reader'
+          : m.preview?.kind === 'pdf'
+            ? 'pdf-document file-reader'
+            : ['image', 'video', 'text'].includes(m.preview?.kind)
+              ? 'lg file-reader'
+              : 'lg',
+        body,
+      );
     }
     case 'saveView':
       return wrap(
@@ -365,16 +374,14 @@ function fileReadingControls(modal) {
   const label = text ? (ru ? 'Перенос строк' : 'Wrap lines') : ru ? 'Исходный размер' : 'Actual size';
   const toggle = `<button type="button" id="file-reading-mode" class="btn btn-secondary btn-sm" data-a="toggleFileReadingMode" aria-pressed="${pressed}" aria-label="${label}" title="${label}" translate="no">${text ? ic('wrap-text', 16) : ''}<span>${label}</span></button>`;
   if (kind !== 'pdf') return toggle;
-  const zoom = `<div class="pdf-scale" role="group" aria-label="${ru ? 'Масштаб' : 'Zoom'}" translate="no">${[
+  const zoomLabel = ru ? 'Масштаб' : 'Zoom';
+  const levels = [
     ['page', ru ? 'Вписать' : 'Fit page'],
     ['width', ru ? 'По ширине' : 'Fit width'],
     ['75', '75%'],
-  ]
-    .map(
-      ([value, title]) =>
-        `<button type="button" class="btn btn-ghost btn-sm" data-a="pdfScale" data-scale="${value}" aria-pressed="${!pressed && (modal.pdfScale || 'page') === value}">${title}</button>`,
-    )
-    .join('')}${toggle}</div>`;
+  ];
+  const level = pressed ? '100%' : levels.find(([key]) => key === modal.pdfScale)?.[1] || levels[0][1];
+  const zoom = `<details class="ui-menu pdf-zoom" ${disclosureAttributes('pdf-zoom:' + modal.previewInstance)} translate="no"><summary class="btn btn-ghost" title="${zoomLabel}">${ic('maximize', 16)}<span class="sr">${zoomLabel}</span><span class="pdf-zoom-label">${level}</span>${ic('chevron-down', 14)}</summary><div class="pdf-scale" role="group" aria-label="${zoomLabel}">${levels.map(([value, title]) => `<button type="button" class="btn btn-ghost btn-sm" data-a="pdfScale" data-scale="${value}" aria-pressed="${!pressed && (modal.pdfScale || 'page') === value}">${title}</button>`).join('')}${toggle}</div></details>`;
   if (pages === 1) return zoom;
   const step = (direction, name) =>
     `<button type="button" class="ibtn" data-a="pdfPreviewPage" data-page="${page + direction}" aria-label="${name}" title="${name}" ${loading || page + direction < 1 || page + direction > pages ? 'disabled' : ''}>${ic(direction < 0 ? 'chevron-left' : 'chevron-right', 16)}</button>`;
@@ -382,7 +389,7 @@ function fileReadingControls(modal) {
     ${step(-1, ru ? 'Предыдущая страница' : 'Previous page')}
     <input id="file-reader-page" class="input" aria-describedby="pdf-page-error" name="page" type="number" inputmode="numeric" required min="1" max="${pages}" value="${page}" aria-label="${ru ? 'Номер страницы' : 'Page number'}" ${loading ? 'disabled' : ''}>
     <span class="hint num">/ ${pages}</span>
-    <button class="btn btn-secondary btn-sm" type="submit" ${loading ? 'disabled' : ''}>${ru ? 'Перейти' : 'Go'}</button>
+    <button class="ibtn" aria-label="${ru ? 'Перейти' : 'Go'}" title="${ru ? 'Перейти' : 'Go'}" type="submit" ${loading ? 'disabled' : ''}>${ic('check', 16)}</button>
     ${step(1, ru ? 'Следующая страница' : 'Next page')}
     <span role="alert" id="pdf-page-error" class="bad" hidden>${ru ? `Введите страницу от 1 до ${pages}` : `Enter a page from 1 to ${pages}`}</span>
   </form>${zoom}`;
@@ -435,15 +442,19 @@ export function filePreviewModal(m, H) {
           ? `<pre class="file-preview-text" translate="no">${esc(preview.text)}</pre>`
           : `<div class="file-preview-message" role="status">${preview.kind === 'loading' ? 'Loading preview…' : preview.kind === 'error' ? esc(preview.message) : 'Preview is unavailable for this format or size. Download the file to open it.'}</div>`;
   if (preview.kind === 'pdf') {
-    return `${H(`<span title="${esc(f.name)}" translate="no">${esc(f.name)}</span>`)}
-      <div class="modal-b pdf-reader">
-        <div class="file-preview-tools">${fileReadingControls(m)}</div>
-        <div class="file-preview-content" data-kind="pdf" data-scale="${m.pdfScale || 'page'}" data-actual-size="${!!m.actualSize}" data-keep="file-reading:${esc(m.previewInstance)}:${preview.page}" tabindex="0" role="region" aria-label="${isRussian() ? 'Предпросмотр файла' : 'File preview'}" aria-busy="${Boolean(preview.loading)}">${content}</div>
-      </div>
-      <div class="modal-f file-preview-footer pdf-footer">${navigation}<details class="ui-menu file-preview-more"><summary class="ibtn" aria-label="More actions">${ic('ellipsis', 16)}</summary><div>
+    return `<header class="html-reader-bar pdf-bar">
+      <h2 id="mt-filePreview" tabindex="0" title="${esc(f.name)}" translate="no">${compactReaderTitle(f.name)}</h2>
+      <div class="pdf-controls">${fileReadingControls(m)}</div>
+      <details class="ui-menu html-reader-menu" ${disclosureAttributes('pdf-reader:' + m.previewInstance)}><summary class="ibtn" aria-label="More actions" title="${tr('More actions')}">${ic('ellipsis', 18)}</summary><div>
+      <p class="html-reader-name" translate="no">${esc(f.name)}</p>${navigation}
       ${f.storageName ? `<button class="btn btn-secondary" data-a="downloadStoredFile" data-id="${f.id}">${ic('download', 14)}Download</button>` : ''}
       <details translate="no"><summary>${isRussian() ? 'Текст страницы и выделение' : 'Page text and highlights'}</summary><p data-pdf-page-text>${esc(preview.text || '')}</p>${S.ui.currentUser?.role !== 'viewer' ? `<button class="btn btn-secondary btn-sm" data-a="capturePdfExcerpt">${isRussian() ? 'Выделенное в заметку' : 'Save selection as note'}</button>` : ''}</details>
-      ${metadata}${fileActions}${related}</div></details></div>`;
+      ${metadata}${fileActions}${related}</div></details>
+      <button class="ibtn html-reader-close" data-a="closeModal" aria-label="Close" title="${tr('Close')}">${ic('x', 18)}</button>
+      </header>
+      <div class="pdf-reader">
+      <div class="file-preview-content" data-kind="pdf" data-scale="${m.pdfScale || 'page'}" data-actual-size="${!!m.actualSize}" data-keep="file-reading:${esc(m.previewInstance)}:${preview.page}" tabindex="0" role="region" aria-label="${isRussian() ? 'Предпросмотр файла' : 'File preview'}" aria-busy="${Boolean(preview.loading)}">${content}</div>
+      </div>`;
   }
   return `${H(`<span translate="no">${esc(f.name)}</span>`)}
   <div class="modal-b" data-keep="file-preview:${esc(f.id)}"><div class="file-preview-tools"><details class="ui-menu file-preview-info"><summary class="ibtn" aria-label="Details" title="${esc(path)}">${ic('info', 16)}</summary><div>${metadata}</div></details>${context && ['image', 'video', 'audio'].includes(preview.kind) ? `<button class="btn btn-ghost btn-sm" data-a="toggleMediaGallery" aria-pressed="${!!context.mediaOnly}" translate="no">${ic('images', 14)}${isRussian() ? 'Медиа на этой странице' : 'Media on this page'}</button>` : ''}${fileReadingControls(m)}${navigation}</div><div class="file-preview-content" data-kind="${preview.kind}" data-actual-size="${!!m.actualSize}" data-unwrapped="${!!m.unwrapped}" data-keep="file-reading:${esc(m.previewInstance)}:${preview.page || 0}" tabindex="0" role="region" aria-label="${isRussian() ? 'Предпросмотр файла' : 'File preview'}" aria-busy="${Boolean(preview.loading)}">${content}</div>

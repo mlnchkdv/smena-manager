@@ -120,3 +120,15 @@ test('summary hits avoid the body, while additional distant terms still select m
   assert.equal(context.text, knowledgeExcerpt(note, 'команда distant_term'));
   assert.equal(note.formatted_markdown, source);
 });
+
+test('preview cards omit repeated digest titles without hiding different periods or search matches', () => {
+  const note = { title: 'Weekly digest 21–27 Dec 2026', summary: 'Digest 21-27 Dec 2026 Next steps' };
+  assert.equal(noteCardExcerpt(note, ''), 'Next steps');
+  assert.equal(noteCardExcerpt({ ...note, bodyPending: true }, ''), 'Next steps');
+  assert.equal(noteCardExcerpt({ ...note, title: 'Digest 21-28 Dec 2026' }, ''), note.summary);
+  assert.equal(noteCardExcerpt({ ...note, bodyPending: true }, 'digest'), note.summary);
+  assert.equal(
+    noteCardExcerpt({ title: 'Дайджест за декабрь 2026', bodyPending: true, summary: 'Еженедельный дайджест за декабрь 2026 года Отчётный период' }, ''),
+    'Отчётный период',
+  );
+});

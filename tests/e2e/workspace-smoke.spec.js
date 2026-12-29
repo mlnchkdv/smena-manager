@@ -2479,12 +2479,19 @@ test('PDF previews render pages locally without document scripts in Russian and 
     await numberField.fill('1');
     await expect(page.locator('#pdf-page-error')).toBeHidden();
     const readingMode = page.locator('#file-reading-mode');
-    for (const width of [320, 768]) {
+    for (const width of [320, 390, 768]) {
       await page.setViewportSize({ width, height: 844 });
+      const bar = page.locator('.pdf-bar');
+      await expect.poll(() => bar.evaluate(e => Math.round(e.getBoundingClientRect().top))).toBe(0);
+      expect(await bar.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+      expect(await image.evaluate(e => e.closest('.file-preview-content').getBoundingClientRect().bottom)).toBeLessThanOrEqual(845);
+      const zoom = bar.locator('.pdf-zoom > summary');
+      await zoom.click();
       await expect(readingMode).toHaveText(language === 'Русский' ? 'Исходный размер' : 'Actual size');
       await readingMode.click();
       await expect(image).toHaveCSS('width', '480px');
       expect(await page.locator('.modal').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(2);
+      await zoom.click();
       await readingMode.click();
     }
 

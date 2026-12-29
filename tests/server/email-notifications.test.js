@@ -101,10 +101,12 @@ test('notification email content supports Russian and English', () => {
   const english = emailNotificationMessage(notification, workspace, 'en');
   const russian = emailNotificationMessage(notification, workspace, 'ru');
   assert.equal(english.to, 'polina@example.com');
-  assert.match(english.subject, /mentioned you/u);
-  assert.match(russian.subject, /упомянул/u);
+  assert.match(english.subject, /Alex mentioned you · Проверить макет/u);
+  assert.doesNotMatch(english.text, /mentioned you in/u);
+  assert.match(emailNotificationMessage({ ...notification, text: 'commented on' }, workspace, 'en').text, /Alex left a comment/u);
+  assert.match(russian.subject, /Вас упомянули · Alex/u);
   assert.match(russian.text, /Здравствуйте, Полина/u);
-  assert.match(russian.text, /https:\/\/smena-manager\.vercel\.app\/smena-team\/task\/task-1/u);
+  assert.match(russian.text, /https:\/\/smena\.team\/smena-team\/task\/task-1/u);
 });
 
 test('raw Gmail messages encode Unicode and reject header injection', () => {
@@ -172,4 +174,30 @@ test('weekday digest is idempotent per member and reports task deadlines in both
   sent.notifPrefs.member.emailDigestLastDate = '2026-10-16';
   assert.equal(createDailyDigestPlan(sent, { today: '2026-10-16', weekday: 'Fri' }).recipients.length, 0);
   assert.equal(createDailyDigestPlan(workspace, { today: '2026-10-17', weekday: 'Sat' }).recipients.length, 0);
+});
+
+test('team email contains escaped HTML, actionable task links and a complete plain-text alternative', () => {
+  const data = structuredClone(workspace);
+  data.tasks[0].title = 'Макет <A> & B';
+  const message = emailNotificationMessage(
+    { recipient: 'member', by: 'actor', task: 'task-1', text: 'mentioned you in', snippet: '<img src=x>\nПривет' },
+    data,
+    'ru',
+  );
+  assert.match(message.subject, /Макет/);
+  assert.match(message.html, /Макет &lt;A&gt; &amp; B/);
+  assert.doesNotMatch(message.html, /<img/);
+  assert.match(message.text, /Макет <A> & B/);
+  assert.match(message.html, /\/smena-team\/settings\/notif-email/);
+  const mime = Buffer.from(createRawEmail({ ...message, from: 'test@example.com' }), 'base64url').toString();
+  assert.match(mime, /multipart\/alternative/);
+  const parts = [...mime.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([a-z0-9+/=\r\n]+)/gi)];
+  assert.deepEqual(
+    parts.map(m => Buffer.from(m[1], 'base64').toString().replaceAll('\r\n', '\n')),
+    [message.text, message.html],
+  );
+  const digest = dailyDigestMessage(data, data.members[1], '2026-10-16', 'en');
+  assert.match(digest.html, /16 October 2026/);
+  assert.match(digest.html, /Due today: 1/);
+  assert.match(digest.html, /Email preferences/);
 });

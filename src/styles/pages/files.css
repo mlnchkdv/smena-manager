@@ -1235,11 +1235,12 @@
   }
 }
 
-.modal-wrap:has(> .html-reader) {
+.modal-wrap:has(> :is(.html-reader, .pdf-document)) {
   padding: 0;
   overflow: hidden;
 }
-.modal.html-reader {
+.modal.html-reader,
+.modal.pdf-document.file-reader {
   width: 100%;
   max-width: none;
   height: 100%;

@@ -1,3 +1,4 @@
+import { ic } from '../core/icons.js';
 import { D, S } from '../core/store.js';
 import { A } from '../actions/actions.js';
 import { go } from '../shell/render.js';
@@ -11,7 +12,7 @@ export function compactKnowledgePath(path, reader = false) {
   const root = `<button class="knowledge-path-root" data-a="${reader ? 'openKnowledgeFolderLocation' : 'setKnowledgeFolder'}" data-folder="all">${t('Knowledge base')}</button>`;
   const ancestors =
     path.length > 1
-      ? `<button class="knowledge-path-more" data-a="openKnowledgePath" data-reader="${reader ? '1' : ''}" data-folder="${esc(path.at(-1).id)}" aria-label="${t('Folder path')}">…</button>`
+      ? `<button class="knowledge-path-more" data-a="openKnowledgePath" data-reader="${reader ? '1' : ''}" data-folder="${esc(path.at(-1).id)}" title="${t('Folder path')}" aria-label="${t('Folder path')}">${reader ? '…' : ic('folder-open', 16)}</button>`
       : '';
   const current = path.at(-1);
   return `${root}${ancestors ? `<span aria-hidden="true">/</span>${ancestors}` : ''}${current ? `<span aria-hidden="true">/</span><span class="knowledge-path-current" translate="no" title="${esc(current.name)}">${esc(current.name)}</span>` : ''}`;
