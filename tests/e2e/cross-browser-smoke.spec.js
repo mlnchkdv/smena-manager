@@ -140,6 +140,11 @@ test('reaudit reader matches range selection and personal views work in both lan
       .click({ modifiers: ['Shift'] });
     await expect(page.locator('[data-in="knowledgeSelect"]:checked')).toHaveCount(4);
     await page.locator('[data-a="clearKnowledgeSelection"]').click();
+    // Favorites hides its search toolbar until there is at least one shortcut.
+    const star = page.locator('.knowledge-preview-star[data-id="n24-0"]');
+    if ((await star.getAttribute('aria-pressed')) !== 'true') await star.click();
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
     await page.goto('/e2e-team/favorites');
     await page.locator('[data-in="favoriteQuery"]').fill('Remember this query');
     await page.reload();
@@ -153,8 +158,15 @@ test('reaudit reader matches range selection and personal views work in both lan
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto('/e2e-team/inbox');
-      await page.locator('[data-in="inboxQuery"]').fill('absent-notification-n24');
-      await expect(page.locator('.inbox-list')).toContainText(language === 'Русский' ? 'Ничего не найдено' : 'No results found');
+      await expect(page.locator('.inbox-feed')).toBeVisible();
+      const search = page.locator('[data-in="inboxQuery"]');
+      if (await page.locator('.inbox-feed.without-events').count()) {
+        await expect(search).toBeHidden();
+        await expect(page.locator('.inbox-list [data-sec="notif-mentions"]')).toBeVisible();
+      } else {
+        await search.fill('absent-notification-n24');
+        await expect(page.locator('.inbox-list')).toContainText(language === 'Русский' ? 'Ничего не найдено' : 'No results found');
+      }
       if (width <= 640) await expect(page.locator('.mobile-sync-entry')).toBeVisible();
       await expectNoPageOverflow(page);
     }
