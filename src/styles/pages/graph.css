@@ -1661,3 +1661,21 @@
     max-width: 100%;
   }
 }
+
+.graph-result-identity {
+  display: inline-flex;
+  min-width: 0;
+  white-space: pre;
+}
+.graph-result-identity > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.graph-result-identity > span:last-child {
+  flex: none;
+  max-width: 58%;
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
