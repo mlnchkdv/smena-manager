@@ -899,9 +899,7 @@ handlers.A.toggleHtmlWidth = el => {
   if (modal?.preview?.kind !== 'html') return;
   modal.originalWidth = !modal.originalWidth;
   el.setAttribute('aria-pressed', String(!modal.originalWidth));
-  const menu = el.closest('details');
-  menu.open = false;
-  menu.querySelector('summary')?.focus({ preventScroll: true });
+  el.focus({ preventScroll: true });
   fitHtmlReader();
 };
 handlers.A.htmlReaderStart = el => {

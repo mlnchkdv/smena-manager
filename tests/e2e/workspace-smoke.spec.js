@@ -963,7 +963,7 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
     await expect.poll(sectionTop).toBeGreaterThan(1000);
     const fit = page.locator('[data-a="toggleHtmlWidth"]');
     for (const original of [true, false]) {
-      await page.locator('.html-reader-menu summary').first().click();
+      await expect(fit).toBeVisible();
       await fit.click();
       await expect.poll(() => frame.locator('main').evaluate(el => el.clientWidth === 1024)).toBe(original);
     }
