@@ -1,5 +1,9 @@
 import { expect, test } from './fixtures.js';
 import { chooseSelect } from './controls.js';
+async function selectEditorFormat(page, value) {
+  const picker = page.locator('[data-in="knowledgeEditorFormat"]');
+  if ((await picker.inputValue()) !== value) await chooseSelect(page, picker, value);
+}
 
 test('block editor keeps focus and caret through autosave on desktop and mobile in both languages', async ({ page }) => {
   test.setTimeout(180000);
@@ -18,11 +22,11 @@ test('block editor keeps focus and caret through autosave on desktop and mobile 
       await page.goto('/e2e-team/knowledge');
       await page.locator('.knowledge-preview-open').filter({ hasText: 'Caret regression' }).click();
       await page.locator('.knowledge-preview-edit').click();
-      await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="source"]').click();
+      await selectEditorFormat(page, 'source');
       await page.locator('#knowledge-body').fill('Original text');
       await page.waitForTimeout(1000);
       await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
-      await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="blocks"]').click();
+      await selectEditorFormat(page, 'blocks');
       await page.locator('[data-a="editKnowledgeBlock"]').first().click();
       const input = page.locator('[data-in="knowledgeBlockText"]');
       const text = `${language === 'Русский' ? 'Сохранить позицию курсора' : 'Keep the caret position'} ${width}\n\n${language === 'Русский' ? 'Второй абзац' : 'Second paragraph'}`;
@@ -36,10 +40,10 @@ test('block editor keeps focus and caret through autosave on desktop and mobile 
       await input.pressSequentially(' + saved');
       await page.waitForTimeout(1000);
       await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
-      await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="source"]').click();
+      await selectEditorFormat(page, 'source');
       await expect(page.locator('#knowledge-body')).toHaveValue(`${text} + saved`);
       // Clearing a block must leave an editable field through the next render.
-      await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="blocks"]').click();
+      await selectEditorFormat(page, 'blocks');
       await input.fill('');
       await page.setViewportSize({ width: width - 1, height: 844 });
       await expect(input).toBeFocused();
@@ -96,11 +100,17 @@ test('reaudit reader matches range selection and personal views work in both lan
         }),
       )
       .toBeTruthy();
+    await page.locator('.knowledge-drawer [data-a="closeKnowledgeDrawer"]').first().click();
+    await page.locator('.knowledge-preview-open').filter({ hasText: 'N24Selection 0' }).click();
+    await expect(activeHit).toHaveAttribute('aria-current', 'true');
+    await page.locator('[data-a="firstKnowledgeMatch"]').click();
+    await expect(page.locator('[data-knowledge-match="0"]')).toHaveAttribute('aria-current', 'true');
     await page.locator('.knowledge-outline:not(.knowledge-reader-actions)>summary').click();
     await expect(page.locator('.knowledge-outline nav')).toBeVisible();
     await expect(page.locator('.knowledge-outline nav [data-a="viewKnowledgeHistory"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.locator('.knowledge-preview-edit').click();
+    await selectEditorFormat(page, 'source');
     const input = page.locator('#knowledge-body');
     await expect(input).toHaveValue(source);
     await input.focus();
@@ -115,7 +125,7 @@ test('reaudit reader matches range selection and personal views work in both lan
     if (!(await page.locator('[data-a="toggleKnowledgeEditorFocus"]').isVisible())) await page.locator('.knowledge-editor-tools > summary').click();
     await page.locator('[data-a="toggleKnowledgeEditorFocus"]').click();
     await expect(page.locator('.knowledge-reader-location:visible')).toHaveCount(0);
-    await page.locator('[data-a="setKnowledgeEditorPane"][data-pane="blocks"]').click();
+    await selectEditorFormat(page, 'blocks');
     await page.locator('[data-a="editKnowledgeBlock"]').first().click();
     await expect(page.locator('[data-in="knowledgeBlockText"]')).toHaveAttribute('aria-label', /Block text 1|Текст блока 1/);
     await page.locator('.knowledge-drawer button[data-a="closeKnowledgeDrawer"]').click();
