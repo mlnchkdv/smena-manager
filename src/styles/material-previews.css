@@ -263,3 +263,26 @@
     gap: 0;
   }
 }
+
+.pdf-scale-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pdf-zoom .pdf-scale .pdf-scale-steps .btn {
+  justify-content: center;
+  font-size: 20px;
+}
+.pdf-reader .file-preview-content[data-actual-size='false'][data-scale='height'] .file-preview-image {
+  height: 100%;
+  width: auto;
+  max-width: none;
+  margin-inline: auto;
+}
+.pdf-reader .file-preview-content[data-actual-size='false'][data-scale='custom'] .file-preview-image {
+  width: var(--pdf-width);
+  max-width: none;
+  margin-inline: auto;
+}
+.pdf-reader canvas.file-preview-image {
+  touch-action: manipulation;
+}

@@ -378,10 +378,11 @@ function fileReadingControls(modal) {
   const levels = [
     ['page', ru ? 'Вписать' : 'Fit page'],
     ['width', ru ? 'По ширине' : 'Fit width'],
+    ['height', ru ? 'По высоте' : 'Fit height'],
     ['75', '75%'],
   ];
-  const level = pressed ? '100%' : levels.find(([key]) => key === modal.pdfScale)?.[1] || levels[0][1];
-  const zoom = `<details class="ui-menu pdf-zoom" ${disclosureAttributes('pdf-zoom:' + modal.previewInstance)} translate="no"><summary class="btn btn-ghost" title="${zoomLabel}">${ic('maximize', 16)}<span class="sr">${zoomLabel}</span><span class="pdf-zoom-label">${level}</span>${ic('chevron-down', 14)}</summary><div class="pdf-scale" role="group" aria-label="${zoomLabel}">${levels.map(([value, title]) => `<button type="button" class="btn btn-ghost btn-sm" data-a="pdfScale" data-scale="${value}" aria-pressed="${!pressed && (modal.pdfScale || 'page') === value}">${title}</button>`).join('')}${toggle}</div></details>`;
+  const level = pressed ? '100%' : modal.pdfScale === 'custom' ? modal.pdfPercent + '%' : levels.find(([key]) => key === modal.pdfScale)?.[1] || levels[0][1];
+  const zoom = `<details class="ui-menu pdf-zoom" ${disclosureAttributes('pdf-zoom:' + modal.previewInstance)} translate="no"><summary class="btn btn-ghost" title="${zoomLabel}">${ic('maximize', 16)}<span class="sr">${zoomLabel}</span><span class="pdf-zoom-label">${level}</span>${ic('chevron-down', 14)}</summary><div class="pdf-scale" role="group" aria-label="${zoomLabel}"><div class="pdf-scale-steps">${[-1, 1].map(step => `<button type="button" class="btn btn-ghost" data-a="pdfScale" data-step="${step}" aria-label="${step < 0 ? (ru ? 'Уменьшить' : 'Zoom out') : ru ? 'Увеличить' : 'Zoom in'}">${step < 0 ? '−' : '+'}</button>`).join('')}</div>${levels.map(([value, title]) => `<button type="button" class="btn btn-ghost btn-sm" data-a="pdfScale" data-scale="${value}" aria-pressed="${!pressed && (modal.pdfScale || 'page') === value}">${title}</button>`).join('')}${toggle}</div></details>`;
   if (pages === 1) return zoom;
   const step = (direction, name) =>
     `<button type="button" class="ibtn" data-a="pdfPreviewPage" data-page="${page + direction}" aria-label="${name}" title="${name}" ${loading || page + direction < 1 || page + direction > pages ? 'disabled' : ''}>${ic(direction < 0 ? 'chevron-left' : 'chevron-right', 16)}</button>`;
@@ -454,7 +455,7 @@ export function filePreviewModal(m, H) {
       </header>
       <div class="pdf-reader">
       <div class="pdf-progress" role="status" translate="no">${preview.loading ? (isRussian() ? `Открываем ${preview.pendingPage} из ${preview.pages}…` : `Opening ${preview.pendingPage} of ${preview.pages}…`) : preview.pageFailed ? (isRussian() ? 'Страница не загрузилась. Повторите переход.' : 'Page could not load. Try again.') : ''}</div>
-      <div class="file-preview-content" data-kind="pdf" data-scale="${m.pdfScale || 'page'}" data-actual-size="${!!m.actualSize}" data-keep="file-reading:${esc(m.previewInstance)}:${preview.page}" tabindex="0" role="region" aria-label="${isRussian() ? 'Предпросмотр файла' : 'File preview'}" aria-busy="${Boolean(preview.loading)}">${content}</div>
+      <div class="file-preview-content" data-kind="pdf" style="--pdf-width:${m.pdfWidth || 0}px" data-scale="${m.pdfScale || 'page'}" data-actual-size="${!!m.actualSize}" data-keep="file-reading:${esc(m.previewInstance)}:${preview.page}" tabindex="0" role="region" aria-label="${isRussian() ? 'Предпросмотр файла' : 'File preview'}" aria-busy="${Boolean(preview.loading)}">${content}</div>
       </div>`;
   }
   return `${H(`<span translate="no">${esc(f.name)}</span>`)}

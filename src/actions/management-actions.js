@@ -1270,21 +1270,49 @@ function closePdfZoom(button) {
   const menu = button.closest('.pdf-zoom');
   if (!menu) return;
   const selected = menu.querySelector('[aria-pressed="true"]');
-  menu.querySelector('.pdf-zoom-label').textContent = selected?.id === 'file-reading-mode' ? '100%' : selected?.textContent || '';
+  menu.querySelector('.pdf-zoom-label').textContent =
+    selected?.id === 'file-reading-mode' ? '100%' : selected?.textContent || S.ui.modals.at(-1).pdfPercent + '%';
   menu.open = false;
   menu.querySelector('summary').focus({ preventScroll: true });
 }
-handlers.A.pdfScale = el => {
+function scalePdf(region, scale, step, point) {
   const modal = S.ui.modals.at(-1);
-  if (modal?.preview?.kind !== 'pdf') return;
-  const region = el.closest('.modal').querySelector('.file-preview-content');
-  modal.pdfScale = el.dataset.scale;
+  const image = region?.querySelector('canvas.file-preview-image');
+  if (modal?.preview?.kind !== 'pdf' || !image?.width || !image.height) return;
+  const menu = region.closest('.modal').querySelector('.pdf-zoom');
+  const box = region.getBoundingClientRect(),
+    rect = image.getBoundingClientRect();
+  const nativeScale = Math.min(rect.width / image.width, rect.height / image.height);
+  const x = point?.clientX ?? box.left + region.clientWidth / 2,
+    y = point?.clientY ?? box.top + region.clientHeight / 2;
+  const anchor = (offset, size) => Math.max(0, Math.min(1, 0.5 + offset / (size * nativeScale)));
+  const u = anchor(x - rect.left - rect.width / 2, image.width),
+    v = anchor(y - rect.top - rect.height / 2, image.height);
+  if (step) {
+    scale = 'custom';
+    const min = Math.min(0.25, nativeScale),
+      max = Math.max(4, nativeScale);
+    const ratio = Math.max(min, Math.min(max, nativeScale * (point ? 2 : 1.25 ** step)));
+    modal.pdfPercent = Math.round(ratio * 100);
+    modal.pdfWidth = Math.round(image.width * ratio);
+    region.style.setProperty('--pdf-width', modal.pdfWidth + 'px');
+  }
+  modal.pdfScale = scale;
   modal.actualSize = false;
-  region.dataset.scale = modal.pdfScale;
+  region.dataset.scale = scale;
   region.dataset.actualSize = 'false';
-  el.parentElement.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button === el)));
-  closePdfZoom(el);
-};
+  menu.querySelectorAll('button[data-scale],#file-reading-mode').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scale === scale)));
+  const next = image.getBoundingClientRect();
+  region.scrollLeft = step ? region.scrollLeft + next.left + u * next.width - x : (region.scrollWidth - region.clientWidth) / 2;
+  region.scrollTop = step ? region.scrollTop + next.top + v * next.height - y : 0;
+  if (point) menu.querySelector('.pdf-zoom-label').textContent = modal.pdfPercent + '%';
+  else closePdfZoom(menu.querySelector('summary'));
+}
+document.addEventListener('dblclick', event => {
+  const region = event.target.closest?.('.pdf-reader [data-kind="pdf"]');
+  if (region && event.target.matches('canvas.file-preview-image')) scalePdf(region, 'custom', 1, event);
+});
+handlers.A.pdfScale = el => scalePdf(el.closest('.modal').querySelector('.file-preview-content'), el.dataset.scale, Number(el.dataset.step));
 handlers.A.toggleFileReadingMode = () => {
   const modal = S.ui.modals.at(-1);
   const toggle = document.getElementById('file-reading-mode');
