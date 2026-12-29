@@ -54,7 +54,9 @@ test('guided demos show the selected scenario and stay within the phone and tabl
       await page.setViewportSize({ width, height: width === 320 ? 640 : 900 });
       const steps = page.locator('.demo-steps');
       await expect(steps.locator('a')).toHaveCount(4);
+      await expect(steps.locator('[href="#panel-files"]')).toContainText(ru ? 'Попробовать поиск' : 'Try search');
       await steps.locator('[href="#panel-files"]').click();
+      await expect(page.locator('.demo-continue a')).toContainText(ru ? 'База знаний' : 'Knowledge base');
       await expect(page.locator('.demo-guide')).toContainText('MP4');
       await expect(page.locator('#tab-files')).toBeFocused();
       await page.locator('.demo-continue a').click();

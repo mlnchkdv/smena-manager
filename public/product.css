@@ -1730,3 +1730,29 @@ dd {
     padding-inline: 6px;
   }
 }
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .site-header nav a,
+  .site-header .language,
+  .site-header .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .hero.wrap {
+    padding-block: 26px 22px;
+  }
+  .hero .eyebrow {
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-size: clamp(38px, 6vw, 54px);
+    margin-bottom: 16px;
+  }
+  .hero .hero-lead {
+    font-size: 18px;
+    margin-block: 14px 18px;
+  }
+}

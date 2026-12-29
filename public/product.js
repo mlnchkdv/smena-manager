@@ -88,7 +88,8 @@ if (tabs.length) {
     next.hidden = !following;
     if (following) {
       next.href = following.hash;
-      next.textContent = (ru ? 'Далее · ' : 'Next · ') + following.textContent.trim() + ' →';
+      next.textContent =
+        (ru ? 'Далее · ' : 'Next · ') + (following.id === 'tab-knowledge' ? (ru ? 'База знаний' : 'Knowledge base') : following.textContent.trim()) + ' →';
     }
     if (updateUrl && tab.hash !== location.hash) history.pushState(null, '', tab.hash);
   }
