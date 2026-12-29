@@ -827,6 +827,7 @@ handlers.A.toggleMediaGallery = () => {
     : [...c.allIds];
   render();
 };
+handlers.A.openFromFileDetails = el => handlers.A.previewFile(el);
 handlers.A.previewFile = async el => {
   const intent = ++previewSelection;
   const owner = getSessionGeneration(),

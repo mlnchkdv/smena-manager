@@ -2432,6 +2432,11 @@ test('PDF previews render pages locally without document scripts in Russian and 
     await expect(page.locator('.workspace-file-card')).toHaveCount(expectedFileCount);
     await setFilesView(page, 'list');
     const tableBeforeResize = await page.locator('.workspace-file-table').elementHandle();
+    const rowDetails = page.locator(`tr[data-ctx="file"][data-id="${file.id}"] .file-row-details`);
+    await rowDetails.locator('summary').press('Enter');
+    await expect(rowDetails.locator('.file-full-path')).toHaveText(current.projects[0].name);
+    await expect(rowDetails.locator('[data-a="openFromFileDetails"]')).toBeVisible();
+    await rowDetails.locator('summary').press('Enter');
     const pdfBeforeResize = await page.locator(`.workspace-file-table [data-a="previewFile"][data-id="${file.id}"]`).elementHandle();
     for (const width of [320, 768, 941, 1024, 1366]) {
       await page.setViewportSize({ width, height: 844 });
