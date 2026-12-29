@@ -11,7 +11,9 @@ export function whiteboardLayersPanel(board, state, editable) {
   const rows = whiteboardLayerUnits(board).map(layer => {
     const node = layer.nodes[0];
     const label = esc(whiteboardLabel(node));
-    const kind = layer.kind === 'group' ? T('Group', 'Группа') : layer.kind === 'frame' ? T('Frame', 'Рамка') : '';
+    const active = layer.nodes.some(item => selected.has(item.id));
+    const typeLabel = { text: T('Text', 'Текст'), material: T('Material', 'Материал'), shape: T('Shape', 'Фигура') }[node.type];
+    const kind = layer.kind === 'group' ? T('Group', 'Группа') : layer.kind === 'frame' ? T('Frame', 'Рамка') : active ? typeLabel : '';
     const details = [kind, layer.kind === 'group' && !layer.hidden ? C(layer.nodes.length, 'card') : '', layer.hidden ? T('Hidden', 'Скрыто') : '']
       .filter(Boolean)
       .join(' · ');
@@ -19,7 +21,7 @@ export function whiteboardLayersPanel(board, state, editable) {
     const visibility = layer.hidden ? T('Show layer', 'Показать слой') : T('Hide layer', 'Скрыть слой');
     const positionLock = layer.locked ? T('Unlock position', 'Разблокировать положение') : T('Lock position', 'Зафиксировать положение');
     return `<li class="whiteboard-layer-row" data-layer-row="${esc(layer.id)}" data-layer-tier="${layer.kind === 'frame' ? 'frames' : 'cards'}" ${layer.hidden ? 'data-layer-hidden' : ''} ${layer.locked ? 'data-layer-locked' : ''}>
-      <button type="button" class="whiteboard-layer-select" data-a="whiteboardSelect" data-id="${esc(node.id)}" aria-pressed="${layer.nodes.every(item => selected.has(item.id))}" title="${label}" ${layer.hidden ? 'disabled' : ''}>${ic(typeIcon, 16)}<span><strong>${label}</strong>${details ? `<small>${details}</small>` : ''}</span></button>
+      <button type="button" class="whiteboard-layer-select" data-a="whiteboardSelect" data-id="${esc(node.id)}" aria-pressed="${layer.nodes.every(item => selected.has(item.id))}" title="${label}" ${layer.hidden ? 'disabled' : ''}>${ic(typeIcon, 16)}<span><strong translate="no">${label}</strong>${details ? `<small>${details}</small>` : ''}</span></button>
       ${editable ? `<button type="button" class="ibtn whiteboard-layer-visibility" data-a="whiteboardLayerVisibility" data-id="${esc(layer.id)}" data-hidden="${!layer.hidden}" aria-label="${visibility} · ${label}" title="${visibility}">${ic(layer.hidden ? 'eye-off' : 'eye', 16)}</button>` : ''}
       ${
         editable
@@ -29,6 +31,7 @@ export function whiteboardLayersPanel(board, state, editable) {
             : ''
       }
       ${editable && !layer.locked ? `<button type="button" class="ibtn whiteboard-layer-handle" data-layer-handle="${esc(layer.id)}" aria-describedby="whiteboard-layer-help" aria-label="${T('Reorder layer', 'Переместить слой')} · ${label}">${ic('grip-vertical', 18)}</button>` : ''}
+      ${active && whiteboardLabel(node).length > 14 ? `<details class="layer-full-name"><summary>${T('Full name', 'Полное название')}</summary><p translate="no">${label}</p></details>` : ''}
     </li>`;
   });
   return `<aside class="whiteboard-layers-panel ${state.layersCompact ? 'is-compact' : ''}" id="whiteboard-layers-panel" data-whiteboard-layers aria-labelledby="whiteboard-layers-title">
