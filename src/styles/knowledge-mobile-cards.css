@@ -41,3 +41,56 @@
     white-space: normal;
   }
 }
+
+@media (max-width: 640px) {
+  .knowledge-content[data-searching='true'] .knowledge-preview-grid:not(.knowledge-note-list) {
+    gap: 6px;
+  }
+  .knowledge-content[data-searching='true'] .knowledge-preview-grid:not(.knowledge-note-list) .knowledge-preview-card.has-search-context {
+    min-height: 0;
+    border-radius: var(--r);
+    & .knowledge-preview-open {
+      padding: 8px 12px 0;
+      gap: 0;
+    }
+    &:has(.knowledge-note-select) .knowledge-preview-open {
+      padding-right: 48px;
+    }
+    & .knowledge-preview-head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    & .knowledge-preview-head strong {
+      font-size: 14px;
+      line-height: 18px;
+    }
+    & .knowledge-preview-head .knowledge-note-icon,
+    &:not(.duplicate-title) .knowledge-note-time,
+    & .knowledge-card-tag-list,
+    & .knowledge-card-meta {
+      display: none;
+    }
+    & .knowledge-match-source {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .knowledge-preview-open .knowledge-preview-excerpt:not([hidden]) {
+      margin: 4px 0 0;
+      min-height: 0;
+      font-size: 12px;
+      line-height: 16px;
+      -webkit-line-clamp: 2;
+    }
+    & .knowledge-preview-location {
+      margin-block: 0;
+      padding-block: 0;
+      min-height: 44px;
+    }
+    & :is(.knowledge-preview-star, .knowledge-preview-move) {
+      bottom: 0;
+    }
+  }
+}
