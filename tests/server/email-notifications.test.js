@@ -201,3 +201,17 @@ test('team email contains escaped HTML, actionable task links and a complete pla
   assert.match(digest.html, /Due today: 1/);
   assert.match(digest.html, /Email preferences/);
 });
+
+test('isolated mail check uses one recipient and real landing routes without mock task links', async () => {
+  const { sampleMessages } = await import('../../scripts/check-team-email.js');
+  assert.throws(() => sampleMessages('a@example.org,b@example.org', '2026-12-29'));
+  const [note, digest] = sampleMessages('test@example.org', '2026-12-29');
+  for (const m of [note, digest]) {
+    assert.equal(m.to, 'test@example.org');
+    assert.match(m.subject, /^\[TEST\]/);
+    assert.match(m.html, /settings\/notif-email/);
+    assert.doesNotMatch(m.text, /\/task\/sample/);
+  }
+  assert.match(note.text, /\/smena\/notifications/);
+  assert.match(digest.text, /Due today: 1/);
+});
