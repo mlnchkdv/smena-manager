@@ -286,3 +286,35 @@
 .pdf-reader canvas.file-preview-image {
   touch-action: manipulation;
 }
+
+@media (max-width: 470px) {
+  .pdf-controls .file-reader-pages {
+    display: grid;
+    grid-template-columns: 44px 48px auto 44px 44px;
+    grid-template-rows: auto auto;
+    gap: 0 2px;
+  }
+  .pdf-controls .file-reader-pages > * {
+    grid-row: 1/3;
+  }
+  .pdf-controls .file-reader-pages .pdf-counter-word {
+    grid-column: 2/4;
+    grid-row: 1;
+    font-size: 11px;
+    line-height: 1;
+    text-align: center;
+  }
+  .pdf-controls .file-reader-pages .input {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .pdf-controls .file-reader-pages .num {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: 12px;
+  }
+  .pdf-controls .file-reader-pages #pdf-page-error {
+    grid-row: 3;
+    grid-column: 1/-1;
+  }
+}

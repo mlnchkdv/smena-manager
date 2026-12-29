@@ -1027,3 +1027,37 @@
   width: 100%;
   min-width: 0;
 }
+
+.knowledge-find [data-a='toggleKnowledgePhrase'] {
+  min-height: 44px;
+  padding-inline: 6px;
+}
+.knowledge-find [data-a='toggleKnowledgePhrase'][aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--accent);
+}
+@media (max-width: 540px) {
+  .knowledge-find > .trunc {
+    display: none;
+  }
+  .knowledge-find [data-knowledge-find-count] {
+    flex: 1;
+  }
+  .knowledge-find:has([data-a='toggleKnowledgePhrase']) {
+    flex-wrap: wrap;
+  }
+  .knowledge-find:has([data-a='toggleKnowledgePhrase']) [data-knowledge-find-count] {
+    flex-basis: 110px;
+  }
+  .knowledge-find:has([data-a='toggleKnowledgePhrase']) [data-a='firstKnowledgeMatch'] {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 420px) {
+  .knowledge-find:has([data-a='toggleKnowledgePhrase']) [data-knowledge-find-count] {
+    flex-basis: calc(100% - 85px);
+  }
+  .knowledge-find:has([data-a='toggleKnowledgePhrase']) {
+    justify-content: flex-end;
+  }
+}

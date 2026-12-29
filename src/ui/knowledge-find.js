@@ -54,8 +54,10 @@ function updateBar(find, pending = false) {
     label.textContent = pending
       ? kc('Searching…', 'Поиск…')
       : find.count
-        ? `${kc('Match', 'В тексте')} ${find.index + 1} / ${find.count}${find.count === 300 ? '+' : ''}`
-        : kc('Match in note details', 'Совпадение в сведениях');
+        ? `${kc('Match', 'Совпадение')} ${find.index + 1} ${kc('of', 'из')} ${find.count}${find.count === 300 ? '+' : ''}`
+        : find.phrase
+          ? kc('Phrase not found', 'Фраза не найдена')
+          : kc('Match in note details', 'Совпадение в сведениях');
   for (const button of bar.querySelectorAll('[data-a="stepKnowledgeMatch"]')) button.disabled = pending || !find.count;
 }
 function reveal(find) {
@@ -114,11 +116,26 @@ export function knowledgeFind(markup, noteId, version) {
   const scope = JSON.stringify([find.owner, find.workspace, find.query, S.ui.knowledgeSearchEpoch]);
   if (lastScope !== scope) positions.clear();
   lastScope = scope;
-  const positionKey = JSON.stringify([scope, noteId, version]);
+  const words = parseKnowledgeQuery(find.query).terms.filter(Boolean);
+  const showPhrase = words.length > 1 && words.length <= 16 && find.query.trim().toLowerCase().replace(/\s+/gu, ' ') === words.join(' ').toLowerCase();
+  if (!showPhrase) find.phrase = false;
+  const positionKey = JSON.stringify([scope, noteId, version, !!find.phrase]);
+  const phraseToggle = showPhrase
+    ? `<button class="btn btn-sm btn-ghost" data-a="toggleKnowledgePhrase" translate="no" aria-pressed="${!!find.phrase}" title="${kc('Match entire phrase', 'Искать фразу целиком')}">${kc('Phrase', 'Фраза')}</button>`
+    : '';
   if (find.positionKey !== positionKey) Object.assign(find, { noteId, positionKey, index: positions.get(positionKey) || 0, count: 0 });
-  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}"><span class="trunc" translate="no">${esc(find.query)}</span><span class="num" role="status" aria-atomic="true" translate="no" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="firstKnowledgeMatch" aria-label="${kc('First match', 'К первому совпадению')}" title="${kc('First match', 'К первому совпадению')}" hidden>${ic('chevrons-left', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
+  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}">${phraseToggle}<span class="trunc" translate="no">${esc(find.query)}</span><span class="num" role="status" aria-atomic="true" translate="no" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="firstKnowledgeMatch" aria-label="${kc('First match', 'К первому совпадению')}" title="${kc('First match', 'К первому совпадению')}" hidden>${ic('arrow-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
   return { markup, bar };
 }
+A.toggleKnowledgePhrase = () => {
+  const find = S.ui.knowledgeFind;
+  if (!current(find)) return;
+  cancelScan();
+  find.phrase = !find.phrase;
+  lastTarget = '';
+  render();
+  document.querySelector('.knowledge-find [data-a="toggleKnowledgePhrase"]')?.focus({ preventScroll: true });
+};
 A.firstKnowledgeMatch = () => {
   const find = S.ui.knowledgeFind;
   if (!current(find) || !find.count || scan) return;
@@ -166,7 +183,7 @@ export function refreshKnowledgeFind() {
     return;
   }
   const target = surface(node),
-    key = JSON.stringify([find.owner, find.workspace, find.noteId, find.query]);
+    key = JSON.stringify([find.owner, find.workspace, find.noteId, find.query, !!find.phrase]);
   const cached = states.get(target);
   if (cached?.key === key) {
     Object.assign(find, { count: cached.count, index: Math.min(find.index || 0, Math.max(0, cached.count - 1)) });
@@ -185,10 +202,7 @@ export function refreshKnowledgeFind() {
   const terms = parseKnowledgeQuery(find.query).terms.filter(Boolean).slice(0, 16);
   if (!terms.length) return;
   const pattern = new RegExp(
-    terms
-      .sort((a, b) => b.length - a.length)
-      .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('|'),
+    (find.phrase ? terms : terms.sort((a, b) => b.length - a.length)).map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(find.phrase ? '\\s+' : '|'),
     'giu',
   );
   const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
