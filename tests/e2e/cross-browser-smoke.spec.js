@@ -60,6 +60,7 @@ test('block editor keeps focus and caret through autosave on desktop and mobile 
 
 test('reaudit reader matches range selection and personal views work in both languages', async ({ page }) => {
   test.setTimeout(240000);
+  page.setDefaultTimeout(15000);
   await signIn(page);
   await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
   const data = (await (await page.request.get('/api/workspace-documents/knowledge')).json()).data;
@@ -131,6 +132,7 @@ test('reaudit reader matches range selection and personal views work in both lan
     await page.locator('.knowledge-drawer button[data-a="closeKnowledgeDrawer"]').click();
     await page.locator('[data-in="knowledgeQuery"]').fill('N24Selection');
     await expect(page.locator('.knowledge-preview-card')).toHaveCount(4);
+    await page.locator('#knowledge-selection-start').click();
     await page.locator('[data-in="knowledgeSelect"]').first().click();
     await page
       .locator('[data-in="knowledgeSelect"]')
