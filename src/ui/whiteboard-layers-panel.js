@@ -31,10 +31,10 @@ export function whiteboardLayersPanel(board, state, editable) {
       ${editable && !layer.locked ? `<button type="button" class="ibtn whiteboard-layer-handle" data-layer-handle="${esc(layer.id)}" aria-describedby="whiteboard-layer-help" aria-label="${T('Reorder layer', 'Переместить слой')} · ${label}">${ic('grip-vertical', 18)}</button>` : ''}
     </li>`;
   });
-  return `<aside class="whiteboard-layers-panel" id="whiteboard-layers-panel" data-whiteboard-layers aria-labelledby="whiteboard-layers-title">
-    <header class="whiteboard-layers-heading"><div><h2 id="whiteboard-layers-title">${T('Layers', 'Слои')}</h2><small>${T('Front layer at the top', 'Передний план сверху')}</small></div><button type="button" class="ibtn" data-a="whiteboardToggleLayers" aria-label="${T('Close layers', 'Закрыть слои')}" title="${T('Close layers', 'Закрыть слои')}">${ic('x', 16)}</button></header>
+  return `<aside class="whiteboard-layers-panel ${state.layersCompact ? 'is-compact' : ''}" id="whiteboard-layers-panel" data-whiteboard-layers aria-labelledby="whiteboard-layers-title">
+    <header class="whiteboard-layers-heading"><div><h2 id="whiteboard-layers-title">${T('Layers', 'Слои')}</h2><small>${T('Front layer at the top', 'Передний план сверху')}</small></div><button type="button" class="ibtn whiteboard-layers-fold" data-a="whiteboardFoldLayers" aria-expanded="${!state.layersCompact}" aria-controls="whiteboard-layers-list" aria-label="${state.layersCompact ? T('Expand layers', 'Развернуть слои') : T('Collapse layers', 'Свернуть слои')}">${ic(state.layersCompact ? 'chevron-down' : 'chevron-up', 16)}</button><button type="button" class="ibtn" data-a="whiteboardToggleLayers" aria-label="${T('Close layers', 'Закрыть слои')}" title="${T('Close layers', 'Закрыть слои')}">${ic('x', 16)}</button></header>
     <p id="whiteboard-layer-help" class="sr">${T('Drag the handle or press Up or Down to reorder.', 'Перетаскивайте за ручку или нажмите стрелку вверх или вниз.')}</p>
-    <ol class="whiteboard-layers-list" role="list" data-keep="whiteboard-layers:${esc(state.scope)}">${rows.join('')}</ol>
+    <ol id="whiteboard-layers-list" class="whiteboard-layers-list" role="list" data-keep="whiteboard-layers:${esc(state.scope)}">${rows.join('')}</ol>
     ${rows.length ? '' : `<p class="whiteboard-layers-empty">${T('Add a card to show its layer here.', 'Добавьте карточку, чтобы увидеть её слой.')}</p>`}
   </aside>`;
 }

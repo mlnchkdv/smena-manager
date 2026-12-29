@@ -527,7 +527,15 @@ A.whiteboardSelect = (el, event) => {
   if (Date.now() < (s.tapOpenUntil || 0)) return;
   if (s.multiSelect || event?.shiftKey || event?.ctrlKey || event?.metaKey) toggleWhiteboardSelection(id);
   else selectNodes(s, [id]);
+  const fromLayers = el.closest?.('.whiteboard-layer-select') && !s.multiSelect && s.selected === id && matchMedia('(max-width:900px)').matches;
+  if (fromLayers) s.layersCompact = true;
   render();
+  if (fromLayers) {
+    document.querySelector('.whiteboard-layers-fold')?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (s === whiteboardState() && s.selected === id && s.layersCompact) focusWhiteboardCard(id);
+    });
+  }
 };
 function cardChooserResults(modal) {
   const nodes = visibleBoard().nodes;
@@ -709,12 +717,20 @@ A.whiteboardReorderLayers = el => {
   });
 };
 
+A.whiteboardFoldLayers = () => {
+  const state = whiteboardState();
+  state.layersCompact = !state.layersCompact;
+  render();
+  document.querySelector('.whiteboard-layers-fold')?.focus({ preventScroll: true });
+  if (state.layersCompact && state.selected) focusWhiteboardCard(state.selected);
+};
 A.whiteboardToggleLayers = () => {
   const p = current();
   if (!p) return;
   const state = whiteboardState(p.id);
   if (state.presentationId) return;
   state.layersOpen = !state.layersOpen || state.outline;
+  state.layersCompact = false;
   if (state.layersOpen) state.outline = false;
   render();
   const selector = state.layersOpen ? '#whiteboard-layers-panel [data-a="whiteboardToggleLayers"]' : '.whiteboard-navigation [data-a="whiteboardToggleLayers"]';
@@ -823,7 +839,11 @@ function cardCamera(node, el) {
   if (!box) return null;
   const tools = el.closest('.whiteboard-stage')?.querySelector('.whiteboard-navigation')?.getBoundingClientRect();
   const height = tools && tools.top > box.top && tools.top < box.bottom ? tools.top - box.top : box.height;
-  return whiteboardNodeCamera(node, { width: box.width, height });
+  const layers = el.closest('.whiteboard-board-area')?.querySelector('.whiteboard-layers-panel.is-compact')?.getBoundingClientRect();
+  const top = layers && layers.right > box.left && layers.left < box.right && layers.bottom < box.top + height ? Math.max(0, layers.bottom - box.top) : 0;
+  const camera = whiteboardNodeCamera(node, { width: box.width, height: height - top });
+  if (camera) camera.y += top;
+  return camera;
 }
 function refitLocatedCard(owner, el) {
   if (!owner.locatedCard || owner.locatedCard !== owner.selected || gesture) return false;
