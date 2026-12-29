@@ -1548,3 +1548,23 @@
     overflow-wrap: anywhere;
   }
 }
+
+.files-page .file-row-details[open] dl {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  line-height: 1.45;
+}
+.file-row-details[open] dt {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  margin-top: 6px;
+}
+.file-row-details[open] .file-full-path {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.file-row-details[open] .btn {
+  min-height: 44px;
+  margin-top: 6px;
+}
