@@ -275,8 +275,12 @@ test('knowledge reading editing history search and mobile folders work in Russia
   await expect(page.locator('.knowledge-quick-content').first()).toContainText('Original knowledge content');
   await page.locator('button[data-a="closeKnowledgeDrawer"]').click();
   expect(await page.locator('.knowledge-content-actions').evaluate(el => parseFloat(getComputedStyle(el).columnGap))).toBeGreaterThanOrEqual(8);
+  await expect(page.locator('#knowledge-search')).toHaveValue('"original knowledge"');
+  await page.locator('[data-a="clearKnowledgeQuery"]').click();
+  await expect(page.locator('#knowledge-search')).toHaveValue('');
   await setFolderLayout(page, 'inline');
   await page.reload();
+  await expect(page.locator('#knowledge-search')).toHaveValue('');
   await expect(page.locator('[data-in="knowledgeFolderLayout"]')).toHaveValue('inline');
   await expect(page.locator('.knowledge-mixed-grid .knowledge-folder-tile')).toHaveCount(2);
   await expect(page.locator('.knowledge-mixed-grid .knowledge-preview-card')).toHaveCount(2);
@@ -338,7 +342,7 @@ test('knowledge reading editing history search and mobile folders work in Russia
     await expect(page.locator('[data-a="focusKnowledgeNotes"]')).toHaveAttribute('aria-label', language === 'Русский' ? 'К заметкам' : 'Jump to notes');
     await page.locator('[data-a="focusKnowledgeNotes"]').press('Enter');
     await expect(page.locator('.knowledge-preview-open').first()).toBeFocused();
-    await expect(page.locator('.knowledge-content-actions [data-a="chooseKnowledgeFiles"]')).toBeHidden();
+    await expect(page.locator('.knowledge-content-actions [data-a="chooseKnowledgeFiles"]:visible')).toHaveCount(0);
     await expect(page.locator('.knowledge-create > [data-a="newKnowledgeNote"]')).toHaveAccessibleName(language === 'Русский' ? 'Новая заметка' : 'New note');
     expect((await page.locator('.knowledge-create > [data-a="newKnowledgeNote"]').boundingBox()).height).toBeGreaterThanOrEqual(44);
     await page.locator('#knowledge-import-files').setInputFiles(
@@ -355,8 +359,15 @@ test('knowledge reading editing history search and mobile folders work in Russia
     expect((await page.locator('.knowledge-import-counts').boundingBox()).height).toBeLessThan(80);
     expect(await page.locator('.knowledge-import-dialog').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(2);
     await page.locator('.knowledge-import-dialog .modal-f [data-a="closeModal"]').click();
+    await page.locator('#knowledge-selection-start').click();
     await page.locator('.knowledge-folder-card-options summary').first().click();
     await page.locator('[data-in="knowledgeSelect"]').last().focus();
+    // Measure stability with the entire card visible. Selecting a clipped card
+    // deliberately brings its bottom edge above mobile navigation.
+    await page
+      .locator('.knowledge-preview-card')
+      .last()
+      .evaluate(card => card.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const scrollBeforeSelection = await page.locator('.knowledge-main').evaluate(el => el.scrollTop);
     const cardBeforeSelection = (await page.locator('.knowledge-preview-card').last().boundingBox()).y;
     expect(scrollBeforeSelection).toBeGreaterThan(0);
@@ -434,6 +445,7 @@ test('knowledge reading editing history search and mobile folders work in Russia
   await page.goto('/e2e-team/knowledge');
   await page.locator('.knowledge-sidebar [data-a="setKnowledgeFolder"][data-folder="all"]').click();
   await page.locator('[data-in="knowledgeQuery"]').fill('');
+  await page.locator('#knowledge-selection-start').click();
   await page.locator('[data-in="knowledgeSelect"][data-id="kb-a"]').check();
   await page.locator('.knowledge-bulk [data-a="moveKnowledgeNote"]').click();
   await expect(page.locator('[data-a="confirmKnowledgeMove"]')).toBeDisabled();
@@ -443,6 +455,7 @@ test('knowledge reading editing history search and mobile folders work in Russia
   await page.reload();
   const updated = await (await page.request.get('/api/workspace-documents/knowledge')).json();
   expect(updated.data.knowledgeNotes.find(note => note.id === 'kb-a').folderId).toBeNull();
+  await page.locator('#knowledge-selection-start').click();
   await page.locator('[data-in="knowledgeSelect"][data-id="kb-a"]').check();
   await page.locator('[data-in="knowledgeSelect"][data-id="kb-b"]').check();
   await expect(page.locator('[data-a="selectKnowledgePage"]')).toHaveAttribute('aria-pressed', 'true');
@@ -717,4 +730,32 @@ test('leaf folder keeps the first note and folder actions in reach on mobile and
       await page.screenshot({ path: 'output/playwright/boards-audit/leaf-' + language.slice(0, 2) + '-' + width + '.png' });
     }
   }
+});
+
+test('clearing knowledge search after a reader return survives a catalogue reload', async ({ page }) => {
+  await signInKnowledge(page);
+  const snapshot = await (await page.request.get('/api/workspace-documents/knowledge')).json();
+  const data = {
+    knowledgeFolders: [],
+    knowledgeNotes: ['Alpha', 'Beta'].map((title, i) => ({
+      id: 'kb-' + i,
+      title,
+      formatted_markdown: 'Content ' + title,
+      folderId: null,
+      updatedAt: new Date().toISOString(),
+    })),
+  };
+  expect((await page.request.put('/api/workspace-documents/knowledge', { data: { revision: snapshot.data.revision, data } })).ok()).toBeTruthy();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/e2e-team/knowledge');
+  await page.locator('#knowledge-search').fill('Alpha');
+  await expect(page.locator('.knowledge-preview-open')).toHaveCount(1);
+  await page.locator('.knowledge-preview-open').click();
+  await page.locator('button[data-a="closeKnowledgeDrawer"]').click();
+  await expect(page.locator('#knowledge-search')).toHaveValue('Alpha');
+  await page.locator('[data-a="clearKnowledgeQuery"]').click();
+  await expect(page.locator('.knowledge-preview-open')).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator('#knowledge-search')).toHaveValue('');
+  await expect(page.locator('.knowledge-preview-open')).toHaveCount(2);
 });

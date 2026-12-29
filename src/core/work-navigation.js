@@ -156,7 +156,7 @@ export function saveWorkHistory(context = captureWorkContext()) {
   saved.delete(key);
   saved.set(key, entry);
   if (saved.size > 50) saved.delete(saved.keys().next().value);
-  history.replaceState({ ...state, workContext: key }, '');
+  if (!state.workContext) history.replaceState({ ...state, workContext: key }, '');
   try {
     const entries = savedWorkEntries()
       .filter(item => item?.[0] !== key && item?.[1]?.context?.scope === scope())
@@ -177,3 +177,11 @@ export function workHistoryContext(state) {
 export function saveOpenTaskHistory() {
   if (S.ui.drawer && history.state?.taskFromWork) saveWorkHistory();
 }
+
+// Returning from a reader restores its catalogue snapshot. Refresh only that
+// existing entry on exit so a reload cannot resurrect a cleared search.
+window.addEventListener('pagehide', () => {
+  if (S.ui.route !== 'knowledge' || S.ui.knowledgeDrawer || S.ui.drawer || !S.ui.locationReady) return;
+  const entry = workHistoryContext(history.state);
+  if (entry?.route === 'knowledge' && !entry.drawer) saveWorkHistory();
+});
