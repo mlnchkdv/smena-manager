@@ -1,4 +1,4 @@
-import { deviceDraft, rememberBookmarkDraft, writeDeviceDraft } from '../core/device-drafts.js';
+import { deviceDraft, rememberBookmarkDraft, removeDeviceDraft, writeDeviceDraft } from '../core/device-drafts.js';
 import { scheduleBookmarkMetadata } from '../features/bookmark-pages.js';
 import { setPersonalFavorite } from './actions.js';
 import { noteTypes } from '../shared/knowledge-types.js';
@@ -257,12 +257,12 @@ A.setKnowledgePresentation = () => {
   S.ui.knowledgePresentation = 'drawer';
   render();
 };
-A.clearSearchInput = el => {
+A.clearSearchInput = (el, refocus = true) => {
   const input = document.getElementById(el.dataset.input);
   if (!input?.matches('#search-page-q,#bookmark-search,input[data-in="viewQ"]')) return;
   input.value = '';
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  document.getElementById(el.dataset.input)?.focus({ preventScroll: true });
+  if (refocus) document.getElementById(el.dataset.input)?.focus({ preventScroll: true });
 };
 A.closeKnowledgeDrawer = () => {
   S.ui.knowledgeWikiTrail = [];
@@ -388,13 +388,13 @@ A.clearKnowledgeTag = () => {
   S.ui.knowledgeLimit = 200;
   render();
 };
-A.clearKnowledgeQuery = () => {
+A.clearKnowledgeQuery = (_el, refocus = true) => {
   S.ui.knowledgeOffset = 0;
   S.ui.knowledgeQuery = '';
   S.ui.knowledgeActive = null;
   S.ui.knowledgeLimit = 200;
   render();
-  document.getElementById('knowledge-search')?.focus({ preventScroll: true });
+  if (refocus) document.getElementById('knowledge-search')?.focus({ preventScroll: true });
 };
 A.loadMoreKnowledge = () => {
   S.ui.knowledgeLimit = Math.min(1000, (S.ui.knowledgeLimit || 200) + 200);
@@ -459,6 +459,9 @@ IN.knowledgeQuery = el => {
   S.ui.knowledgeOffset = 0;
   S.ui.knowledgeQuery = el.value;
   render();
+  // The Android renderer restores the selection synchronously. A late focus
+  // request can otherwise show the keyboard again after system Back.
+  if (globalThis.SmenaSession) return;
   requestAnimationFrame(() => {
     const input = document.querySelector('[data-in="knowledgeQuery"]');
     if (input) {
@@ -715,8 +718,15 @@ A.resumeBookmarkDraft = el => {
   document.getElementById('bookmark-url')?.focus();
 };
 A.discardBookmarkDraft = el => {
-  writeDeviceDraft('bookmark', el.dataset.id || '', null);
+  const undo = removeDeviceDraft('bookmark', el.dataset.id || '');
   render();
+  toast(isRussian() ? 'Черновик удалён' : 'Draft deleted', {
+    action: 'Undo',
+    onAction: () => {
+      if (undo()) render();
+      else toast(isRussian() ? 'Не удалось восстановить черновик' : 'Could not restore the draft', { kind: 'err' });
+    },
+  });
 };
 A.newBookmark = () => {
   if (deviceDraft('bookmark', '')) return A.resumeBookmarkDraft({ dataset: {} });
@@ -925,8 +935,10 @@ A.deleteBookmark = el => {
   });
 };
 IN.bookmarkQuery = el => {
+  const typing = document.activeElement === el;
   S.ui.bookmarkQuery = el.value;
   render();
+  if (!typing || globalThis.SmenaSession) return;
   requestAnimationFrame(() => {
     const input = document.querySelector('[data-in="bookmarkQuery"]');
     if (input) {

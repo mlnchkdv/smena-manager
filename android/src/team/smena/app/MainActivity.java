@@ -52,6 +52,20 @@ public final class MainActivity extends Activity {
     private Button home;
     private TextView hint;
     private String appearance;
+    private AlertDialog shortcutsDialog;
+    private java.util.function.Supplier<Bundle> shortcutSnapshot;
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        if (shortcutsDialog != null && shortcutsDialog.isShowing()) {
+            state.putBundle("shortcutDraft", shortcutSnapshot.get());
+        }
+        super.onSaveInstanceState(state);
+    }
+
+    @Override protected void onDestroy() {
+        if (shortcutsDialog != null) shortcutsDialog.dismiss();
+        super.onDestroy();
+    }
 
     @Override protected void attachBaseContext(android.content.Context base) {
         appearance = base.getSharedPreferences("navigation", MODE_PRIVATE).getString("appearance", "");
@@ -112,7 +126,7 @@ public final class MainActivity extends Activity {
         bar.addView(heading, new LinearLayout.LayoutParams(0, WRAP, 1));
         Button edit = button(R.string.edit, R.color.background, false);
         edit.setTextColor(getColor(R.color.accent));
-        edit.setOnClickListener(v -> customize());
+        edit.setOnClickListener(v -> customize(null));
         bar.addView(edit);
         content.addView(bar);
         grid = stack(false);
@@ -120,6 +134,7 @@ public final class MainActivity extends Activity {
         renderSections();
         setContentView(root);
         if (state == null) handleShortcut(getIntent());
+        else if (state.containsKey("shortcutDraft")) customize(state.getBundle("shortcutDraft"));
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -240,8 +255,9 @@ public final class MainActivity extends Activity {
         return prefs.getBoolean(section.route, java.util.Arrays.asList(SECTIONS).indexOf(section) < 6);
     }
 
-    private void customize() {
+    private void customize(Bundle draft) {
         java.util.ArrayList<Section> items = ordered();
+        if (draft != null) items.sort(java.util.Comparator.comparingInt(s -> draft.getInt("order." + s.route, SECTIONS.length)));
         // Measure the actions in the same column as the weighted list. Android's
         // stock button panel can stack after the list has taken all available height.
         ScrollView scroll = new ScrollView(this) {
@@ -294,7 +310,7 @@ public final class MainActivity extends Activity {
             android.widget.CheckBox choice = new android.widget.CheckBox(this);
             choices.put(section, choice);
             choice.setText(section.label);
-            choice.setChecked(enabled(section));
+            choice.setChecked(draft == null ? enabled(section) : draft.getBoolean(section.route, enabled(section)));
             choice.setMinHeight(dp(48));
             choice.setOnCheckedChangeListener((box, checked) -> {
                 updateShortcutCount(dialog, save, choices.values());
@@ -323,7 +339,25 @@ public final class MainActivity extends Activity {
             rows.addView(row, MATCH, WRAP);
         }
         updateArrows(rows);
+        shortcutsDialog = dialog;
+        shortcutSnapshot = () -> {
+            Bundle result = new Bundle();
+            for (int i = 0; i < items.size(); i++) {
+                Section section = items.get(i);
+                result.putInt("order." + section.route, i);
+                result.putBoolean(section.route, choices.get(section).isChecked());
+            }
+            result.putInt("scroll", scroll.getScrollY());
+            return result;
+        };
+        dialog.setOnDismissListener(ignored -> {
+            if (shortcutsDialog == dialog) {
+                shortcutsDialog = null;
+                shortcutSnapshot = null;
+            }
+        });
         dialog.show();
+        if (draft != null) scroll.post(() -> scroll.scrollTo(0, draft.getInt("scroll")));
         updateShortcutCount(dialog, save, choices.values());
         android.content.res.Configuration config = getResources().getConfiguration();
         if (config.screenHeightDp <= 500 || config.fontScale >= 1.3f) {

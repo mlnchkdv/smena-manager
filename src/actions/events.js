@@ -13,7 +13,13 @@ document.addEventListener('mousedown', e => {
   if (e.button !== 0) return;
   const action = e.target.closest?.('[data-a]')?.dataset.a;
   const active = document.activeElement?.id;
-  if ((action === 'clearFileQuery' && active === 'workspace-file-q') || (action === 'clearGraphQuery' && active === 'graph-search')) e.preventDefault();
+  if (
+    (action === 'clearFileQuery' && active === 'workspace-file-q') ||
+    (action === 'clearGraphQuery' && active === 'graph-search') ||
+    (action === 'clearKnowledgeQuery' && active === 'knowledge-search') ||
+    (action === 'clearSearchInput' && active === 'bookmark-search')
+  )
+    e.preventDefault();
 });
 document.addEventListener(
   'click',
@@ -96,9 +102,23 @@ document.addEventListener('mouseover', e => {
 const repositionPop = () => {
   if (S.ui.pop) requestAnimationFrame(placePop);
 };
+// A height-only expansion with the same width signals the Android IME closing.
+// Clear focus before a layout pass can re-focus a replacement field.
+if (globalThis.SmenaSession) {
+  let width = innerWidth;
+  let height = innerHeight;
+  window.addEventListener('resize', () => {
+    const closed = width === innerWidth && innerHeight - height > 120;
+    width = innerWidth;
+    height = innerHeight;
+    const field = document.activeElement;
+    if (closed && field?.matches('#knowledge-body, #knowledge-search, #bookmark-search')) field.blur();
+  });
+}
 let mobileNavigation = innerWidth <= 900;
 let compactControls = innerWidth <= 640;
 let tabletTable = innerWidth > 640 && innerWidth <= 1024;
+let calendarWidth = innerWidth;
 function reconcileViewport() {
   const mobile = innerWidth <= 900;
   if (mobile !== mobileNavigation) {
@@ -112,9 +132,12 @@ function reconcileViewport() {
     if (document.querySelector('.tbl-wrap')) render();
   }
   const compact = innerWidth <= 640;
-  if (compact !== compactControls) {
+  const calendar = S.ui.route === 'calendar' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar');
+  const resizedCalendar = calendar && globalThis.SmenaSession && calendarWidth !== innerWidth;
+  calendarWidth = innerWidth;
+  if (compact !== compactControls || resizedCalendar) {
     compactControls = compact;
-    if (S.ui.route === 'calendar' || S.ui.route === 'tasks' || (S.ui.route === 'project' && S.ui.params.tab === 'calendar')) render();
+    if (calendar || S.ui.route === 'tasks') render();
   }
   if (innerHeight <= 560 && document.activeElement?.id === 'knowledge-body') document.activeElement.scrollIntoView({ block: 'nearest' });
   revealCompactInput();

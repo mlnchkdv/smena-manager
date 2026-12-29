@@ -25,3 +25,19 @@
     margin-top: 4px;
   }
 }
+@media (max-width: 640px) {
+  .knowledge-preview-grid .knowledge-preview-card :is(.knowledge-note-time, .knowledge-tag) {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .knowledge-preview-grid .knowledge-preview-card .knowledge-card-tag-list {
+    padding-inline: 12px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .knowledge-card-tag-list .knowledge-tag {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

@@ -272,14 +272,37 @@ document.addEventListener('keydown', e => {
       A.clearGraphQuery(null, false);
       return;
     }
+    // The IME resize or an arriving result can replace the focused input.
+    // Android dispatches Back to the new active element, sometimes the body.
+    if (
+      globalThis.SmenaSession &&
+      !document.querySelector('.files-filter-options[open], .knowledge-filter-options[open], .knowledge-view-options[open], .ui-menu[open]')
+    ) {
+      const field = document.querySelector('#workspace-file-q, #knowledge-search, #bookmark-search');
+      if (field?.value && (!typing || field === t) && field.getClientRects().length) {
+        e.preventDefault();
+        field.blur();
+        if (field.id === 'workspace-file-q') A.clearFileQuery(null, false);
+        else if (field.id === 'knowledge-search') A.clearKnowledgeQuery(null, false);
+        else A.clearSearchInput({ dataset: { input: field.id } }, false);
+        return;
+      }
+    }
     if (t.value && ['workspace-file-q', 'knowledge-search'].includes(t.id)) {
       e.preventDefault();
-      (t.id === 'workspace-file-q' ? A.clearFileQuery : A.clearKnowledgeQuery)();
+      if (t.id === 'workspace-file-q') A.clearFileQuery();
+      else {
+        const refocus = !globalThis.SmenaSession;
+        if (!refocus) t.blur();
+        A.clearKnowledgeQuery(null, refocus);
+      }
       return;
     }
     if (t.value && ['search-page-q', 'bookmark-search'].includes(t.id)) {
       e.preventDefault();
-      A.clearSearchInput({ dataset: { input: t.id } });
+      const refocus = !globalThis.SmenaSession;
+      if (!refocus) t.blur();
+      A.clearSearchInput({ dataset: { input: t.id } }, refocus);
       return;
     }
     const disclosure = document.querySelector('.files-filter-options.is-mobile[open], .knowledge-view-options[open], .knowledge-filter-options[open]');

@@ -9,7 +9,7 @@ export function compactFileTitle(name) {
   const match = String(name).match(/^(.+?)([ _-]?(?:\d{4}[-_.]\d{2}[-_.]\d{2}|v\d{1,5}))?(\.[a-z0-9]{1,8})$/i);
   if (!match) return esc(name);
   const [, stem, version, extension] = match;
-  return `<span class="file-stem">${esc(stem)}</span><span class="file-version">${esc(version || '')}<span class="file-extension">${esc(extension)}</span></span>`;
+  return `<span class="file-stem">${compactTitle(stem, 7)}</span><span class="file-version">${esc(version || '')}<span class="file-extension">${esc(extension)}</span></span>`;
 }
 
 export function compactReaderTitle(name) {

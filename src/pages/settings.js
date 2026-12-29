@@ -17,6 +17,7 @@ import { av, fsize, pIcon } from '../ui/helpers.js';
 import { permsTable, teamsWithActions } from './members.js';
 import { page404 } from './errors.js';
 import { shortcut } from '../ui/shortcut.js';
+import { sessionDeviceLabel } from '../shared/session-device.js';
 import { SHORTCUTS } from '../overlays/modals.js';
 import { LANGUAGES, isRussian, t as tr } from '../core/i18n.js';
 import { PRODUCT_NAME, productHost } from '../shared/product.js';
@@ -114,7 +115,7 @@ function authSessionsPanel() {
             .map(
               session => `<div class="auth-session-row" data-current="${session.current ? 'true' : 'false'}">
                 <span class="ftype auth-session-icon">${ic(session.mobile ? 'smartphone' : 'monitor', 18)}</span>
-                <div class="auth-session-copy"><div class="auth-session-title"><b>${esc(session.device)}</b>${session.current ? '<span class="badge green">This device</span>' : ''}<span class="badge">${session.authMethod === 'google' ? 'Google' : session.authMethod === 'access_id' ? 'Access ID' : 'Existing session'}</span></div>
+                <div class="auth-session-copy"><div class="auth-session-title"><b>${esc(sessionDeviceLabel(session.device, isRussian()))}</b>${session.current ? '<span class="badge green">This device</span>' : ''}<span class="badge">${session.authMethod === 'google' ? 'Google' : session.authMethod === 'access_id' ? 'Access ID' : 'Existing session'}</span></div>
                 <div class="auth-session-meta"><span>${ic('log-in', 13)}<span>Signed in</span> <time datetime="${esc(session.createdAt)}">${settingsTimestamp(session.createdAt)}</time></span><span>${ic('activity', 13)}${session.current ? '<span>Active now</span>' : `<span>Last active</span> <time datetime="${esc(session.lastSeenAt)}">${settingsTimestamp(session.lastSeenAt)}</time>`}</span></div></div>
                 ${session.current ? '' : `<button class="btn btn-secondary btn-sm auth-session-signout" data-a="revokeAuthSession" data-id="${esc(session.id)}">${ic('log-out', 13)}Sign out</button>`}
               </div>`,
@@ -139,6 +140,23 @@ export function pageSettings() {
     <nav class="set-nav" aria-label="Settings">${settingsSearch(navigation, 'settings-find-desktop')}${navigation.map(([g, items]) => `<div class="gh">${g}</div>${items.map(([k, n, i]) => `<button class="sitem ${sec === k ? 'on' : ''}" ${sec === k ? 'aria-current="page"' : ''} data-a="go" data-r="settings" data-sec="${k}">${ic(i, 15)}<span>${n}</span></button>`).join('')}`).join('')}</nav>
     <div class="set-body" data-keep="set:${sec}"><div class="set-in" data-panel="${esc(sec)}">${restricted ? `<section class="settings-access"><h1>${esc(tr(title[1]))}</h1><p class="muted"><span translate="no">${esc(D().ws.name)}</span> · ${esc(workspaceRoleLabel(S.ui.currentUser?.role))}</p><div class="panel"><div class="panel-h">${ic('lock', 18)}<h2>Administrator access required</h2></div><div class="panel-b"><p>These settings belong to the current workspace. Ask its owner or an administrator to make changes.</p><p>Switch to a workspace you own to manage its settings.</p><div class="settings-member-actions row"><button class="btn btn-secondary" data-a="pop" data-pop="ws">Switch workspace</button>${canCreateWorkspace(S.ui.currentUser?.role) ? '<button class="btn btn-primary" data-a="newWorkspace">Create workspace</button>' : ''}<button class="btn btn-ghost" data-a="go" data-r="settings" data-sec="appearance">Personal settings</button></div></div></div></section>` : settingsBody(sec, title[1])}</div></div>
   </div>`;
+}
+function androidTouchGuide() {
+  if (!globalThis.SmenaSession) return '';
+  const instructions = isRussian()
+    ? [
+        'Нажмите «Назад», чтобы скрыть клавиатуру. Ещё одно нажатие закроет активный поиск или панель.',
+        'Для поиска по рабочему пространству нажмите лупу в верхней панели.',
+        'В файлах, закладках и базе знаний нажмите «Выбрать» или значок списка с галочками, затем отметьте материалы.',
+        'Чтобы осмотреть холст, выберите «Панорама» и проведите пальцем. Для перемещения карточек выберите «Карточки».',
+      ]
+    : [
+        'Press Back to hide the keyboard. Press again to dismiss the active search or panel.',
+        'Tap the magnifying glass in the top bar to search the workspace.',
+        'In Files, Bookmarks or Knowledge base, tap Select or the checklist icon, then select items.',
+        'To explore a whiteboard, choose Pan and drag. To move items, choose Cards.',
+      ];
+  return `<section class="sblock" translate="no"><h2>${isRussian() ? 'Управление касанием' : 'Touch controls'}</h2><ul>${instructions.map(step => `<li>${step}</li>`).join('')}</ul></section>`;
 }
 export function settingsBody(sec, title) {
   const P = S.prefs;
@@ -180,7 +198,7 @@ export function settingsBody(sec, title) {
     case 'integrations':
       return integrationsPanel(d.ws.name);
     case 'help':
-      return `<h1>Help & resources</h1><p class="lead" translate="no">${isRussian() ? 'Короткие инструкции для повседневной работы.' : 'Short guides for everyday work.'}</p>${globalThis.SmenaSession ? `<section class="panel panel-b" translate="no"><h2>Android</h2><p>${isRussian() ? 'Кнопка «Назад» закрывает меню или открытый документ. Чтобы сохранить файл, нажмите «Скачать», укажите папку и дождитесь сообщения о сохранении.' : 'Back closes a menu or an open document. To save a file, tap Download, choose a folder and wait for confirmation.'}</p><button class="btn btn-secondary" data-a="go" data-r="files">${isRussian() ? 'Открыть файлы' : 'Open files'}</button></section>` : ''}<div class="settings-help-links"><button class="btn btn-secondary" data-a="shortcuts">${ic('keyboard', 15)}Keyboard shortcuts</button><button class="btn btn-secondary" data-a="openPalette">${ic('command', 15)}Command menu ${shortcut([MOD, 'K'])}</button></div>${helpGuides()}<div class="sblock"><h2>Access</h2><p>Sign in with an approved Google Account. Contact a workspace administrator if you need access.</p><b translate="no">${esc(D().ws.name)}</b></div><div class="settings-help-links"><a class="btn btn-secondary" href="${isRussian() ? '/product.html' : '/product-en.html'}" translate="no">${isRussian() ? '\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u043e\u0441\u0442\u0438' : 'Features'}</a><a class="btn btn-secondary" href="${isRussian() ? '/privacy.html' : '/privacy-en.html'}">Privacy policy</a><a class="btn btn-secondary" href="${isRussian() ? '/terms.html' : '/terms-en.html'}">Terms of service</a></div>`;
+      return `<h1>Help & resources</h1><p class="lead" translate="no">${isRussian() ? 'Короткие инструкции для повседневной работы.' : 'Short guides for everyday work.'}</p>${globalThis.SmenaSession ? `<section class="panel panel-b" translate="no"><h2>Android</h2><p>${isRussian() ? 'Кнопка «Назад» закрывает меню или открытый документ. Чтобы сохранить файл, нажмите «Скачать», укажите папку и дождитесь сообщения о сохранении.' : 'Back closes a menu or an open document. To save a file, tap Download, choose a folder and wait for confirmation.'}</p><button class="btn btn-secondary" data-a="go" data-r="files">${isRussian() ? 'Открыть файлы' : 'Open files'}</button></section>` : ''}${androidTouchGuide()}<div class="settings-help-links"><button class="btn btn-secondary" data-a="shortcuts">${ic('keyboard', 15)}Keyboard shortcuts</button><button class="btn btn-secondary" data-a="openPalette">${ic('command', 15)}Command menu ${shortcut([MOD, 'K'])}</button></div>${helpGuides()}<div class="sblock"><h2>Access</h2><p>Sign in with an approved Google Account. Contact a workspace administrator if you need access.</p><b translate="no">${esc(D().ws.name)}</b></div><div class="settings-help-links"><a class="btn btn-secondary" href="${isRussian() ? '/product.html' : '/product-en.html'}" translate="no">${isRussian() ? '\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u043e\u0441\u0442\u0438' : 'Features'}</a><a class="btn btn-secondary" href="${isRussian() ? '/privacy.html' : '/privacy-en.html'}">Privacy policy</a><a class="btn btn-secondary" href="${isRussian() ? '/terms.html' : '/terms-en.html'}">Terms of service</a></div>`;
     case 'workspace': {
       void refreshWorkspaces(false);
       const copy = (en, ru) => (isRussian() ? ru : en);
@@ -201,7 +219,7 @@ export function settingsBody(sec, title) {
       <div class="field"><label class="label" for="ws-description">Description</label><textarea class="textarea workspace-description" id="ws-description" aria-describedby="ws-description-hint" data-in="workspaceSettings" data-k="description" maxlength="500" rows="3">${esc(w.description || '')}</textarea><small class="hint" id="ws-description-hint" data-description-count>${(w.description || '').length} / 500</small></div>
       <div class="field"><label class="label" for="ws-url">Workspace URL</label><div class="workspace-url"><span class="hint workspace-url-prefix" id="ws-url-domain" translate="no">${productHost()}/</span><input class="input" id="ws-url" aria-describedby="ws-url-domain ws-url-hint" data-in="workspaceSettings" data-k="url" value="${esc(w.url)}" ${S.ui.activeWorkspace && S.ui.activeWorkspace !== 'default' ? 'readonly' : ''}></div><span class="hint" id="ws-url-hint">${S.ui.activeWorkspace && S.ui.activeWorkspace !== 'default' ? 'The permanent address keeps shared links working when the workspace is renamed.' : 'Changing the URL will break existing links.'}</span><button type="button" class="btn btn-ghost btn-sm workspace-copy-link" data-a="copyText" data-text="${esc(`${location.origin}/${encodeURIComponent(d.ws.url)}`)}" translate="no">${ic('copy', 14)}${copy('Copy current link', 'Копировать текущую ссылку')}</button></div>
       <div class="workspace-settings-actions"><p class="hint" id="workspace-settings-status" role="status" aria-live="polite" data-state="${feedback.state}" translate="no">${esc(feedback.text)}</p>
-      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn btn-primary" data-a="saveWorkspace" id="ws-save" ${S.ui.workspaceSettingsDirty ? '' : 'disabled'}>Save changes</button><button type="button" class="btn btn-secondary" data-a="cancelWorkspaceSettings">Cancel</button></div></div></div></div></form>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn btn-primary" data-a="saveWorkspace" id="ws-save" ${S.ui.workspaceSettingsDirty ? '' : 'disabled'}>Save</button><button type="button" class="btn btn-secondary" data-a="cancelWorkspaceSettings">Cancel</button></div></div></div></div></form>
       <div class="sblock"><h2>${copy('Workspace lifecycle', 'Управление пространством')}</h2>
       ${S.ui.activeWorkspace !== 'default' ? srow(copy('Archive workspace', 'Архивировать пространство'), copy('Retain all content and restore it later from these settings.', 'Сохранить все материалы и вернуть пространство позднее через эти настройки.'), `<button class="btn btn-secondary" data-a="archiveWorkspace">${tr('Archive')}</button>`) : ''}
       ${srow(copy('Clear workspace content', 'Очистить содержимое пространства'), copy('A safety backup is created. Workspace name and access are retained.', 'Создаётся резервная копия. Название пространства и доступ участников сохраняются.'), `<button class="btn btn-danger-ghost" data-a="delWorkspace">${copy('Clear content', 'Очистить содержимое')}</button>`)}
@@ -556,7 +574,14 @@ ${srow(
       );
     case 'shortcuts':
       return (
-        H('Move faster with the keyboard.') +
+        H(
+          globalThis.SmenaSession
+            ? isRussian()
+              ? 'Управление касанием и внешней клавиатурой.'
+              : 'Touch and external keyboard controls.'
+            : 'Move faster with the keyboard.',
+        ) +
+        androidTouchGuide() +
         SHORTCUTS.map(
           ([g, list]) =>
             `<div class="sblock shortcut-reference"><h2>${g}</h2>${list.map(([n, k]) => `<div class="shortcut-reference-row"><span>${n}</span>${shortcut(k)}</div>`).join('')}</div>`,

@@ -1124,10 +1124,10 @@ A.clearFileFilters = () => {
   render();
   document.getElementById('workspace-file-q')?.focus({ preventScroll: true });
 };
-A.clearFileQuery = () => {
+A.clearFileQuery = (_el, refocus = true) => {
   S.ui.fileQ = '';
   render();
-  document.getElementById('workspace-file-q')?.focus({ preventScroll: true });
+  if (refocus) document.getElementById('workspace-file-q')?.focus({ preventScroll: true });
 };
 A.resetFilePanelFilters = () => {
   S.ui.fileType = 'all';
@@ -1147,11 +1147,6 @@ A.resetFilePanelFilters = () => {
 A.searchAllFiles = () => {
   S.ui.fileProject = 'all';
   S.ui.fileFolder = null;
-  render();
-};
-A.searchAllKnowledge = () => {
-  S.ui.knowledgeFolder = 'all';
-  S.ui.knowledgeOffset = 0;
   render();
 };
 A.renameFile = el => {

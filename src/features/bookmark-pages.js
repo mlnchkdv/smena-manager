@@ -472,7 +472,14 @@ const activeArchive = () => {
 };
 export function inlineArchiveSearch() {
   const m = activeArchive();
-  return m ? archiveSearchDialog(m, () => '') : '';
+  if (!m) return '';
+  if (!m.query && !m.busy && m.scanned == null && !m.error && !D().links.some(link => link.pageSnapshots?.length)) {
+    return `<section class="modal-b" translate="no">
+      <p role="status">${words('No saved copies yet. Choose Save copy on a bookmark.', 'Копий пока нет. Нажмите «Сохранить копию» на закладке.')}</p>
+      <button class="btn btn-secondary" data-a="searchBookmarkCatalog">${words('Back to bookmarks', 'Перейти к закладкам')}</button>
+    </section>`;
+  }
+  return archiveSearchDialog(m, () => '');
 }
 const currentSearch = m => currentViewer(m) || activeArchive() === m;
 IN.bookmarkArchiveSearchQuery = el => {
@@ -505,7 +512,7 @@ function archiveSearchDialog(m, heading) {
       <button type="button" class="on" aria-pressed="true" data-a="focusBookmarkArchiveQuery">${words('Saved copies', 'Сохранённые копии')}</button>
     </div>
     ${!m.scanned && !m.query && !D().links.some(link => link.pageSnapshots?.length) ? `<p class="hint" role="status">${words('No saved copies yet. Return to Bookmarks and choose Save copy.', 'Копий пока нет. Вернитесь в закладки и нажмите «Сохранить копию».')}</p>` : ''}
-    <form data-submit="runBookmarkArchiveSearch" class="bookmark-archive-search-form"><label class="field">${words('Words in saved pages', 'Слова в сохранённых страницах')}<input id="bookmark-archive-search-query" class="input" type="search" autofocus data-in="bookmarkArchiveSearchQuery" value="${esc(m.query)}" maxlength="200" ${m.busy ? 'readonly' : ''}></label><button class="btn btn-primary" ${m.busy ? 'disabled' : ''}>${words('Search', 'Найти')}</button></form>
+    <form data-submit="runBookmarkArchiveSearch" class="bookmark-archive-search-form"><label class="field">${words('Words in saved pages', 'Слова в сохранённых страницах')}<input id="bookmark-archive-search-query" class="input" type="search" ${activeArchive() === m ? '' : 'autofocus'} data-in="bookmarkArchiveSearchQuery" value="${esc(m.query)}" maxlength="200" ${m.busy ? 'readonly' : ''}></label><button class="btn btn-primary" ${m.busy ? 'disabled' : ''}>${words('Search', 'Найти')}</button></form>
     <p class="hint">${words('Searches the text in saved copies, including versions removed from the active list.', 'Поиск по тексту сохранённых копий, включая версии, убранные из активных.')}</p>
     ${results.length ? `<ul class="bookmark-archive-search-results">${results.join('')}</ul>` : ''}
     ${empty && !m.changed && m.searched === m.query.trim() ? `<p>${m.total === 0 ? words('No saved versions to search. Save a page copy first.', 'Сохранённых версий пока нет. Сначала сохраните копию страницы.') : words('No matching saved pages. Bookmark titles and URLs are searched separately.', 'Совпадений в сохранённых страницах нет. Названия и адреса закладок ищутся отдельно.')}</p><button class="btn btn-secondary" data-a="searchBookmarkCatalog">${words('Search bookmarks instead', 'Искать в закладках')}</button>` : ''}
@@ -518,8 +525,9 @@ function archiveSearchDialog(m, heading) {
       : ''
   }`;
 }
-A.focusBookmarkArchiveQuery = () => document.getElementById('bookmark-archive-search-query')?.focus({ preventScroll: true });
+A.focusBookmarkArchiveQuery = () => document.getElementById('bookmark-archive-search-query')?.focus();
 A.searchBookmarkCatalog = () => {
+  const inline = !!activeArchive();
   const archive = S.ui.modals.at(-1) || activeArchive();
   if (archive?.type === 'bookmarkArchiveSearch') {
     S.ui.bookmarkQuery = archive.query;
@@ -529,7 +537,8 @@ A.searchBookmarkCatalog = () => {
       render();
     } else closeModal();
   }
-  document.getElementById('bookmark-search')?.focus({ preventScroll: true });
+  if (inline) document.querySelector('[data-a="searchBookmarkArchives"]')?.focus({ preventScroll: true });
+  else document.getElementById('bookmark-search')?.focus({ preventScroll: true });
 };
 A.searchBookmarkArchives = el => {
   if (globalThis.SmenaSession && S.ui.route === 'bookmarks' && !S.ui.modals.length) {
@@ -541,7 +550,6 @@ A.searchBookmarkArchives = el => {
       results: [],
     };
     render();
-    A.focusBookmarkArchiveQuery();
     return;
   }
   openModal(

@@ -49,3 +49,16 @@
     min-height: 44px;
   }
 }
+
+.knowledge-query-scope [data-a='clearKnowledgeScope'] {
+  flex: none;
+  min-height: 44px;
+  margin-inline-start: auto;
+  color: var(--accent);
+}
+.knowledge-content[data-searching='true'] .knowledge-query-context {
+  margin: 0;
+}
+.knowledge-content[data-searching='true'] .knowledge-query-scope:not(:has(button)) {
+  display: none;
+}

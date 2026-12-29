@@ -647,3 +647,26 @@
     padding-block: 4px;
   }
 }
+.bookmark-library[data-selecting='false'] .bookmark-draft-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+.bookmark-draft-row > [data-a='resumeBookmarkDraft'] {
+  min-width: 0;
+  justify-content: flex-start;
+}
+.bookmark-draft-row .ui-menu {
+  position: relative;
+}
+.bookmark-draft-row .ui-menu > div {
+  position: absolute;
+  right: 0;
+  z-index: 4;
+  width: max-content;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-sm);
+}

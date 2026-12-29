@@ -30,3 +30,16 @@ test('card navigation avoids unnecessary enlargement and rejects missing viewpor
   assert.equal(whiteboardNodeCamera(node, { width: 0, height: 500 }), null);
   assert.equal(whiteboardNodeCamera({ ...node, width: NaN }, { width: 800, height: 500 }), null);
 });
+
+test('a located PDF fits each available area after a tablet to phone transition', () => {
+  const card = { x: 180, y: 220, width: 360, height: 560 };
+  for (const box of [
+    { width: 726, height: 718 },
+    { width: 372, height: 506 },
+    { width: 302, height: 315 },
+  ]) {
+    const { x, y, zoom } = whiteboardNodeCamera(card, box);
+    assert.ok(x + card.x * zoom >= 23 && y + card.y * zoom >= 23);
+    assert.ok(x + (card.x + card.width) * zoom <= box.width - 23 && y + (card.y + card.height) * zoom <= box.height - 23);
+  }
+});

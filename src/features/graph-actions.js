@@ -1,6 +1,7 @@
 import { writeLayoutPreference } from '../core/view-layout-preferences.js';
 import { openModal, closeModal } from '../overlays/modals.js';
 import { esc } from '../core/utils.js';
+import { revealGraphRow } from '../ui/graph-list-keyboard.js';
 import { graphListContext } from '../shared/graph-list-context.js';
 import { ENTITY_LABELS } from '../ui/relations.js';
 import { t } from '../core/i18n.js';
@@ -40,6 +41,12 @@ A.clearGraphQuery = (_button, refocus = true) => {
   render();
   if (refocus) document.getElementById('graph-search')?.focus({ preventScroll: true });
 };
+A.stepGraphResult = el => {
+  const step = el.dataset.step;
+  IN.graphLocate({ value: el.dataset.key });
+  document.querySelector(`.graph-result-steps [data-step="${step}"]`)?.focus({ preventScroll: true });
+  window.dispatchEvent(new CustomEvent('smena:graph-control', { detail: 'selection' }));
+};
 IN.graphLocate = el => {
   S.ui.graphSelected = el.value;
   S.ui.graphSelectionClosed = !el.value;
@@ -61,8 +68,15 @@ A.resetGraphFilters = () => {
 };
 A.selectGraphNode = el => {
   S.ui.graphSelectionClosed = false;
-  S.ui.graphSelected = el.dataset.key;
+  const key = el.dataset.key;
+  const top = el.getBoundingClientRect().top;
+  S.ui.graphSelected = key;
   render();
+  const row = document.querySelector(`.graph-list-item[data-key="${CSS.escape(key)}"]`);
+  if (row) {
+    row.focus({ preventScroll: true });
+    revealGraphRow(row, top);
+  }
 };
 A.graphControl = el => window.dispatchEvent(new CustomEvent('smena:graph-control', { detail: el.dataset.command }));
 A.toggleGraphFilters = () => {
@@ -96,7 +110,12 @@ A.clearGraphSelection = () => {
   S.ui.graphSelected = '';
   S.ui.graphSelectionClosed = true;
   render();
-  if (key && S.ui.graphView === 'list') requestAnimationFrame(() => document.querySelector(`.graph-list-item[data-key="${CSS.escape(key)}"]`)?.focus());
+  if (key && S.ui.graphView === 'list')
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`.graph-list-item[data-key="${CSS.escape(key)}"]`);
+      row?.focus({ preventScroll: true });
+      revealGraphRow(row);
+    });
 };
 A.toggleGraphSimple = () => {
   S.prefs.graphSimple = !S.prefs.graphSimple;

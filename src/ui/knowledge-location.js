@@ -8,7 +8,7 @@ import { toast } from './toast.js';
 import { openModal, closeModal } from '../overlays/modals.js';
 
 export function compactKnowledgePath(path, reader = false) {
-  const root = `<button data-a="${reader ? 'openKnowledgeFolderLocation' : 'setKnowledgeFolder'}" data-folder="all">${t('Knowledge base')}</button>`;
+  const root = `<button class="knowledge-path-root" data-a="${reader ? 'openKnowledgeFolderLocation' : 'setKnowledgeFolder'}" data-folder="all">${t('Knowledge base')}</button>`;
   const ancestors =
     path.length > 1
       ? `<button class="knowledge-path-more" data-a="openKnowledgePath" data-reader="${reader ? '1' : ''}" data-folder="${esc(path.at(-1).id)}" aria-label="${t('Folder path')}">…</button>`
@@ -21,7 +21,7 @@ A.openKnowledgePath = el => {
   openModal({
     type: 'knowledgeTool',
     render: (_m, H) =>
-      `${H(t('Folder path'))}<div class="modal-b knowledge-path-list">${[{ id: 'all', name: t('Knowledge base') }, ...path].map(folder => `<button class="btn btn-ghost" data-a="chooseKnowledgePath" data-reader="${el.dataset.reader || ''}" data-folder="${esc(folder.id)}" translate="no">${esc(folder.name)}</button>`).join('')}</div>`,
+      `${H(t('Folder path'))}<div class="modal-b knowledge-path-list">${[{ id: 'all', name: t('Knowledge base') }, ...path].map(folder => `<button class="btn btn-ghost" data-a="chooseKnowledgePath" data-reader="${el.dataset.reader || ''}" data-folder="${esc(folder.id)}" ${folder.id === el.dataset.folder ? 'aria-current="location"' : ''} translate="no">${esc(folder.name)}</button>`).join('')}</div>`,
   });
 };
 A.chooseKnowledgePath = el => {

@@ -392,9 +392,7 @@
 }
 @media (max-width: 640px) {
   .workspace-settings-actions {
-    position: fixed;
-    z-index: 44;
-    inset: auto 12px calc(76px + env(safe-area-inset-bottom, 0px));
+    position: static;
     padding: 10px 12px;
     border: 1px solid var(--border);
     border-radius: var(--r);
@@ -404,8 +402,16 @@
   .workspace-settings-actions .row > .btn {
     flex: 1;
   }
-  .set-in:has(.workspace-settings-form) {
-    padding-bottom: 220px;
+  .workspace-settings-actions:has([data-state='idle']) {
+    display: none;
+  }
+}
+@media (max-height: 360px) {
+  body:has(.workspace-settings-form :is(input, textarea):focus) :is(.settings-section-nav, .topbar, .bottomnav) {
+    display: none;
+  }
+  .workspace-settings-form :is(input, textarea) {
+    scroll-margin-block: 12px;
   }
 }
 .settings-member-actions .btn {
@@ -574,9 +580,9 @@
   gap: 6px;
 }
 .auth-session-title b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: var(--fs-sm);
 }
 .auth-session-meta {

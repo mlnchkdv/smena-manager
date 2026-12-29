@@ -159,6 +159,35 @@ async function backInSection(route, button, overlay) {
   assert.equal(page.url(), url, route + ' Back should dismiss the panel before navigating');
   await check(route);
 }
+async function checkSearchBack(selector) {
+  const waitForKeyboard = async shown => {
+    // The resized WebView can report its final height before the IME has
+    // finished handling Back. Check Android's own state before the next key.
+    for (let i = 0; i < 20; i++) {
+      if (adb('shell', 'dumpsys', 'input_method').includes('mInputShown=' + shown)) return;
+      await delay(100);
+    }
+    assert.fail('Unexpected keyboard state while testing ' + selector);
+  };
+  const field = page.locator(selector);
+  const url = page.url();
+  const height = await page.evaluate(() => innerHeight);
+  await field.click();
+  await field.fill('3DGS');
+  await page.waitForFunction(h => innerHeight < h - 120, height);
+  await waitForKeyboard(true);
+  adb('shell', 'input', 'keyevent', 'BACK');
+  await page.waitForFunction(h => innerHeight >= h - 2, height);
+  await waitForKeyboard(false);
+  assert.equal(await field.inputValue(), '3DGS', 'First Back should only hide the keyboard');
+  adb('shell', 'input', 'keyevent', 'BACK');
+  await page.waitForFunction(id => document.querySelector(id)?.value === '', selector);
+  // An input handler can re-focus the replacement field on the next frame.
+  await delay(500);
+  assert.equal(page.url(), url, 'Clearing search must keep the original catalog open');
+  assert.ok(await page.evaluate(h => innerHeight >= h - 2, height), 'Keyboard reopened after clearing ' + selector);
+  assert.equal(await field.evaluate(el => el === document.activeElement), false);
+}
 async function sections(project) {
   const routes = [
     'home',
@@ -232,6 +261,10 @@ async function sections(project) {
         }
         if (route === 'knowledge' && width <= 390)
           await backInSection(route, '.knowledge-content .knowledge-mobile-folder-button', '.knowledge-shell.folders-open');
+        if (!desktop && width === 320) {
+          if (route === 'files') await checkSearchBack('#workspace-file-q');
+          if (route === 'knowledge') await checkSearchBack('#knowledge-search');
+        }
         if (route === 'graph') {
           await backInSection(route, '.graph-filter-toggle', '.graph-toolbar.options-open');
           await backInSection(route, '[data-a=toggleGraphFocus]', '.graph-page.is-focused');

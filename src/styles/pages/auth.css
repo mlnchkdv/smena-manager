@@ -371,3 +371,18 @@
   width: 20px;
   height: 20px;
 }
+@media (max-width: 460px) {
+  .auth-top {
+    flex-wrap: wrap;
+  }
+  .auth-top .brand {
+    flex: 0 1 max-content;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .auth-top > .row {
+    margin-inline-start: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}

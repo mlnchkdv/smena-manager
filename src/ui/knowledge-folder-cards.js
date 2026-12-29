@@ -12,7 +12,7 @@ export function knowledgeFolderCards(index, folder, readOnly, { inline = false, 
   const parent = folder === 'all' ? null : folder;
   const children = index.children.get(parent) || [];
   const pageSize = knowledgeFolderPageSize(document.querySelector('.knowledge-main')?.clientWidth || window.innerWidth, inline);
-  if (!children.length && readOnly) return '';
+  if (!children.length && (readOnly || searching)) return '';
   const page = knowledgeFolderChildren(index, parent, { query: S.ui.knowledgeFolderCardQuery, offset: S.ui.knowledgeFolderCardOffset, limit: pageSize });
   const selected = S.ui.knowledgeSelection?.length > 0 && !readOnly;
   const parentFolder = parent ? index.parents.get(parent) : null;
