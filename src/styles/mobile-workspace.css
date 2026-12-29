@@ -799,3 +799,57 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
     min-width: 0;
   }
 }
+
+@media (max-width: 900px), (pointer: coarse) {
+  .knowledge-preview-card .knowledge-card-tag-list summary {
+    min-height: 44px;
+    min-width: 44px;
+    align-content: center;
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .content :is(.toolbar, .ph, .page-head, .work-risk-strip, .inbox-heading-actions, .seg, .collection-toolbar) {
+    flex-wrap: wrap;
+  }
+  .content :is(.input, .select-btn, .btn, .seg button, .ui-menu > summary, .work-risk-strip button, .cal-day-open),
+  .modal :is(.btn, .input, .select-btn) {
+    min-height: 44px;
+  }
+  .content :is(.ibtn, .cal-day-open, .cday .add, .ui-menu > summary),
+  .modal .ibtn,
+  .whiteboard-layers-heading .ibtn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .knowledge-preview-card .knowledge-preview-star {
+    right: 4px;
+    bottom: 4px;
+  }
+  .knowledge-preview-card .knowledge-preview-move {
+    right: 48px;
+    bottom: 4px;
+  }
+  .knowledge-preview-card .knowledge-preview-location {
+    padding-right: 96px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+  .knowledge-preview-location :is(summary, button) {
+    min-height: 44px;
+  }
+  .cal-g .cday {
+    padding-inline: 2px;
+  }
+  .cal-g .cday .add {
+    right: 2px;
+    top: 2px;
+  }
+  .whiteboard-pick-kinds button {
+    min-height: 44px;
+  }
+  .workspace-files-toolbar .select-btn,
+  .workspace-files-toolbar summary.btn {
+    min-height: 44px;
+  }
+}
