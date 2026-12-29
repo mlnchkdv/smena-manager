@@ -1673,37 +1673,30 @@
 .whiteboard-stage {
   position: relative;
 }
-.whiteboard-stage .board-overview-action {
-  position: absolute;
-  inset: 8px 8px auto auto;
-  max-width: calc(100% - 16px);
-  min-height: 44px;
-  height: auto;
-  white-space: normal;
-  z-index: 4;
-  font-size: 12px;
+.whiteboard-navigation .board-camera-action {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
-.board-overview-action span {
-  overflow-wrap: anywhere;
-  max-height: 5em;
-  overflow: auto;
-  text-align: start;
+.whiteboard-stage:has(.board-camera-action) {
+  container-type: inline-size;
 }
-.whiteboard-stage:not(:has(.whiteboard-viewport[data-overview='true'])) .board-card-focus {
-  display: none;
+@container (max-width:336px) {
+  .whiteboard-stage .whiteboard-navigation .board-camera-action {
+    position: absolute;
+    bottom: 60px;
+    right: 8px;
+    z-index: 4;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
 }
 .whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='group'] .whiteboard-drag strong {
   transform: translateY(-100%);
 }
 
 @media (max-width: 640px) {
-  .whiteboard-stage .board-overview-action {
-    inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
-    justify-content: center;
-    max-height: 36%;
-    overflow: auto;
-  }
-  .whiteboard-stage:has(.whiteboard-viewport[data-overview='true']):has(.board-card-focus) .whiteboard-minimap,
+  .whiteboard-stage:has(.whiteboard-viewport[data-overview='true']):has(.board-camera-action) .whiteboard-minimap,
   .whiteboard-stage:has([data-a='whiteboardReturnOverview']) .whiteboard-minimap {
     display: none;
   }

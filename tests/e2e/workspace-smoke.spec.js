@@ -2950,3 +2950,61 @@ test('project board keeps horizontal scrolling inside the columns in both langua
     }
   }
 });
+
+test('layers reveal the full name and zoom returns to the previous board camera', async ({ page }) => {
+  test.setTimeout(150000);
+  await signIn(page);
+  await waitForSaved(page);
+  const data = (await (await page.request.get('/api/workspace')).json()).data;
+  const project = data.projects[0];
+  project.whiteboard = {
+    version: 1,
+    nodes: ['alpha', 'beta', 'gamma', 'delta'].map((id, i) => ({
+      id,
+      type: 'text',
+      title: 'Material name / ' + id + ' repeated name for mobile',
+      text: '',
+      x: i * 700,
+      y: i * 250,
+      width: 210,
+      height: 140,
+      color: 'neutral',
+    })),
+    edges: [],
+  };
+  expect((await page.request.put('/api/workspace', { data: { revision: data.revision, data } })).ok()).toBeTruthy();
+  for (const language of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(language);
+    await waitForSaved(page);
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/e2e-team/project/' + project.id + '/whiteboard');
+      await expect(page.locator('.project-whiteboard')).toBeVisible();
+      if (await page.locator('.whiteboard-outline').isVisible()) await toggleBoardView(page);
+      const layers = page.locator('.whiteboard-navigation [data-a="whiteboardToggleLayers"]');
+      await layers.click();
+      await page.locator('.whiteboard-layer-select[data-id="alpha"]').click();
+      const panel = page.locator('.whiteboard-layers-panel');
+      await expect(panel).toHaveClass(/is-compact/);
+      await expect.poll(() => panel.evaluate(el => el.offsetHeight)).toBeLessThan(56);
+      await panel.locator('.whiteboard-layers-fold').click();
+      await panel.locator('.layer-full-name summary').click();
+      await expect(panel.locator('.layer-full-name p')).toContainText('alpha');
+      await panel.locator('[data-a="whiteboardToggleLayers"]').click();
+      await page.locator('[data-a="whiteboardFit"]').click();
+      const world = page.locator('.whiteboard-world');
+      const previous = await world.evaluate(el => el.style.transform);
+      await page.locator('.board-camera-action').click();
+      await expect(page.locator('.board-camera-action')).toHaveAttribute('data-a', 'whiteboardReturnOverview');
+      await expect.poll(() => world.evaluate(el => el.style.transform)).not.toBe(previous);
+      await page.locator('.board-camera-action').click();
+      await expect.poll(() => world.evaluate(el => el.style.transform)).toBe(previous);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    }
+  }
+});

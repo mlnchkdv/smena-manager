@@ -609,9 +609,6 @@
   .whiteboard-page .whiteboard-document-heading p {
     display: none;
   }
-  .whiteboard-stage .board-overview-action {
-    max-width: 45%;
-  }
 }
 
 @media (max-width: 640px) {

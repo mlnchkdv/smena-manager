@@ -871,13 +871,24 @@ A.whiteboardFocusCard = el => {
     render();
   }
 };
+A.whiteboardZoomSelection = el => {
+  const s = whiteboardState();
+  const { x, y, zoom, fit, autoFit } = s;
+  if (selectedIds().length > 1) A.whiteboardFocusSelection();
+  else if (!focusWhiteboardCard(el.dataset.id)) return;
+  s.overviewCamera = { x, y, zoom, fit, autoFit };
+  render();
+  document.querySelector('.board-camera-action')?.focus({ preventScroll: true });
+};
 A.whiteboardReturnOverview = () => {
   const s = whiteboardState();
   if (!s.overviewCamera) return;
   Object.assign(s, s.overviewCamera);
   delete s.overviewCamera;
+  delete s.locatedCard;
   render();
   paintView();
+  document.querySelector('.board-camera-action')?.focus({ preventScroll: true });
 };
 A.whiteboardFocusSelection = () => {
   const state = whiteboardState();
