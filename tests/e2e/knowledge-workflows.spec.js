@@ -725,6 +725,19 @@ test('leaf folder keeps the first note and folder actions in reach on mobile and
       await options.locator('summary').click();
       await expect(options.locator('[data-a="newKnowledgeFolder"]')).toBeInViewport({ ratio: 0.98 });
       await expect(options.locator('.select-btn')).toBeInViewport({ ratio: 0.98 });
+      // Visibility alone does not catch the View button painted over the panel.
+      expect(
+        await options.locator(':scope > div').evaluate(panel => {
+          const bounds = panel.getBoundingClientRect();
+          const view = document.querySelector('.knowledge-view-options > summary').getBoundingClientRect();
+          const left = Math.max(view.left, bounds.left),
+            right = Math.min(view.right, bounds.right);
+          const top = Math.max(view.top, bounds.top),
+            bottom = Math.min(view.bottom, bounds.bottom);
+          if (left >= right || top >= bottom) return true;
+          return panel.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+        }),
+      ).toBe(true);
       await page.keyboard.press('Escape');
       await expect(options).not.toHaveAttribute('open');
       await page.screenshot({ path: 'output/playwright/boards-audit/leaf-' + language.slice(0, 2) + '-' + width + '.png' });
