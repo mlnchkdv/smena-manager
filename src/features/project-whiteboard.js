@@ -603,6 +603,23 @@ IN.whiteboardPickQuery = el => {
   dialog.querySelector('[data-whiteboard-pick-status]').textContent = status;
   dialog.querySelector('.whiteboard-card-choices').innerHTML = html;
 };
+document.addEventListener('keydown', event => {
+  if (event.isComposing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  const dialog = event.target.closest?.('.modal:has(#whiteboard-pick-query)');
+  if (!dialog || activeModal()?.kind !== 'pick') return;
+  const field = dialog.querySelector('#whiteboard-pick-query');
+  const choices = [...dialog.querySelectorAll('.whiteboard-card-choice')];
+  const index = choices.indexOf(event.target);
+  if (index < 0 && event.target !== field) return;
+  if (event.key === 'Enter' && event.target === field && choices.length === 1 && !activeModal().connection && !activeModal().ids) {
+    event.preventDefault();
+    choices[0].click();
+  } else if (choices.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault();
+    if (event.key === 'ArrowUp' && index === 0) field.focus();
+    else choices[event.key === 'ArrowDown' ? (index + 1) % choices.length : index < 0 ? choices.length - 1 : index - 1].focus();
+  }
+});
 A.whiteboardPickCard = el => {
   const m = activeModal();
   if (m?.kind !== 'pick' || !visibleBoard().nodes.some(n => n.id === el.dataset.id && (!m.ids || m.ids.includes(n.id)))) return;

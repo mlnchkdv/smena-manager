@@ -1770,3 +1770,27 @@
     display: none;
   }
 }
+
+.modal:has(#whiteboard-pick-query) {
+  height: min(660px, calc(100dvh - 24px));
+}
+.modal-b:has(#whiteboard-pick-query) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+}
+.modal-b:has(#whiteboard-pick-query) > :not(.whiteboard-card-choices) {
+  flex: none;
+  margin-block: 0;
+}
+.modal-b .whiteboard-card-choices {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  min-height: min(68px, 20dvh);
+  align-content: start;
+  padding: 3px;
+  scroll-padding: 4px;
+}
