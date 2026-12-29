@@ -135,13 +135,23 @@ async function sendGmail(accessToken, message) {
 const transientStatus = status => !status || status === 408 || status === 425 || status === 429 || status >= 500;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+const mailEvents = new Map([
+  ['assigned you', ['Вам назначили задачу', 'assigned you a task']],
+  ['commented on', ['Новый комментарий', 'left a comment']],
+  ['mentioned you in', ['Вас упомянули', 'mentioned you']],
+  ['mentioned your team in', ['Вашу команду упомянули', 'mentioned your team']],
+  ['mentioned everyone in', ['Упомянули всех', 'mentioned everyone']],
+  ['completed', ['Задача выполнена', 'completed a task']],
+]);
+
 export function emailNotificationMessage(notification, data, locale = notificationLocale(data, notification.recipient, configuredLocale())) {
   const member = data.members?.find(item => item.id === notification.recipient);
   const actor = notification.by ? data.members?.find(item => item.id === notification.by)?.name : '';
   const task = notification.task ? data.tasks?.find(item => item.id === notification.task) : null;
   const action = notificationAction(notification, locale) || (locale === 'ru' ? 'Новое уведомление' : 'New notification');
   const title = task?.title?.trim();
-  const event = actor ? `${actor} ${action}` : action;
+  const copy = mailEvents.get(notification.text);
+  const event = !actor ? action : copy ? (locale === 'ru' ? copy[0] + ' · ' + actor : actor + ' ' + copy[1]) : `${actor} ${action}`;
   const subject = title ? (actor ? `${event} · ${title}` : `${title} · ${action}`) : event;
   const snippet = notificationSnippet(notification, locale);
   return renderTeamEmail({

@@ -101,8 +101,10 @@ test('notification email content supports Russian and English', () => {
   const english = emailNotificationMessage(notification, workspace, 'en');
   const russian = emailNotificationMessage(notification, workspace, 'ru');
   assert.equal(english.to, 'polina@example.com');
-  assert.match(english.subject, /mentioned you/u);
-  assert.match(russian.subject, /упомянул/u);
+  assert.match(english.subject, /Alex mentioned you · Проверить макет/u);
+  assert.doesNotMatch(english.text, /mentioned you in/u);
+  assert.match(emailNotificationMessage({ ...notification, text: 'commented on' }, workspace, 'en').text, /Alex left a comment/u);
+  assert.match(russian.subject, /Вас упомянули · Alex/u);
   assert.match(russian.text, /Здравствуйте, Полина/u);
   assert.match(russian.text, /https:\/\/smena\.team\/smena-team\/task\/task-1/u);
 });
