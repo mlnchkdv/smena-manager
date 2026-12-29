@@ -12,6 +12,7 @@ import { go, render } from '../shell/render.js';
 import { A, IN } from '../actions/actions.js';
 import { resolveGraphEntity } from '../shared/relations.js';
 import { toggleGraphClusters } from '../core/graph-clusters.js';
+import { diagramPreferences } from '../shared/diagram-views.js';
 import { syncDiagramWindow } from '../ui/diagram-window.js';
 
 export function showGraph(el) {
@@ -32,12 +33,23 @@ export function searchInGraph() {
   go('graph');
 }
 
+function changeQuery(query) {
+  const ui = S.ui;
+  if (query !== ui.graphQuery) {
+    ui.graphInspectorExpanded = false;
+    if (ui.graphSelected && ui.graphSelected !== ui.graphCenter && !diagramPreferences(S.prefs.diagramViews).pins.some(pin => pin.id === ui.graphSelected)) {
+      ui.graphSelected = '';
+      ui.graphSelectionClosed = true;
+    }
+  }
+  ui.graphQuery = query;
+}
 IN.graphQuery = el => {
-  S.ui.graphQuery = el.value;
+  changeQuery(el.value);
   render();
 };
 A.clearGraphQuery = (_button, refocus = true) => {
-  S.ui.graphQuery = '';
+  changeQuery('');
   render();
   if (refocus) document.getElementById('graph-search')?.focus({ preventScroll: true });
 };

@@ -887,5 +887,12 @@ test('graph search keeps the mobile drawing visible and exposes details on deman
       await toggle.click();
       await expect(toggle).toBeFocused();
     }
+    await page.setViewportSize({ width: 320, height: 640 });
+    await card.locator('.graph-detail-expand').click();
+    await page.locator('#graph-search').fill('zz-empty-92471');
+    await expect(card).toHaveCount(0);
+    await page.locator('[data-a="clearGraphQuery"]').click();
+    await expect(page.locator('#graph-search')).toBeFocused();
+    await expect(card).toHaveCount(0);
   }
 });
