@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { renderTeamEmail } from './team-email.js';
 import { OAuth2Client } from 'google-auth-library';
 import { configureProviderTimeout, reportProviderError } from './provider-safety.js';
 import { emailPreferenceForNotification, notificationPreferencesForMember } from '../shared/notification-model.js';
@@ -68,23 +70,40 @@ export async function emailAuthorizationStatus() {
 }
 
 function encodeHeader(value) {
-  return `=?UTF-8?B?${Buffer.from(String(value)).toString('base64')}?=`;
+  // Split on code point boundaries and fold long Unicode subjects.
+  const chunks = [''];
+  for (const char of String(value).replace(/[\r\n]+/g, ' ')) {
+    if (Buffer.byteLength(chunks.at(-1) + char) > 42) chunks.push('');
+    chunks[chunks.length - 1] += char;
+  }
+  return chunks.map(part => `=?UTF-8?B?${Buffer.from(part).toString('base64')}?=`).join('\r\n ');
 }
 
-export function createRawEmail({ from, to, subject, text }) {
+function mimeBody(type, content) {
+  const bytes = Buffer.from(content.replace(/\r?\n/g, '\r\n')).toString('base64');
+  return [`Content-Type: text/${type}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '', ...(bytes.match(/.{1,76}/g) || [''])];
+}
+
+export function createRawEmail({ from, to, subject, text, html }) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(to) || /[\r\n]/u.test(from) || /[\r\n]/u.test(to)) {
     throw new TypeError('A valid email recipient is required.');
   }
-  const message = [
-    `From: ${encodeHeader('smena.team')} <${from}>`,
-    `To: ${to}`,
-    `Subject: ${encodeHeader(subject)}`,
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    Buffer.from(text).toString('base64'),
-  ].join('\r\n');
+  const boundary = 'smena-' + randomUUID();
+  const body = html
+    ? [
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+        '',
+        `--${boundary}`,
+        ...mimeBody('plain', text),
+        `--${boundary}`,
+        ...mimeBody('html', html),
+        `--${boundary}--`,
+        '',
+      ]
+    : mimeBody('plain', text);
+  const message = [`From: ${encodeHeader('smena.team')} <${from}>`, `To: ${to}`, `Subject: ${encodeHeader(subject)}`, 'MIME-Version: 1.0', ...body].join(
+    '\r\n',
+  );
   return Buffer.from(message).toString('base64url');
 }
 
@@ -121,14 +140,21 @@ export function emailNotificationMessage(notification, data, locale = notificati
   const actor = notification.by ? data.members?.find(item => item.id === notification.by)?.name : '';
   const task = notification.task ? data.tasks?.find(item => item.id === notification.task) : null;
   const action = notificationAction(notification, locale) || (locale === 'ru' ? 'Новое уведомление' : 'New notification');
-  const subject = actor ? `${actor}: ${action}` : task ? `${task.title}: ${action}` : action;
-  const greeting = locale === 'ru' ? `Здравствуйте, ${member?.name || ''}!` : `Hello, ${member?.name || ''}!`;
-  const open = locale === 'ru' ? 'Открыть smena.team' : 'Open smena.team';
-  return {
-    to: member?.email || '',
-    subject: `[smena.team] ${subject}`,
-    text: `${greeting}\n\n${subject}\n${notificationSnippet(notification, locale) || task?.title || ''}\n\n${open}: ${notificationUrl(data, notification)}`,
-  };
+  const title = task?.title?.trim();
+  const event = actor ? `${actor} ${action}` : action;
+  const subject = title ? (actor ? `${event} · ${title}` : `${title} · ${action}`) : event;
+  const snippet = notificationSnippet(notification, locale);
+  return renderTeamEmail({
+    data,
+    member,
+    locale,
+    subject,
+    title: title || event,
+    intro: title ? event : '',
+    lines: snippet && snippet !== title ? [snippet] : [],
+    href: notificationUrl(data, notification),
+    button: task ? (locale === 'ru' ? 'Открыть задачу' : 'Open task') : locale === 'ru' ? 'Открыть уведомления' : 'Open notifications',
+  });
 }
 
 export async function deliverEmailNotifications(data, notifications = [], options = {}) {
@@ -221,11 +247,20 @@ export function dailyDigestMessage(data, member, today, locale = notificationLoc
     locale === 'ru'
       ? [`Открытых задач: ${open.length}`, `На сегодня: ${dueToday}`, `Просрочено: ${overdue}`]
       : [`Open tasks: ${open.length}`, `Due today: ${dueToday}`, `Overdue: ${overdue}`];
-  return {
-    to: member.email,
-    subject: locale === 'ru' ? `[smena.team] Сводка за ${today}` : `[smena.team] Daily digest for ${today}`,
-    text: `${locale === 'ru' ? `Здравствуйте, ${member.name}!` : `Hello, ${member.name}!`}\n\n${lines.join('\n')}\n\n${notificationUrl(data, 'mytasks')}`,
-  };
+  const date = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(today + 'T12:00:00Z'),
+  );
+  const subject = locale === 'ru' ? `Сводка за ${date}` : `Daily digest for ${date}`;
+  return renderTeamEmail({
+    data,
+    member,
+    locale,
+    subject,
+    title: subject,
+    lines,
+    href: notificationUrl(data, 'mytasks'),
+    button: locale === 'ru' ? 'Мои задачи' : 'My tasks',
+  });
 }
 
 export async function runDailyEmailDigest(options = {}) {

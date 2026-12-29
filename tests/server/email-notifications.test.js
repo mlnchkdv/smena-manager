@@ -173,3 +173,29 @@ test('weekday digest is idempotent per member and reports task deadlines in both
   assert.equal(createDailyDigestPlan(sent, { today: '2026-10-16', weekday: 'Fri' }).recipients.length, 0);
   assert.equal(createDailyDigestPlan(workspace, { today: '2026-10-17', weekday: 'Sat' }).recipients.length, 0);
 });
+
+test('team email contains escaped HTML, actionable task links and a complete plain-text alternative', () => {
+  const data = structuredClone(workspace);
+  data.tasks[0].title = 'Макет <A> & B';
+  const message = emailNotificationMessage(
+    { recipient: 'member', by: 'actor', task: 'task-1', text: 'mentioned you in', snippet: '<img src=x>\nПривет' },
+    data,
+    'ru',
+  );
+  assert.match(message.subject, /Макет/);
+  assert.match(message.html, /Макет &lt;A&gt; &amp; B/);
+  assert.doesNotMatch(message.html, /<img/);
+  assert.match(message.text, /Макет <A> & B/);
+  assert.match(message.html, /\/smena-team\/settings\/notif-email/);
+  const mime = Buffer.from(createRawEmail({ ...message, from: 'test@example.com' }), 'base64url').toString();
+  assert.match(mime, /multipart\/alternative/);
+  const parts = [...mime.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([a-z0-9+/=\r\n]+)/gi)];
+  assert.deepEqual(
+    parts.map(m => Buffer.from(m[1], 'base64').toString().replaceAll('\r\n', '\n')),
+    [message.text, message.html],
+  );
+  const digest = dailyDigestMessage(data, data.members[1], '2026-10-16', 'en');
+  assert.match(digest.html, /16 October 2026/);
+  assert.match(digest.html, /Due today: 1/);
+  assert.match(digest.html, /Email preferences/);
+});
