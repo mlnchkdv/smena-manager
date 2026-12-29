@@ -318,7 +318,11 @@ export function pageFiles(projectId = null) {
           : empty(
               searched ? 'search-x' : projects.length ? 'folder-open' : 'folder-plus',
               searched
-                ? 'No files match these filters'
+                ? query && typeFilter === 'pdf'
+                  ? isRussian()
+                    ? `По запросу «${S.ui.fileQ.trim()}» среди PDF ничего нет`
+                    : `No PDF files match “${S.ui.fileQ.trim()}”`
+                  : 'No files match these filters'
                 : currentFolder
                   ? 'This folder is empty'
                   : projectFilter !== 'all' && projects.length
@@ -330,7 +334,8 @@ export function pageFiles(projectId = null) {
                         : 'Create a project first',
               searched
                 ? [
-                    query ? '«' + S.ui.fileQ.trim() + '»' : '',
+                    query && typeFilter !== 'pdf' ? '«' + S.ui.fileQ.trim() + '»' : '',
+                    typeFilter !== 'all' && !(query && typeFilter === 'pdf') ? tr(FT[typeFilter]?.n || 'Other files') : '',
                     proj(projectFilter)?.name,
                     currentFolder?.name,
                     projectFilter === 'all' ? (isRussian() ? 'Все проекты' : 'All projects') : '',
@@ -344,11 +349,13 @@ export function pageFiles(projectId = null) {
                       ? 'Upload files or choose existing ones.'
                       : 'Upload the first document, design, or team asset.'
                   : 'Files are organized by project, so create one before uploading.',
-              !searched && !projectId && S.ui.currentUser?.role !== 'viewer' && !projects.length
-                ? `<button class="btn btn-primary" data-a="newProject">${ic('plus', 14)}Create project</button>`
-                : currentFolder && !readOnly && !searched
-                  ? `<button class="btn btn-primary" data-a="chooseStoredFiles" data-picker="workspace-files-upload">${ic('upload', 14)}${tr('Upload here')}</button><button class="btn btn-secondary" data-a="collectExistingFolderFiles">${tr('Choose existing files')}</button>`
-                  : '',
+              searched && typeFilter !== 'all'
+                ? `<button class="btn btn-secondary" data-a="clearFileCriterion" data-field="type" translate="no">${isRussian() ? 'Искать во всех типах' : 'Search all file types'}</button>`
+                : !searched && !projectId && S.ui.currentUser?.role !== 'viewer' && !projects.length
+                  ? `<button class="btn btn-primary" data-a="newProject">${ic('plus', 14)}Create project</button>`
+                  : currentFolder && !readOnly && !searched
+                    ? `<button class="btn btn-primary" data-a="chooseStoredFiles" data-picker="workspace-files-upload">${ic('upload', 14)}${tr('Upload here')}</button><button class="btn btn-secondary" data-a="collectExistingFolderFiles">${tr('Choose existing files')}</button>`
+                    : '',
               currentFolder && !searched ? 'files-empty-folder' : '',
               1,
             )
