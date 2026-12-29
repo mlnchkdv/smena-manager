@@ -113,6 +113,16 @@ test('an ordinary member creates and configures owned workspaces without gaining
       const bottomNav = await member.locator('.bottomnav').boundingBox();
       expect(actions.y).toBeGreaterThan(50);
       expect(actions.y + actions.height).toBeLessThanOrEqual(bottomNav.y);
+      const nameField = member.locator('#ws-name');
+      const nameBox = await nameField.boundingBox();
+      expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(actions.y);
+      // Android adjustResize leaves a much shorter viewport above the keyboard.
+      const viewport = member.viewportSize();
+      await member.setViewportSize({ width: viewport.width, height: 320 });
+      await nameField.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expect(nameField).toBeInViewport({ ratio: 0.95 });
+      await expect(member.locator('.workspace-settings-actions')).toHaveCSS('position', 'static');
+      await member.setViewportSize(viewport);
       await member.locator('#settings-section').selectOption('language');
       await expect(member.locator('.workspace-leave-dialog')).toBeVisible();
       await expect(member.locator('#settings-section')).toHaveValue('workspace');
