@@ -368,7 +368,14 @@ A.confirmFileMove = () => {
 A.clearFileCriterion = el => {
   const fields = { project: ['fileProject', 'all'], type: ['fileType', 'all'], sort: ['fileSort', 'date'] };
   const item = fields[el.dataset.field];
-  if (item) IN[item[0]]({ value: item[1] });
+  if (!item) return;
+  const selector = '[data-a="clearFileCriterion"]';
+  const index = [...document.querySelectorAll(selector)].indexOf(el);
+  IN[item[0]]({ value: item[1] });
+  const remaining = document.querySelectorAll(selector);
+  const target = remaining[index] || remaining[index - 1] || document.getElementById('workspace-file-q');
+  target?.focus({ preventScroll: true });
+  if (target?.id === 'workspace-file-q') target.setSelectionRange(target.value.length, target.value.length);
 };
 
 const collectTarget = () => {

@@ -2435,6 +2435,11 @@ test('PDF previews render pages locally without document scripts in Russian and 
     expect(await page.locator('.workspace-file-card').evaluateAll(cards => cards.map(card => card.dataset.id).sort())).toEqual(
       [...previousPdfs, file.id].sort(),
     );
+    await page.locator('#workspace-file-q').fill('zznomatch');
+    await page.locator('[data-a="clearFileCriterion"][data-field="type"]').press('Enter');
+    await expect(page.locator('#workspace-file-q')).toBeFocused();
+    await page.keyboard.type('x');
+    await expect(page.locator('#workspace-file-q')).toHaveValue('zznomatchx');
     await page.locator('[data-a="clearFileFilters"]').click();
     await expect(page.locator('#workspace-file-type')).toHaveValue('all');
     await expect(page.locator('#workspace-file-q')).toBeFocused();
