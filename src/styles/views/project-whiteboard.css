@@ -1794,3 +1794,23 @@
   padding: 3px;
   scroll-padding: 4px;
 }
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .whiteboard-viewport:not([data-overview='true']) .whiteboard-card[data-media-preview='true'] {
+    --media-target: max(44px, calc(44px / var(--whiteboard-zoom, 1)));
+  }
+  .whiteboard-viewport
+    .whiteboard-card[data-media-preview='true']
+    :is(.whiteboard-media-pages button, .whiteboard-card-head > .ibtn, .whiteboard-card-content > .btn) {
+    min-height: var(--media-target, 44px);
+    min-width: var(--media-target, 44px);
+    flex-shrink: 0;
+  }
+  .whiteboard-card[data-media-preview='true'] .whiteboard-media-pages {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .whiteboard-card[data-media-preview='true'] .whiteboard-card-content {
+    overflow-y: auto;
+  }
+}
