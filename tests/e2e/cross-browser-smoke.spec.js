@@ -848,6 +848,12 @@ test('graph search keeps the mobile drawing visible and exposes details on deman
     await page.locator('.graph-result-steps button').last().click();
     const card = page.locator('.graph-detail');
     await expect(card).toBeVisible();
+    const identity = page.locator('.graph-result-identity');
+    await expect(identity).toContainText('Findthis');
+    const before = await identity.innerText();
+    await page.locator('.graph-result-steps button').last().press('Enter');
+    await expect(identity).not.toHaveText(before);
+    await expect(page.locator('.graph-result-steps button').last()).toBeFocused();
     for (const [width, height] of [
       [320, 640],
       [390, 844],

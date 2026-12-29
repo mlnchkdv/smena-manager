@@ -1628,3 +1628,36 @@
     flex: none;
   }
 }
+
+.graph-result-steps [role='status'] {
+  min-width: 0;
+  max-width: min(420px, 65%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.graph-result-identity {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+@media (max-width: 640px) {
+  .graph-page:not(.is-focused):has(.graph-result-steps) {
+    padding-block-start: 4px;
+    gap: 4px;
+  }
+  .graph-page:not(.is-focused):has(.graph-result-steps) :is(.graph-head, .graph-toolbar) {
+    margin-bottom: 0;
+  }
+  .graph-result-steps [role='status'] {
+    flex: 1;
+    max-width: none;
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.35;
+  }
+  .graph-result-identity {
+    max-width: 100%;
+  }
+}
