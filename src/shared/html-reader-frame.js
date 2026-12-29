@@ -89,6 +89,7 @@ export function installHtmlReaderPosition() {
       body :is(img,video,canvas,svg) { max-width:100%!important; height:auto }
       body pre { max-width:100%!important; overflow-x:auto }
       body .smena-reader-table { display:block; overflow-x:auto; min-width:0; max-width:100%; }
+      body .smena-reader-table > table { overflow-wrap:normal; word-break:normal }
       body .smena-reader-table.has-more { mask-image:linear-gradient(to left, transparent, black 16px) }
       body .smena-reader-hint { font: 500 13px/1.5 system-ui; margin:4px 0; text-align:right }
       body .smena-reader-hint button {min-height:44px; margin-inline-start:6px; padding:4px 10px; font:inherit; border:1px solid currentColor; border-radius:8px; color:inherit; background:transparent; cursor:pointer}
