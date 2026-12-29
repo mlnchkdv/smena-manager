@@ -73,10 +73,10 @@ test('guided demos show the selected scenario and stay within the phone and tabl
   }
 });
 
-test('deployment acceptance: public capabilities demos work in both languages on desktop and mobile', async ({ page }) => {
-  test.setTimeout(90000);
-  for (const ru of [true, false])
-    for (const width of [1440, 390]) {
+for (const ru of [true, false]) {
+  for (const width of [1440, 390]) {
+    test(`deployment acceptance: public capabilities demos work in ${ru ? 'RU' : 'EN'} at ${width}px`, async ({ page }) => {
+      test.setTimeout(60000);
       await page.setViewportSize({ width, height: 900 });
       await page.goto(ru ? '/product.html' : '/product-en.html');
       const text = (en, russian) => (ru ? russian : en);
@@ -192,5 +192,6 @@ test('deployment acceptance: public capabilities demos work in both languages on
       await expect(page).toHaveURL(/#panel-files$/);
       await expect(page.locator('#tab-files')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-    }
-});
+    });
+  }
+}
