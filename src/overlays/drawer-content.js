@@ -60,7 +60,7 @@ export function knowledgeDrawerHtml(note) {
   const preview = S.ui.knowledgeDrawerView !== 'edit';
   const previewSource = preview ? knowledgeDisplayParts(note).body : '';
   const readingMarkup = preview ? knowledgeReadingHtml(note, previewSource) : '';
-  const found = preview ? knowledgeFind(readingMarkup, note.id) : null;
+  const found = preview ? knowledgeFind(readingMarkup, note.id, note.updatedAt) : null;
   const previewMarkup = found?.markup ?? readingMarkup;
   const navigation = preview
     ? knowledgePreviewNavigation(S.ui.knowledgePreviewContext, {

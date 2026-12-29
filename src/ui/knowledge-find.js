@@ -13,6 +13,14 @@ let states = new WeakMap(),
   matchObserver,
   revealGeneration = 0,
   lastTarget = '';
+// Positions live only for the current search and session, never in the note.
+const positions = new Map();
+let lastScope = '';
+function rememberMatch(find) {
+  if (!find.positionKey) return;
+  if (positions.size >= 60) positions.delete(positions.keys().next().value);
+  positions.set(find.positionKey, find.index);
+}
 const root = () => document.querySelector('.knowledge-drawer .knowledge-quick-content');
 const surface = node => node?.querySelector('[data-knowledge-reader]') || node;
 const current = find => find && find.owner === S.ui.currentUser?.id && find.workspace === (D().ws.id || D().ws.url);
@@ -39,6 +47,8 @@ function unmark(node) {
 function updateBar(find, pending = false) {
   const bar = document.querySelector('.knowledge-find');
   if (!bar) return;
+  const first = bar.querySelector('[data-a="firstKnowledgeMatch"]');
+  if (first) first.hidden = pending || !find.index;
   const label = bar.querySelector('[data-knowledge-find-count]');
   if (label)
     label.textContent = pending
@@ -98,17 +108,31 @@ for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown']) document.
 
 // Shell markup contains only the toolbar. Mark live, sanitized text nodes after
 // insertion instead of serializing/reparsing a multi-megabyte reader.
-export function knowledgeFind(markup, noteId) {
+export function knowledgeFind(markup, noteId, version) {
   const find = S.ui.knowledgeFind;
   if (!current(find) || !parseKnowledgeQuery(find.query).terms.length) return { markup, bar: '' };
-  if (find.noteId !== noteId) Object.assign(find, { noteId, index: 0, count: 0 });
-  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}"><span class="trunc" translate="no">${esc(find.query)}</span><span class="num" role="status" aria-atomic="true" translate="no" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
+  const scope = JSON.stringify([find.owner, find.workspace, find.query, S.ui.knowledgeSearchEpoch]);
+  if (lastScope !== scope) positions.clear();
+  lastScope = scope;
+  const positionKey = JSON.stringify([scope, noteId, version]);
+  if (find.positionKey !== positionKey) Object.assign(find, { noteId, positionKey, index: positions.get(positionKey) || 0, count: 0 });
+  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}"><span class="trunc" translate="no">${esc(find.query)}</span><span class="num" role="status" aria-atomic="true" translate="no" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="firstKnowledgeMatch" aria-label="${kc('First match', 'К первому совпадению')}" title="${kc('First match', 'К первому совпадению')}" hidden>${ic('chevrons-left', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
   return { markup, bar };
 }
+A.firstKnowledgeMatch = () => {
+  const find = S.ui.knowledgeFind;
+  if (!current(find) || !find.count || scan) return;
+  find.index = 0;
+  rememberMatch(find);
+  updateBar(find);
+  reveal(find);
+  document.querySelector('.knowledge-find [data-direction="1"]')?.focus({ preventScroll: true });
+};
 A.stepKnowledgeMatch = el => {
   const find = S.ui.knowledgeFind;
   if (!current(find) || !find.count || scan) return;
   find.index = (find.index + Number(el.dataset.direction) + find.count) % find.count;
+  rememberMatch(find);
   updateBar(find);
   reveal(find);
 };
@@ -117,6 +141,7 @@ A.clearKnowledgeFind = () => {
   const node = root();
   states.delete(surface(node));
   unmark(node);
+  positions.clear();
   S.ui.knowledgeFind = null;
   lastTarget = '';
   render();
@@ -169,7 +194,7 @@ export function refreshKnowledgeFind() {
   const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
   const work = { target, key, find, walker, next: walker.nextNode(), count: 0 };
   scan = work;
-  Object.assign(find, { index: 0, count: 0 });
+  find.count = 0;
   updateBar(find, true);
   const advance = () => {
     if (scan !== work) return;
@@ -202,6 +227,7 @@ export function refreshKnowledgeFind() {
     if (work.next && work.count < 300) frame = requestAnimationFrame(advance);
     else {
       find.count = work.count;
+      find.index = Math.min(find.index || 0, Math.max(0, work.count - 1));
       states.set(target, { key, count: work.count });
       scan = null;
       updateBar(find);
@@ -213,6 +239,7 @@ export function refreshKnowledgeFind() {
 for (const event of ['smena:upload-scope-change', 'smena:session-account-changed'])
   window.addEventListener(event, () => {
     cancelScan();
+    positions.clear();
     states = new WeakMap();
     lastTarget = '';
   });

@@ -456,6 +456,7 @@ A.deleteKnowledgeNote = el => {
   });
 };
 IN.knowledgeQuery = el => {
+  if (S.ui.knowledgeQuery !== el.value) S.ui.knowledgeSearchEpoch = (S.ui.knowledgeSearchEpoch || 0) + 1;
   S.ui.knowledgeOffset = 0;
   S.ui.knowledgeQuery = el.value;
   render();
