@@ -1243,24 +1243,26 @@ handlers.A.listPage = el => {
     document.querySelector('.content')?.scrollTo(0, 0);
   }
 };
+handlers.IN.pdfPageDraft = el => {
+  const modal = S.ui.modals.at(-1);
+  if (modal?.preview?.kind !== 'pdf') return;
+  modal.pdfPageDraft = el.value;
+  modal.pdfPageInvalid = false;
+  el.removeAttribute('aria-invalid');
+  el.form.querySelector('#pdf-page-error').hidden = true;
+};
 handlers.A.pdfPreviewPage = el => {
   const modal = S.ui.modals.at(-1);
   if (modal?.preview?.kind !== 'pdf') return;
   const page = Number(el.dataset.page ?? el.elements?.namedItem('page')?.value);
   const invalid = !Number.isInteger(page) || page < 1 || page > modal.preview.pages;
   const input = el.elements?.namedItem('page');
+  modal.pdfPageInvalid = invalid;
+  modal.pdfPageDraft = invalid ? input?.value : undefined;
   if (input) {
-    const error = el.querySelector('#pdf-page-error');
-    error.hidden = !invalid;
+    el.querySelector('#pdf-page-error').hidden = !invalid;
     input.setAttribute('aria-invalid', String(invalid));
-    if (invalid) {
-      input.focus();
-      input.oninput = () => {
-        error.hidden = true;
-        input.removeAttribute('aria-invalid');
-        input.oninput = null;
-      };
-    }
+    if (invalid) input.focus();
   }
   if (!invalid && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
 };

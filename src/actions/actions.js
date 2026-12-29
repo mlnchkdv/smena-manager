@@ -119,6 +119,7 @@ registerManagementActions(
       'clearSel',
       'listPage',
       'pdfPreviewPage',
+      'pdfScale',
       'toggleFileReadingMode',
       'bulkSet',
       'bulkCyclePick',
@@ -179,6 +180,7 @@ registerManagementActions(
     IN: [
       'importPortableWorkspace',
       'importConflictPolicy',
+      'pdfPageDraft',
       'taskCycle',
       'form',
       'formMore',
