@@ -1381,18 +1381,79 @@ dd {
 }
 
 .demo-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-block: 0 12px;
-  font-size: 13px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
 }
 .demo-steps a {
-  min-height: 44px;
-  display: inline-flex;
+  min-height: 46px;
+  display: flex;
   align-items: center;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 550;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-decoration: none;
+}
+.demo-steps a span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 50%;
+  font: 600 11px/1 monospace;
+}
+.demo-steps a:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.demo-steps a:is(:hover, :focus-visible) span {
+  color: white;
+  background: var(--accent);
+}
+.demo-guide {
+  margin: 0;
+  padding: 10px 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  background: var(--accent-soft);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.demo-guide::before {
+  content: '↳';
+  color: var(--accent);
+  font-weight: bold;
+}
+@media (max-width: 850px) {
+  .demo-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .demo-steps a {
+    padding: 5px 6px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .demo-guide {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .demo-steps a span {
+    height: 21px;
+    width: 21px;
+    font-size: 10px;
+  }
 }
 @media (max-width: 600px) {
   .site-header nav {

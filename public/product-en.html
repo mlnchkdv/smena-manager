@@ -47,18 +47,20 @@
         <p class="eyebrow">
           smena.team <span aria-hidden="true">/</span> <a href="https://smena.agency" target="_blank" rel="noopener noreferrer">A product by smena.agency</a>
         </p>
-        <h1>From idea<br />to delivery.</h1>
-        <p class="hero-lead">Plan projects, collect materials and share knowledge in one workspace.</p>
+        <h1>Where did we<br />decide that?</h1>
+        <p class="hero-lead">In smena.team, tasks, files and decisions stay connected. Explore a product launch without signing in.</p>
         <div class="cta-row hero-actions">
           <a class="button primary" href="#demo">Explore demo<span aria-hidden="true">↗</span></a
           ><a class="button secondary" href="mailto:hello@smena.agency?subject=smena.team%20%E2%80%94%20team%20workspace%20setup">Discuss deployment</a>
         </div>
       </section>
       <section class="demo-section wrap" id="demo" aria-labelledby="demo-heading">
-        <div class="section-caption"><h2 id="demo-heading">Demo</h2></div>
-        <nav class="demo-steps" aria-label="Demo walkthrough">
-          <a href="#panel-projects">1 Project</a><a data-demo-task href="#panel-projects">2 Task</a><a href="#panel-files">3 File</a
-          ><a href="#panel-knowledge">4 Decision</a>
+        <div class="section-caption"><h2 id="demo-heading">Try a workflow</h2></div>
+        <nav class="demo-steps" aria-labelledby="demo-heading">
+          <a href="#panel-projects"><span aria-hidden="true">01</span>Explore plan</a
+          ><a data-demo-task href="#panel-projects"><span aria-hidden="true">02</span>Open task</a
+          ><a href="#panel-files"><span aria-hidden="true">03</span>Find a file</a
+          ><a href="#panel-knowledge"><span aria-hidden="true">04</span>Compare notes</a>
         </nav>
         <div class="workbench">
           <div class="workbench-bar">
@@ -71,7 +73,7 @@
             ><a id="tab-research" href="#panel-research">Research</a>
           </div>
           <div class="demo-panels">
-            <section id="panel-projects" class="demo-panel" aria-labelledby="tab-projects">
+            <section id="panel-projects" class="demo-panel" data-tip-text="Open a task and change its status." aria-labelledby="tab-projects">
               <div class="product-demo" data-product-example="0">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -224,7 +226,7 @@
               </div>
               <p class="demo-description">One task, different perspectives. Use a board to see the flow of work or a list to review details.</p>
             </section>
-            <section id="panel-files" class="demo-panel" aria-labelledby="tab-files">
+            <section id="panel-files" class="demo-panel" data-tip-text="Search for MP4 and open the video." aria-labelledby="tab-files">
               <div class="product-demo" data-product-example="1">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -433,7 +435,12 @@
               </div>
               <p class="demo-description">Keep photos, videos and documents in project folders. The upload queue shows progress and available actions.</p>
             </section>
-            <section id="panel-knowledge" class="demo-panel" aria-labelledby="tab-knowledge">
+            <section
+              id="panel-knowledge"
+              class="demo-panel"
+              data-tip-text="Open the history and compare two versions of the note."
+              aria-labelledby="tab-knowledge"
+            >
               <div class="product-demo" data-product-example="2">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -583,7 +590,12 @@
               </div>
               <p class="demo-description">A note keeps the decision, its reasoning and source links together. Versions help you recover earlier text.</p>
             </section>
-            <section id="panel-bookmarks" class="demo-panel" aria-labelledby="tab-bookmarks">
+            <section
+              id="panel-bookmarks"
+              class="demo-panel"
+              data-tip-text="Open a saved page and switch to its previous version."
+              aria-labelledby="tab-bookmarks"
+            >
               <div class="product-demo" data-product-example="3">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -849,7 +861,7 @@
               </div>
               <p class="demo-description">Save a source and a readable page copy so its context survives changes to the original.</p>
             </section>
-            <section id="panel-whiteboards" class="demo-panel" aria-labelledby="tab-whiteboards">
+            <section id="panel-whiteboards" class="demo-panel" data-tip-text="Drag a card and watch its connections follow." aria-labelledby="tab-whiteboards">
               <div class="product-demo" data-product-example="4">
                 <div class="canvas-trial" data-product-canvas>
                   <div class="canvas-trial-tools">
@@ -1002,7 +1014,7 @@
               </div>
               <p class="demo-description">Arrange materials on a whiteboard, resize cards and connect ideas to tasks.</p>
             </section>
-            <section id="panel-graph" class="demo-panel" aria-labelledby="tab-graph">
+            <section id="panel-graph" class="demo-panel" data-tip-text="Open the view settings and toggle graph physics." aria-labelledby="tab-graph">
               <div class="product-demo" data-product-example="5">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -1139,7 +1151,7 @@
               </div>
               <p class="demo-description">Explore connections between materials. Filters and focus keep the relevant part in view.</p>
             </section>
-            <section id="panel-research" class="demo-panel" aria-labelledby="tab-research">
+            <section id="panel-research" class="demo-panel" data-tip-text="Compare runs, then open the article." aria-labelledby="tab-research">
               <div class="product-demo" data-product-example="6">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -1332,7 +1344,7 @@
               </div>
               <div>
                 <dt>Previews</dt>
-                <dd>Open supported images, video, audio, PDF and text. HTML uses a safe static preview without scripts; the original remains downloadable.</dd>
+                <dd>Page through PDFs and adjust zoom. HTML opens without scripts. You can enable interactive mode for trusted files.</dd>
               </div>
               <div>
                 <dt>Versions and recovery</dt>

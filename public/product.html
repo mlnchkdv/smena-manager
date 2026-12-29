@@ -49,8 +49,8 @@
         <p class="eyebrow">
           smena.team <span aria-hidden="true">/</span> <a href="https://smena.agency" target="_blank" rel="noopener noreferrer">Продукт smena.agency</a>
         </p>
-        <h1>От идеи<br />до результата.</h1>
-        <p class="hero-lead">Ведите проекты, собирайте материалы и делитесь знаниями в одном рабочем пространстве.</p>
+        <h1>Где мы это<br />решили?</h1>
+        <p class="hero-lead">В smena.team задачи, файлы и решения связаны. Попробуйте на примере запуска продукта — без регистрации.</p>
         <div class="cta-row hero-actions">
           <a class="button primary" href="#demo">Посмотреть демо<span aria-hidden="true">↗</span></a
           ><a
@@ -61,10 +61,12 @@
         </div>
       </section>
       <section class="demo-section wrap" id="demo" aria-labelledby="demo-heading">
-        <div class="section-caption"><h2 id="demo-heading">Демо</h2></div>
-        <nav class="demo-steps" aria-label="Маршрут демо">
-          <a href="#panel-projects">1 Проект</a><a data-demo-task href="#panel-projects">2 Задача</a><a href="#panel-files">3 Файл</a
-          ><a href="#panel-knowledge">4 Решение</a>
+        <div class="section-caption"><h2 id="demo-heading">Попробуйте на примере</h2></div>
+        <nav class="demo-steps" aria-labelledby="demo-heading">
+          <a href="#panel-projects"><span aria-hidden="true">01</span>Открыть план</a
+          ><a data-demo-task href="#panel-projects"><span aria-hidden="true">02</span>Взять задачу</a
+          ><a href="#panel-files"><span aria-hidden="true">03</span>Найти файл</a
+          ><a href="#panel-knowledge"><span aria-hidden="true">04</span>Сверить версии</a>
         </nav>
         <div class="workbench">
           <div class="workbench-bar">
@@ -77,7 +79,7 @@
             ><a id="tab-research" href="#panel-research">Исследования</a>
           </div>
           <div class="demo-panels">
-            <section id="panel-projects" class="demo-panel" aria-labelledby="tab-projects">
+            <section id="panel-projects" class="demo-panel" data-tip-text="Откройте задачу и измените её статус." aria-labelledby="tab-projects">
               <div class="product-demo" data-product-example="0">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -230,7 +232,7 @@
               </div>
               <p class="demo-description">Одна задача — разные представления. Доска помогает видеть поток работы, список — быстро разбирать детали.</p>
             </section>
-            <section id="panel-files" class="demo-panel" aria-labelledby="tab-files">
+            <section id="panel-files" class="demo-panel" data-tip-text="Введите MP4 и откройте найденное видео." aria-labelledby="tab-files">
               <div class="product-demo" data-product-example="1">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -439,7 +441,7 @@
               </div>
               <p class="demo-description">Фотографии, видео и документы — в папках проекта. Очередь показывает ход загрузки и доступные действия.</p>
             </section>
-            <section id="panel-knowledge" class="demo-panel" aria-labelledby="tab-knowledge">
+            <section id="panel-knowledge" class="demo-panel" data-tip-text="Откройте историю и сравните две версии заметки." aria-labelledby="tab-knowledge">
               <div class="product-demo" data-product-example="2">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -589,7 +591,7 @@
               </div>
               <p class="demo-description">Заметка хранит решение, его причины и ссылки на материалы. Версии помогают вернуться к прежнему тексту.</p>
             </section>
-            <section id="panel-bookmarks" class="demo-panel" aria-labelledby="tab-bookmarks">
+            <section id="panel-bookmarks" class="demo-panel" data-tip-text="Откройте копию страницы и выберите прошлую версию." aria-labelledby="tab-bookmarks">
               <div class="product-demo" data-product-example="3">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -855,7 +857,7 @@
               </div>
               <p class="demo-description">Сохраните источник и читаемую копию страницы: контекст останется, даже если оригинал изменится.</p>
             </section>
-            <section id="panel-whiteboards" class="demo-panel" aria-labelledby="tab-whiteboards">
+            <section id="panel-whiteboards" class="demo-panel" data-tip-text="Перетащите карточку и проследите за связями." aria-labelledby="tab-whiteboards">
               <div class="product-demo" data-product-example="4">
                 <div class="canvas-trial" data-product-canvas>
                   <div class="canvas-trial-tools">
@@ -1009,7 +1011,7 @@
               </div>
               <p class="demo-description">Разложите материалы на холсте, измените размеры карточек и соедините идеи с задачами.</p>
             </section>
-            <section id="panel-graph" class="demo-panel" aria-labelledby="tab-graph">
+            <section id="panel-graph" class="demo-panel" data-tip-text="Откройте настройки вида и переключите физику графа." aria-labelledby="tab-graph">
               <div class="product-demo" data-product-example="5">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -1146,7 +1148,7 @@
               </div>
               <p class="demo-description">Найдите связи между материалами. Фильтры и фокус помогают исследовать нужный фрагмент.</p>
             </section>
-            <section id="panel-research" class="demo-panel" aria-labelledby="tab-research">
+            <section id="panel-research" class="demo-panel" data-tip-text="Сравните запуски и перейдите к статье." aria-labelledby="tab-research">
               <div class="product-demo" data-product-example="6">
                 <div class="example-heading">
                   <span class="picon" style="--c: var(--accent)"
@@ -1343,10 +1345,7 @@
               </div>
               <div>
                 <dt>Предпросмотр</dt>
-                <dd>
-                  Открывайте поддерживаемые изображения, видео, аудио, PDF и текст. HTML доступен в безопасном статическом просмотре без скриптов; оригинал
-                  можно скачать.
-                </dd>
+                <dd>Листайте PDF и меняйте масштаб. HTML открывается без скриптов. Для доверенных файлов можно включить интерактивный режим.</dd>
               </div>
               <div>
                 <dt>Версии и восстановление</dt>

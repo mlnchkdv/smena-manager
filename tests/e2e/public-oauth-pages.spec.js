@@ -46,6 +46,27 @@ test('public Google OAuth disclosure pages are accessible and responsive without
   await expect(page.locator('a[href="https://developers.google.com/terms/api-services-user-data-policy"]').first()).toBeVisible();
 });
 
+test('guided demos show the selected scenario and stay within the phone and tablet width', async ({ page }) => {
+  test.setTimeout(90000);
+  for (const ru of [true, false]) {
+    await page.goto(ru ? '/product.html' : '/product-en.html');
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 900 });
+      const steps = page.locator('.demo-steps');
+      await expect(steps.locator('a')).toHaveCount(4);
+      await steps.locator('[href="#panel-files"]').click();
+      await expect(page.locator('.demo-guide')).toContainText('MP4');
+      await expect(page.locator('#tab-files')).toBeFocused();
+      await steps.locator('[href="#panel-knowledge"]').click();
+      await expect(page.locator('.demo-guide')).toContainText(ru ? 'версии' : 'versions');
+      await steps.locator('[data-demo-task]').click();
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      await page.keyboard.press('Escape');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    }
+  }
+});
+
 test('deployment acceptance: public capabilities demos work in both languages on desktop and mobile', async ({ page }) => {
   test.setTimeout(90000);
   for (const ru of [true, false])
