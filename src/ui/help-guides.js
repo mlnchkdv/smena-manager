@@ -61,8 +61,8 @@ export function helpGuides() {
           'Включите «Выбрать карточки» и отметьте несколько для выравнивания, распределения, копирования или удаления. Перетаскивайте выделение целиком. Рамка включает вложенные карточки. Ctrl/Cmd+A, C, V и Z работают при фокусе на холсте.',
         ),
         T(
-          'Use Outline to read and edit without dragging. Layouts saves your camera and outline mode. History previews and restores previous board versions; the current board is kept as a recovery version.',
-          'В режиме «Список» можно читать и редактировать без перетаскивания. «Раскладки» сохраняют ваш масштаб и режим списка. «История» позволяет посмотреть и вернуть предыдущий холст; текущий остаётся в истории.',
+          'Use Cards to read and edit without dragging. Layers controls visibility and stacking. Layouts saves the zoom and the selected view. History previews and restores previous board versions; the current board is kept as a recovery version.',
+          'В режиме «Карточки» можно читать и редактировать без перетаскивания. В «Слоях» можно менять порядок и видимость объектов. «Раскладки» сохраняют масштаб и выбранный вид. «История» позволяет посмотреть и вернуть предыдущий холст; текущий остаётся в истории.',
         ),
       ],
     ],
