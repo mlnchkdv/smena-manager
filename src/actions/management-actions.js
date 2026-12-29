@@ -1265,6 +1265,14 @@ handlers.A.pdfPreviewPage = el => {
   }
   if (!invalid && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
 };
+function closePdfZoom(button) {
+  const menu = button.closest('.pdf-zoom');
+  if (!menu) return;
+  const selected = menu.querySelector('[aria-pressed="true"]');
+  menu.querySelector('.pdf-zoom-label').textContent = selected?.id === 'file-reading-mode' ? '100%' : selected?.textContent || '';
+  menu.open = false;
+  menu.querySelector('summary').focus({ preventScroll: true });
+}
 handlers.A.pdfScale = el => {
   const modal = S.ui.modals.at(-1);
   if (modal?.preview?.kind !== 'pdf') return;
@@ -1274,6 +1282,7 @@ handlers.A.pdfScale = el => {
   region.dataset.scale = modal.pdfScale;
   region.dataset.actualSize = 'false';
   el.parentElement.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button === el)));
+  closePdfZoom(el);
 };
 handlers.A.toggleFileReadingMode = () => {
   const modal = S.ui.modals.at(-1);
@@ -1292,6 +1301,7 @@ handlers.A.toggleFileReadingMode = () => {
         .querySelectorAll('[data-scale]')
         .forEach(button => button.setAttribute('aria-pressed', String(!modal.actualSize && button.dataset.scale === (modal.pdfScale || 'page'))));
     toggle.setAttribute('aria-pressed', String(modal.actualSize));
+    if (modal.preview.kind === 'pdf') closePdfZoom(toggle);
   }
 };
 handlers.A.bulkSet = el => {
