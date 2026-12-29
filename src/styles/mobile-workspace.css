@@ -777,3 +777,25 @@ body:has(.project-whiteboard.is-focused) .bottomnav {
     min-height: 44px;
   }
 }
+
+@media (min-width: 641px) and (max-width: 1024px), (min-width: 641px) and (pointer: coarse) {
+  .project-card .project-card-head .project-card-menu,
+  .bookmark-library .bookmark-card-actions :is(button, summary),
+  .workspace-file-table .workspace-file-actions .ibtn,
+  .workspace-file-card .workspace-file-card-foot .ibtn,
+  .files-folder-grid .files-folder-card [data-a='ctxBtn'],
+  .files-folders-head .ibtn,
+  .files-details > summary.ibtn,
+  .files-view-switch button {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  .bookmark-library .bookmark-card-foot,
+  .bookmark-library .bookmark-card-actions {
+    flex-wrap: wrap;
+  }
+  .workspace-file-card .workspace-file-card-context {
+    min-width: 0;
+  }
+}
