@@ -943,7 +943,9 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
       await expect.poll(() => frame.locator('main').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
       await expect.poll(() => page.locator('.html-reader-bar').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       const fitTable = frame.locator('.smena-reader-hint button');
+      await expect(fitTable).toHaveAttribute('aria-pressed', 'false');
       await fitTable.click();
+      await expect(fitTable).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => frame.locator('.smena-reader-table').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await fitTable.click();
       await expect(fitTable).toHaveAttribute('aria-pressed', 'false');

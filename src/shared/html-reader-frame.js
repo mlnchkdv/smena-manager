@@ -34,9 +34,10 @@ export function installHtmlReaderPosition() {
           wrap.removeAttribute('aria-label');
         }
         hint.hidden = !overflow && !fitted;
-        fit.textContent = fitted ? (ru ? 'Исходный размер' : 'Actual size') : ru ? 'Уместить' : 'Fit table';
+        const label = fitted ? (ru ? 'Исходный размер' : 'Actual size') : ru ? 'Уместить' : 'Fit table';
+        if (fit.textContent !== label) fit.textContent = label;
         fit.setAttribute('aria-pressed', String(fitted));
-        direction.textContent = !overflow
+        const message = !overflow
           ? ''
           : more
             ? ru
@@ -45,6 +46,7 @@ export function installHtmlReaderPosition() {
             : ru
               ? '← Столбцы слева'
               : '← Columns to the left';
+        if (direction.textContent !== message) direction.textContent = message;
         wrap.classList.toggle('has-more', more);
       };
       const priorZoom = table.style.getPropertyValue('zoom');
@@ -92,7 +94,9 @@ export function installHtmlReaderPosition() {
       body .smena-reader-table > table { overflow-wrap:normal; word-break:normal }
       body .smena-reader-table.has-more { mask-image:linear-gradient(to left, transparent, black 16px) }
       body .smena-reader-hint { font: 500 13px/1.5 system-ui; margin:4px 0; text-align:right }
-      body .smena-reader-hint button {min-height:44px; margin-inline-start:6px; padding:4px 10px; font:inherit; border:1px solid currentColor; border-radius:8px; color:inherit; background:transparent; cursor:pointer}
+      body .smena-reader-hint:not([hidden]) { display:flex; gap:4px; justify-content:flex-end; align-items:center; min-height:44px }
+      body .smena-reader-hint span {min-width:0; line-height:1.2}
+      body .smena-reader-hint button {box-sizing:border-box; flex:0 0 auto; min-width:min(48%, 11em); min-height:44px; margin-inline-start:6px; padding:4px 10px; font:inherit; border:1px solid currentColor; border-radius:8px; color:inherit; background:transparent; cursor:pointer}
       @media(max-width:640px){body{margin:12px!important}}
     `
       : '';
