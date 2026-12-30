@@ -1306,16 +1306,16 @@ document.addEventListener(
   },
   true,
 );
-function closePdfZoom(button) {
+function closePdfZoom(button, restoreFocus = true) {
   const menu = button.closest('.pdf-zoom');
   if (!menu) return;
   const selected = menu.querySelector('[aria-pressed="true"]');
   menu.querySelector('.pdf-zoom-label').textContent =
     selected?.id === 'file-reading-mode' ? '100%' : selected?.textContent || S.ui.modals.at(-1).pdfPercent + '%';
   menu.open = false;
-  menu.querySelector('summary').focus({ preventScroll: true });
+  if (restoreFocus) menu.querySelector('summary').focus({ preventScroll: true });
 }
-function scalePdf(region, scale, step, point) {
+function scalePdf(region, scale, step, point, quick = false) {
   const modal = S.ui.modals.at(-1);
   const image = region?.querySelector('canvas.file-preview-image');
   if (modal?.preview?.kind !== 'pdf' || !image?.width || !image.height) return;
@@ -1332,7 +1332,7 @@ function scalePdf(region, scale, step, point) {
     scale = 'custom';
     const min = Math.min(0.25, nativeScale),
       max = Math.max(4, nativeScale);
-    const ratio = Math.max(min, Math.min(max, nativeScale * (point ? 2 : 1.25 ** step)));
+    const ratio = Math.max(min, Math.min(max, nativeScale * (point || quick ? 2 : 1.25 ** step)));
     modal.pdfPercent = Math.round(ratio * 100);
     modal.pdfWidth = Math.round(image.width * ratio);
     region.style.setProperty('--pdf-width', modal.pdfWidth + 'px');
@@ -1340,23 +1340,34 @@ function scalePdf(region, scale, step, point) {
   modal.pdfScale = scale;
   modal.actualSize = false;
   region.dataset.scale = scale;
+  region
+    .closest('.modal')
+    .querySelector('.pdf-quick')
+    ?.setAttribute('aria-pressed', String(scale !== 'page'));
   region.dataset.actualSize = 'false';
   menu.querySelectorAll('button[data-scale],#file-reading-mode').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scale === scale)));
   const next = image.getBoundingClientRect();
-  region.scrollLeft = step ? region.scrollLeft + next.left + u * next.width - x : (region.scrollWidth - region.clientWidth) / 2;
-  region.scrollTop = step ? region.scrollTop + next.top + v * next.height - y : 0;
+  region.scrollLeft = step || quick ? region.scrollLeft + next.left + u * next.width - x : (region.scrollWidth - region.clientWidth) / 2;
+  region.scrollTop = step || quick ? region.scrollTop + next.top + v * next.height - y : 0;
   if (step) {
     menu.querySelector('.pdf-zoom-label').textContent = modal.pdfPercent + '%';
     syncPdfSteps(menu);
     if (menu.open && menu.querySelector('[data-step="' + step + '"]').disabled)
       menu.querySelector('[data-step="' + -step + '"]').focus({ preventScroll: true });
-  } else closePdfZoom(menu.querySelector('summary'));
+  } else closePdfZoom(menu.querySelector('summary'), !quick);
 }
 document.addEventListener('dblclick', event => {
   const region = event.target.closest?.('.pdf-reader [data-kind="pdf"]');
   if (region && event.target.matches('canvas.file-preview-image')) scalePdf(region, 'custom', 1, event);
 });
-handlers.A.pdfScale = el => scalePdf(el.closest('.modal').querySelector('.file-preview-content'), el.dataset.scale, Number(el.dataset.step));
+handlers.A.pdfScale = el => {
+  const region = el.closest('.modal').querySelector('.file-preview-content');
+  if (el.hasAttribute('data-quick')) {
+    const fit = region.dataset.scale === 'page' && region.dataset.actualSize !== 'true';
+    return scalePdf(region, 'page', fit ? 1 : 0, null, true);
+  }
+  scalePdf(region, el.dataset.scale, Number(el.dataset.step));
+};
 handlers.A.toggleFileReadingMode = () => {
   const modal = S.ui.modals.at(-1);
   const toggle = document.getElementById('file-reading-mode');
@@ -1374,7 +1385,13 @@ handlers.A.toggleFileReadingMode = () => {
         .querySelectorAll('[data-scale]')
         .forEach(button => button.setAttribute('aria-pressed', String(!modal.actualSize && button.dataset.scale === (modal.pdfScale || 'page'))));
     toggle.setAttribute('aria-pressed', String(modal.actualSize));
-    if (modal.preview.kind === 'pdf') closePdfZoom(toggle);
+    if (modal.preview.kind === 'pdf') {
+      region
+        .closest('.modal')
+        .querySelector('.pdf-quick')
+        ?.setAttribute('aria-pressed', String(modal.actualSize || (modal.pdfScale || 'page') !== 'page'));
+      closePdfZoom(toggle);
+    }
   }
 };
 handlers.A.bulkSet = el => {

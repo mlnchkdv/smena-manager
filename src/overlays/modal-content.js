@@ -453,6 +453,7 @@ export function filePreviewModal(m, H) {
     return `<header class="html-reader-bar pdf-bar">
       <h2 id="mt-filePreview" tabindex="0" title="${esc(f.name)}" translate="no">${compactReaderTitle(f.name)}</h2>
       <div class="pdf-controls">${fileReadingControls(m)}</div>
+<button type="button" class="ibtn pdf-quick" data-a="pdfScale" data-quick aria-label="${isRussian() ? 'Увеличить или вписать страницу' : 'Zoom or fit page'}" title="${isRussian() ? 'Увеличить или вписать страницу' : 'Zoom or fit page'}" aria-pressed="${!!m.actualSize || (m.pdfScale || 'page') !== 'page'}">${ic('zoom-in', 18)}${ic('zoom-out', 18)}</button>
       <details class="ui-menu html-reader-menu" ${disclosureAttributes('pdf-reader:' + m.previewInstance)}><summary class="ibtn" aria-label="More actions" title="${tr('More actions')}">${ic('ellipsis', 18)}</summary><div>
       <p class="html-reader-name" translate="no">${esc(f.name)}</p>${navigation}
       ${f.storageName ? `<button class="btn btn-secondary" data-a="downloadStoredFile" data-id="${f.id}">${ic('download', 14)}Download</button>` : ''}

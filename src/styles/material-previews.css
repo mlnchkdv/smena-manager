@@ -100,6 +100,18 @@
   }
 }
 
+.pdf-quick[aria-pressed='true'] svg:first-child,
+.pdf-quick[aria-pressed='false'] svg:last-child {
+  display: none;
+}
+@media (max-width: 640px) {
+  .pdf-document .pdf-bar h2 {
+    grid-area: 1/1;
+  }
+  .pdf-bar .pdf-quick {
+    grid-area: 1/2;
+  }
+}
 .pdf-document .pdf-reader {
   display: flex;
   flex: 1 1 0;
