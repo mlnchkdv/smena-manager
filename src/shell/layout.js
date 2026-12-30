@@ -341,7 +341,7 @@ export function renderBottomNav() {
   const r = S.ui.route === 'notifications' && !slots.includes('notifications') ? 'inbox' : S.ui.route;
   const unread = myNotifications().some(n => !n.read && inboxCategoryMatches(n, 'actionable'));
   const b = (route, label, icon, extra = '') =>
-    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" ${r === route ? 'aria-current="page"' : ''} aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'My tasks') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
+    `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}" ${r === route ? 'aria-current="page"' : ''} aria-label="${esc(tr(label))}">${ic(icon, 19)}<span translate="no">${esc(route === 'mytasks' ? (isRussian() ? 'Мои' : 'My Tasks') : route === 'knowledge' ? (isRussian() ? 'Заметки' : 'Notes') : tr(label))}</span>${extra}</button>`;
   return `<nav class="bottomnav" aria-label="Primary">
     ${slots
       .map(k => {

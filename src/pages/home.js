@@ -86,7 +86,7 @@ export function pageHome() {
     <div class="grid2 home-work-grid">
       <div class="stack">
         <section class="panel home-task-panel" aria-labelledby="h-mytasks">
-          <div class="panel-h"><h2 id="h-mytasks">${personal ? 'My tasks' : 'Team tasks'}</h2>
+          <div class="panel-h"><h2 id="h-mytasks">${personal ? 'My Tasks' : 'Team tasks'}</h2>
             <div class="acts"><div ${emptyPersonal ? 'hidden style="display:none"' : ''} class="seg home-task-tabs" role="tablist" aria-labelledby="h-mytasks">${[
               ['upcoming', 'Upcoming'],
               ['overdue', 'Overdue'],

@@ -48,7 +48,7 @@ export function pageMyTasks() {
     )
     .join('')}</div>`;
   return `<div class="page flush mytasks-page">
-    <div class="ph"><div><h1>My tasks</h1><p>${groups[1].tasks.length} due today · ${groups[0].tasks.length} overdue · ${groups[2].tasks.length} upcoming</p></div>
+    <div class="ph"><div><h1>My Tasks</h1><p>${groups[1].tasks.length} due today · ${groups[0].tasks.length} overdue · ${groups[2].tasks.length} upcoming</p></div>
       <div class="acts"><button class="btn btn-primary" data-a="newTask" data-assignee="${D().me}" aria-label="New task">${ic('plus', 14)}<span class="hide-m">New task</span></button><div class="task-mobile-view">${views}</div></div></div>
     ${viewToolbar(key, { group: false, compact: true, right: `<div class="task-wide-view">${views}</div>` })}
     ${mode === 'calendar' ? calendarHtml(mine, { key: 'my' }) : !mine.length ? `<div class="personal-work-empty">${empty('list-checks', assigned.length ? 'No results found' : 'No tasks assigned to you yet', assigned.length ? 'Change the search or filters.' : '', '<button class="btn btn-secondary" data-a="go" data-r="tasks">Browse workspace tasks</button>', 'sm')}</div>` : `<div class="list-wrap">${listHtml(groups, key, { cols: ['project', 'status', 'priority', 'due'], complete: true, drag: false, keepEmpty: true })}</div>`}

@@ -644,8 +644,9 @@
 @media (max-width: 640px) {
   .topbar .mobile-sync-entry {
     display: inline-flex;
-    width: 32px;
-    min-width: 32px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
     flex-shrink: 0;
     color: var(--green);
   }
