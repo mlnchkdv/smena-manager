@@ -519,7 +519,7 @@ test('clearing the phone graph search keeps focus for another query', async ({ p
   const search = page.locator('#graph-search');
   await search.fill('First query');
   await expect(page.locator('.graph-find > summary')).toBeHidden();
-  await page.locator('[data-a="clearGraphQuery"]').click();
+  await page.locator('.graph-query-field [data-a="clearGraphQuery"]').click();
   await expect(search).toHaveValue('');
   await expect(search).toBeFocused();
   await page.keyboard.type('Next query');
