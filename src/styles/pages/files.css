@@ -1607,6 +1607,27 @@
   }
 }
 
+.html-safe {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.html-reader-bar h2:has(.html-safe) {
+  display: flex;
+  align-items: center;
+}
+.html-reader-bar h2:has(.html-safe) .split-title {
+  min-width: 0;
+}
+.html-reader-bar .html-reader-menu .html-reader-mode {
+  max-width: 100%;
+  width: 100%;
+  justify-content: flex-start;
+}
 .html-reader-bar .html-reader-mode svg {
   flex: none;
 }

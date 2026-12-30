@@ -918,9 +918,11 @@ handlers.A.toggleHtmlInteraction = el => {
   if (m?.type !== 'filePreview' || m.preview?.kind !== 'html' || el.dataset.id !== m.file.id) return;
   const toggle = () => {
     if (S.ui.modals.at(-1) !== m) return;
+    const menu = document.querySelector('.html-reader-menu');
+    if (menu) menu.open = false;
     m.interactiveHtml = !m.interactiveHtml;
     render();
-    document.getElementById('html-reader-mode')?.focus({ preventScroll: true });
+    document.getElementById(m.interactiveHtml ? 'html-reader-mode' : 'mt-filePreview')?.focus({ preventScroll: true });
   };
   if (m.interactiveHtml) return toggle();
   confirmDlg({

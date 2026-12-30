@@ -977,6 +977,8 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
       await fit.click();
       await expect.poll(() => frame.locator('main').evaluate(el => el.clientWidth === 1024)).toBe(original);
     }
+    await expect(page.locator('#html-reader-mode')).toBeHidden();
+    await page.locator('.html-reader-menu > summary').click();
     await page.locator('#html-reader-mode').click();
     await expect(page.locator('.modal').last()).toContainText(locale === 'ru' ? 'Включить скрипты' : 'Enable scripts');
     await page.locator('.modal').last().locator('.modal-f .btn').last().click();
