@@ -704,6 +704,12 @@
   height: 5px;
   border-radius: 3px;
 }
+@media (max-width: 900px), (pointer: coarse) {
+  .swatches .sw[data-k='accent'] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .swatches {
   display: flex;
   gap: 4px;
