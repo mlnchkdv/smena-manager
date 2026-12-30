@@ -27,7 +27,7 @@ export function relationGraph() {
   return cachedGraph.graph;
 }
 
-export function relationsPanel(key, compact = false, hideEmpty = false) {
+export function relationsPanel(key, compact = false, hideEmpty = false, inspector = null) {
   const remote = graphReadModel('connections', key);
   const graph = remote ? remote.view || { nodes: [], edges: [], unresolved: [] } : relationGraph();
   const nodes = new Map(graph.nodes.map(node => [node.key, node]));
@@ -56,7 +56,7 @@ export function relationsPanel(key, compact = false, hideEmpty = false) {
   const rollup = remote ? remote.view?.rollup : cachedGraph.rollups(key);
   const outgoing = rows(false);
   const incoming = rows(true);
-  const content = `<section class="relations-panel" data-catalog-key="${esc(key)}" aria-label="Material connections"><div class="relations-head"><h3>Connections</h3><span class="sp"></span><button class="btn btn-ghost btn-sm" data-a="showGraph" data-key="${esc(key)}">${ic('network', 14)}Show in graph</button>${writable ? `<button class="ibtn ibtn-sm" data-a="addRelationPicker" data-key="${esc(key)}" aria-label="Add connection">${ic('plus', 14)}</button>` : ''}</div>${status}${relationRollupView(rollup, ENTITY_LABELS, key)}${edges.length ? `${outgoing ? `<h4>Related materials</h4>${outgoing}` : ''}${incoming ? `<h4>Where used</h4>${incoming}` : ''}` : status ? '' : '<p class="hint">No connections yet. Link this material to give it context.</p>'}${unresolvedHtml}${remote?.view?.truncated ? '<p class="hint">Showing up to 250 materials. Refine the filters or open a local graph.</p>' : ''}</section>`;
+  const content = `<section class="relations-panel" data-catalog-key="${esc(key)}" aria-label="Material connections"><div class="relations-head"><h3>Connections</h3><span class="sp"></span>${inspector ? '' : `<button class="btn btn-ghost btn-sm" data-a="showGraph" data-key="${esc(key)}">${ic('network', 14)}Show in graph</button>`}${writable ? `<button class="ibtn ibtn-sm" data-a="addRelationPicker" data-key="${esc(key)}" aria-label="Add connection">${ic('plus', 14)}</button>` : ''}</div>${status}${inspector && !inspector.connected && edges.length ? `<button class="btn btn-secondary btn-sm" data-a="${inspector.filtered ? 'resetGraphFilters' : 'showGraph'}" data-key="${esc(key)}">${inspector.filtered ? 'Reset filters' : 'Local graph'}</button>` : ''}${relationRollupView(rollup, ENTITY_LABELS, key)}${edges.length ? `${outgoing ? `<h4>Related materials</h4>${outgoing}` : ''}${incoming ? `<h4>Where used</h4>${incoming}` : ''}` : status ? '' : '<p class="hint">No connections yet. Link this material to give it context.</p>'}${unresolvedHtml}${remote?.view?.truncated ? '<p class="hint">Showing up to 250 materials. Refine the filters or open a local graph.</p>' : ''}</section>`;
   return compact
     ? `<details class="relations-compact" ${disclosureAttributes('relations:' + key)}><summary><span>Connections</span> · ${remote && !remote.view ? '—' : edges.length}</summary>${content}</details>`
     : content;
