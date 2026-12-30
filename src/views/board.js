@@ -78,8 +78,15 @@ export function boardHtml(ts, key, opt = {}) {
   const commentCounts = new Map();
   for (const comment of D().comments) commentCounts.set(comment.task, (commentCounts.get(comment.task) || 0) + 1);
   const firstColumn = readLayoutPreference(`board-column:${key}`, STATUSES.find(s => ts.some(task => task.status === s.id))?.id || STATUSES[0].id);
-  const navigation = current =>
-    `<label class="board-column-nav"><span>${tr('Board columns')}</span><select class="input" data-in="boardColumnChoice" data-key="${esc(key)}">${STATUSES.map((status, index) => `<option value="${status.id}" ${status.id === current ? 'selected' : ''}>${index + 1}/${STATUSES.length} · ${esc(tr(status.name))} · ${ts.filter(task => task.status === status.id).length}</option>`).join('')}</select></label>`;
+  const columns = STATUSES.map((status, index) => {
+    const count = ts.filter(task => task.status === status.id).length;
+    const position = isRussian() ? `Колонка ${index + 1} из ${STATUSES.length}` : `Column ${index + 1} of ${STATUSES.length}`;
+    return { ...status, count, description: `${position}, ${tr(status.name)}, ${uiCount(count, 'task')}` };
+  });
+  const navigation = current => {
+    const column = columns.find(item => item.id === current);
+    return `<label class="board-column-nav"><span>${tr('Board columns')}</span><select class="input" data-in="boardColumnChoice" title="${esc(column.description)}" data-key="${esc(key)}">${columns.map(status => `<option value="${status.id}" aria-label="${esc(status.description)}" ${status.id === current ? 'selected' : ''}>${esc(tr(status.name))}${status.id === current ? '' : ' · ' + status.count}</option>`).join('')}</select><b aria-hidden="true" class="board-column-count badge num">${column.count}</b></label>`;
+  };
   return `<div class="board" data-initial-column="${esc(firstColumn)}" data-board-key="${esc(key)}" data-keep="board:${key}">${STATUSES.map(s => {
     const col = ts.filter(t => t.status === s.id).sort((a, b) => a.order - b.order);
     const ck = key + ':' + s.id;

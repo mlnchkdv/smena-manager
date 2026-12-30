@@ -383,6 +383,15 @@
     min-width: 0;
     padding: 0;
   }
+  .bcol-h .board-column-nav .board-column-count {
+    flex: none;
+    padding-inline: 4px;
+  }
+  .bcol-h .board-column-nav select.input {
+    min-width: 0;
+    flex: 1;
+    font-size: var(--fs-sm);
+  }
   .bcol-h .board-column-nav select {
     max-width: 100%;
     width: 100%;
