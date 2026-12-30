@@ -169,9 +169,23 @@ A.stepKnowledgeMatch = el => {
   updateBar(find);
   reveal(find);
 };
+function readingAnchor(node) {
+  const body = node?.closest('.knowledge-drawer-body');
+  if (!body) return;
+  const rect = body.getBoundingClientRect();
+  const top = body.querySelector('.knowledge-find')?.getBoundingClientRect().bottom ?? rect.top;
+  const hit = node.querySelector('mark[aria-current]');
+  const y = hit?.getBoundingClientRect().top;
+  const visible = y >= top && y < rect.bottom ? hit : document.elementFromPoint(rect.left + rect.width / 2, (top + rect.bottom) / 2);
+  const blocks = 'p,li,h1,h2,h3,h4,h5,h6,pre,blockquote,tr';
+  const block = visible?.closest(blocks);
+  if (!block || !node.contains(block)) return;
+  return { index: Array.prototype.indexOf.call(node.querySelectorAll(blocks), block), top: block.getBoundingClientRect().top, blocks };
+}
 A.clearKnowledgeFind = () => {
   cancelScan();
   const node = root();
+  const anchor = readingAnchor(node);
   states.delete(surface(node));
   unmark(node);
   positions.clear();
@@ -179,6 +193,22 @@ A.clearKnowledgeFind = () => {
   S.ui.knowledgeFind = null;
   lastTarget = '';
   render();
+  const content = root();
+  const body = content?.closest('.knowledge-drawer-body');
+  if (!body) return;
+  body.tabIndex = -1;
+  body.focus({ preventScroll: true });
+  if (!anchor) return;
+  const block = content.querySelectorAll(anchor.blocks)[anchor.index];
+  const generation = revealGeneration;
+  let frames = 6;
+  function align() {
+    if (!block?.isConnected || revealGeneration !== generation) return;
+    const delta = block.getBoundingClientRect().top - anchor.top;
+    if (Math.abs(delta) > 1) body.scrollTop += delta;
+    if (--frames) revealFrame = requestAnimationFrame(align);
+  }
+  align();
 };
 export function refreshKnowledgeFind() {
   const find = S.ui.knowledgeFind,

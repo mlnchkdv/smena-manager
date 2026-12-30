@@ -122,6 +122,10 @@ test('reaudit reader matches range selection and personal views work in both lan
     await expect(page.locator('.knowledge-outline nav')).toBeVisible();
     await expect(page.locator('.knowledge-outline nav [data-a="viewKnowledgeHistory"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await page.locator('[data-a="clearKnowledgeFind"]').press('Enter');
+    await expect(page.locator('.knowledge-drawer-body')).toBeFocused();
+    await expect(page.locator('[data-knowledge-match]')).toHaveCount(0);
+    await expect(query).toHaveValue('n24needle');
     await page.locator('.knowledge-preview-edit').click();
     await selectEditorFormat(page, 'source');
     const input = page.locator('#knowledge-body');
