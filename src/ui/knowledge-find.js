@@ -180,7 +180,7 @@ function readingAnchor(node) {
   const blocks = 'p,li,h1,h2,h3,h4,h5,h6,pre,blockquote,tr';
   const block = visible?.closest(blocks);
   if (!block || !node.contains(block)) return;
-  return { index: Array.prototype.indexOf.call(node.querySelectorAll(blocks), block), top: block.getBoundingClientRect().top, blocks };
+  return { block, top: block.getBoundingClientRect().top };
 }
 A.clearKnowledgeFind = () => {
   cancelScan();
@@ -192,14 +192,15 @@ A.clearKnowledgeFind = () => {
   phraseMode = false;
   S.ui.knowledgeFind = null;
   lastTarget = '';
-  render();
-  const content = root();
-  const body = content?.closest('.knowledge-drawer-body');
+  // Keep the document and its measured content-visibility sections mounted.
+  // Rebuilding the drawer would reset the off-screen heights to estimates.
+  const body = node?.closest('.knowledge-drawer-body');
   if (!body) return;
+  body.querySelector(':scope > .knowledge-find')?.remove();
   body.tabIndex = -1;
   body.focus({ preventScroll: true });
   if (!anchor) return;
-  const block = content.querySelectorAll(anchor.blocks)[anchor.index];
+  const block = anchor.block;
   const generation = revealGeneration;
   let frames = 6;
   function align() {
