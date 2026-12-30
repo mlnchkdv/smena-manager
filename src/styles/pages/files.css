@@ -1607,6 +1607,42 @@
   }
 }
 
+.html-reader .html-reader-menu .file-preview-navigation {
+  display: none;
+}
+@media (max-width: 640px) {
+  .html-reader .html-reader-bar:has(.html-safe) > .file-preview-navigation {
+    display: none;
+  }
+  .html-reader .html-reader-menu .file-preview-navigation {
+    display: flex;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .html-reader .html-reader-bar #mt-filePreview:is(:focus, :not(:focus)) {
+    display: flex;
+    align-items: center;
+    max-height: 44px;
+    white-space: nowrap;
+    overflow: hidden;
+    font-size: var(--fs-sm);
+  }
+  .html-reader .html-reader-bar #mt-filePreview .split-title {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .html-reader .html-reader-bar #mt-filePreview .split-title > span {
+    display: inline;
+    white-space: nowrap;
+  }
+  .html-reader .html-safe {
+    flex: none;
+    font-size: 11px;
+  }
+}
 .html-safe {
   display: inline-flex;
   align-items: center;

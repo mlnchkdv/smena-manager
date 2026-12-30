@@ -432,7 +432,7 @@ export function filePreviewModal(m, H) {
       <button class="ibtn html-reader-fit" data-a="toggleHtmlWidth" aria-pressed="${!m.originalWidth}" title="${isRussian() ? 'По ширине' : 'Fit width'}" aria-label="${isRussian() ? 'По ширине' : 'Fit width'}" translate="no">${ic('maximize', 16)}<span>${isRussian() ? 'По ширине' : 'Fit width'}</span></button>
       <details class="ui-menu html-reader-menu" ${disclosureAttributes('html-reader:' + m.previewInstance)}><summary class="ibtn" aria-label="More actions" title="${tr('More actions')}">${ic('ellipsis', 18)}</summary><div>
       <p class="html-reader-name" translate="no">${esc(f.name)}</p>
-      ${m.interactiveHtml ? '' : modeButton}
+      ${m.interactiveHtml ? '' : navigation + modeButton}
       <button class="btn btn-ghost" data-a="htmlReaderStart" translate="no">${isRussian() ? 'В начало' : 'Start over'}</button>
       <p data-html-width-status translate="no">${m.originalWidth ? (isRussian() ? 'Исходная ширина' : 'Original width') : isRussian() ? 'По ширине' : 'Fit width'}</p>
       <strong translate="no">${m.interactiveHtml ? interactiveMode : safeMode}</strong><p id="html-reader-mode-help" translate="no">${hint}</p>${metadata}

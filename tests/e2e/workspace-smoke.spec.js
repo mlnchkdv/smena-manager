@@ -944,6 +944,7 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
     await page.locator(`[data-a="previewFile"][data-id="${file.id}"]:visible`).first().click();
     const frame = page.frameLocator('.html-reader iframe');
     await expect(frame.locator('h1')).toHaveText('Research / Исследования');
+    await expect.poll(() => page.locator('.html-reader-bar').evaluate(el => el.offsetHeight)).toBeLessThanOrEqual(54);
     for (const [width, height] of [
       [320, 640],
       [390, 844],
