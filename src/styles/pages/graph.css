@@ -931,6 +931,7 @@
   min-height: 32px;
   cursor: pointer;
 }
+.graph-return,
 .graph-detail-expand {
   display: none;
 }
@@ -1715,6 +1716,30 @@
   }
   .graph-result-identity > bdi + bdi {
     max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .graph-page:not(.is-focused) .graph-layout.has-detail:not(:has(.graph-list)):has(.graph-detail.is-expanded) {
+    position: relative;
+  }
+  .graph-page:not(.is-focused) .graph-layout.has-detail:not(:has(.graph-list)):has(.graph-detail.is-expanded) .graph-stage {
+    visibility: hidden;
+  }
+  .graph-page:not(.is-focused) .graph-layout.has-detail:not(:has(.graph-list)) .graph-detail.is-expanded {
+    position: absolute;
+    inset: 0;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .graph-page:not(.is-focused) .graph-detail .graph-detail-head .graph-detail-expand:has(.graph-return) {
+    width: auto;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .graph-page:not(.is-focused) .graph-return {
+    display: inline;
+    font-size: var(--fs-sm);
   }
 }
 

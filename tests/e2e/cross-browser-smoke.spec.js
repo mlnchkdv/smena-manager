@@ -940,6 +940,8 @@ test('graph search keeps the mobile drawing visible and exposes details on deman
     }
     await page.setViewportSize({ width: 320, height: 640 });
     await card.locator('.graph-detail-expand').click();
+    await expect(page.locator('.graph-stage')).toBeHidden();
+    await expect(card.locator('.graph-return')).toBeVisible();
     await page.locator('[data-k="graphView"][data-v="list"]').click();
     await expect(card).not.toHaveClass(/is-expanded/);
     const row = page.locator('.graph-list-item[aria-pressed=true]');
