@@ -2535,6 +2535,16 @@ test('PDF previews render pages locally without document scripts in Russian and 
       await zoom.click();
       await bar.locator('[data-scale="height"]').click();
       const fitHeight = await image.evaluate(el => el.getBoundingClientRect().height);
+      const centerError = () =>
+        image.evaluate(el => {
+          const region = el.closest('.file-preview-content');
+          return Math.abs(region.scrollLeft - (region.scrollWidth - region.clientWidth) / 2);
+        });
+      for (const target of [2, 1]) {
+        await bar.locator('[data-a="pdfPreviewPage"][data-page="' + target + '"]').click();
+        await expect(numberField).toHaveValue(String(target));
+        await expect.poll(centerError).toBeLessThan(2);
+      }
       await zoom.click();
       await bar.locator('[data-step="1"]').click();
       expect(await image.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(fitHeight);

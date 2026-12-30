@@ -259,7 +259,14 @@ export function mountPdfPreviews() {
     const slot = document.querySelector(`[data-pdf-canvas="${CSS.escape(modal.previewInstance)}"]`);
     if (slot && slot.firstChild !== state.canvas) {
       slot.replaceChildren(state.canvas);
-      if (!state.canvasMounted) performance.mark('smena:pdf:canvas-mounted');
+      if (!state.canvasMounted) {
+        performance.mark('smena:pdf:canvas-mounted');
+        const region = slot.closest('.file-preview-content');
+        if (region && state.pageCenter != null) {
+          region.scrollLeft = state.pageCenter * region.scrollWidth - region.clientWidth / 2;
+          state.pageCenter = null;
+        }
+      }
       state.canvasMounted = true;
     }
   }
@@ -275,6 +282,14 @@ async function showPdfPage(modal, state, number, refresh, worker) {
     worker,
     onPage({ canvas, page, pages }) {
       if (!current()) return false;
+      // Read before replacing the old canvas. Each page has a separate scroll key.
+      const region = state.canvas?.closest('.file-preview-content');
+      if (region?.clientWidth && modal.preview.page !== page) {
+        const centers = (state.pageCenters ??= new Map());
+        const center = (region.scrollLeft + region.clientWidth / 2) / region.scrollWidth;
+        centers.set(modal.preview.page, center);
+        state.pageCenter = centers.get(page) ?? center;
+      }
       if (state.canvas) state.canvas.width = state.canvas.height = 0;
       state.canvas = canvas;
       state.canvasMounted = false;
