@@ -1267,7 +1267,17 @@ handlers.A.pdfPreviewPage = el => {
     input.setAttribute('aria-invalid', String(invalid));
     if (invalid) input.focus();
   }
-  if (!invalid && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
+  if (invalid || modal.preview.loading || page === modal.preview.page) return;
+  const direction = el.dataset.pdfDirection;
+  const keepFocus = el === document.activeElement || el.contains(document.activeElement);
+  void changePdfPreviewPage(modal, page, render).then(() => {
+    if (!keepFocus || S.ui.modals.at(-1) !== modal || document.activeElement !== document.body) return;
+    const form = document.querySelector('.pdf-bar .file-reader-pages');
+    const target = direction
+      ? form?.querySelector(`[data-pdf-direction="${direction}"]:enabled`) || form?.querySelector('[data-pdf-direction]:enabled')
+      : form?.querySelector('input');
+    target?.focus({ preventScroll: true });
+  });
 };
 function syncPdfSteps(menu) {
   const image = menu.closest('.modal')?.querySelector('canvas.file-preview-image');

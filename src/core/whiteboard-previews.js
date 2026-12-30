@@ -16,6 +16,7 @@ let scope = '',
   running = 0,
   queue = [];
 const live = new Map();
+let pageFocus;
 const elements = () => [...document.querySelectorAll('[data-whiteboard-media]')];
 const nodeFor = id => whiteboardOf(currentWhiteboard()).nodes.find(node => node.id === id);
 export const whiteboardPreviewPage = (node, file = whiteboardMaterial(node)?.item) =>
@@ -42,6 +43,7 @@ function release(key) {
   cache.delete(key);
 }
 function reset() {
+  pageFocus = null;
   generation++;
   for (const key of cache.keys()) release(key);
   queue = [];
@@ -87,6 +89,15 @@ function paint(element, entry, page) {
   if (controls && state.pages) {
     controls.querySelector('[data-whiteboard-page-label]').textContent = state.page + ' / ' + state.pages;
     for (const button of controls.querySelectorAll('button')) button.disabled = Number(button.dataset.step) < 0 ? state.page <= 1 : state.page >= state.pages;
+  }
+  if (pageFocus?.id === element.dataset.whiteboardMedia && pageFocus.key === entry.key && pageFocus.page === page) {
+    const step = pageFocus.step;
+    pageFocus = null;
+    if (document.activeElement === document.body) {
+      const target =
+        controls?.querySelector(`button[data-step="${step}"]:enabled`) || controls?.querySelector('button:enabled') || element.querySelector('button');
+      target?.focus({ preventScroll: true });
+    }
   }
 }
 function paintEntry(entry, page) {
@@ -211,6 +222,7 @@ A.whiteboardMediaPage = el => {
   const state = cache.get(fileKey(source.item))?.pages.get(whiteboardPreviewPage(node));
   if (!state?.pages) return;
   const page = Math.max(1, Math.min(state.pages, state.page + (Number(el.dataset.step) < 0 ? -1 : 1)));
+  pageFocus = document.activeElement === el ? { key: fileKey(source.item), id: node.id, page, step: Number(el.dataset.step) } : null;
   rememberBoardPage(boardReadingKey(node, source.item), page);
   render();
 };
