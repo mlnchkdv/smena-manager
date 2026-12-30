@@ -1679,3 +1679,20 @@
   text-align: right;
   unicode-bidi: isolate;
 }
+
+/* Keep the inspector in flow so even keyboard-selected rows stay visible. */
+@media (max-width: 640px) {
+  .graph-page:not(.is-focused) .graph-layout.has-detail:has(.graph-list) {
+    grid-template-rows: minmax(132px, 1fr) auto;
+    gap: 6px;
+    min-height: 196px;
+  }
+  .graph-page:not(.is-focused) .graph-layout.has-detail:has(.graph-list) .graph-stage {
+    min-height: 0;
+  }
+  .graph-page:not(.is-focused) .graph-layout.has-detail:has(.graph-list) .graph-detail {
+    position: static;
+    max-width: 100%;
+    max-height: min(40dvh, max(110px, 100dvh - 460px));
+  }
+}

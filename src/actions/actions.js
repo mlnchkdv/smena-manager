@@ -442,6 +442,7 @@ A.set = el => {
   S.ui[k] = v;
   if (k === 'drawerTab') saveOpenTaskHistory();
   if (k === 'fileView') saveFilePreferences();
+  if (k === 'graphView' && v === 'list' && matchMedia('(max-width: 640px)').matches) S.ui.graphInspectorExpanded = false;
   if (k === 'calMode') saveCalendarMode(v);
   if (k === 'membersTab' || k === 'searchCat') S.ui.pop = null;
   render();
