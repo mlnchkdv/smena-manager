@@ -531,13 +531,14 @@ A.whiteboardSelect = (el, event) => {
   if (Date.now() < (s.tapOpenUntil || 0)) return;
   if (s.multiSelect || event?.shiftKey || event?.ctrlKey || event?.metaKey) toggleWhiteboardSelection(id);
   else selectNodes(s, [id]);
-  const fromLayers = el.closest?.('.whiteboard-layer-select') && !s.multiSelect && s.selected === id && matchMedia('(max-width:900px)').matches;
-  if (fromLayers) s.layersCompact = true;
+  const fromLayers = el.closest?.('.whiteboard-layer-select') && !s.multiSelect && s.selected === id;
+  if (fromLayers && matchMedia('(max-width:900px)').matches) s.layersCompact = true;
   render();
   if (fromLayers) {
-    document.querySelector('.whiteboard-layers-fold')?.focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      if (s === whiteboardState() && s.selected === id && s.layersCompact) focusWhiteboardCard(id);
+      if (s !== whiteboardState() || s.selected !== id || !s.layersOpen) return;
+      focusWhiteboardCard(id);
+      document.querySelector(`.whiteboard-card[data-board-id="${CSS.escape(id)}"] [data-board-drag]`)?.focus({ preventScroll: true });
     });
   }
 };
