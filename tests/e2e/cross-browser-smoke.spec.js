@@ -939,6 +939,7 @@ test('graph search keeps the mobile drawing visible and exposes details on deman
     await expect(card).not.toHaveClass(/is-expanded/);
     const row = page.locator('.graph-list-item[aria-pressed=true]');
     await expect(row).toBeVisible();
+    await expect.poll(() => card.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(584);
     await card.locator('.graph-detail-expand').click();
     await expect
       .poll(() => row.evaluate(el => el.getBoundingClientRect().bottom - document.querySelector('.graph-detail').getBoundingClientRect().top))
