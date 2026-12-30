@@ -266,7 +266,8 @@ test('post audit optional deadlines file preview navigation and collection contr
     await page.locator('.workspace-file-open').first().click();
     const title = await page.locator('.modal h2').innerText();
     await expect(page.locator('.file-preview-text')).toBeVisible();
-    await page.locator('[data-a="stepFilePreview"][data-direction="1"]').click();
+    await page.locator('[data-a="stepFilePreview"][data-direction="1"]').press('Enter');
+    await expect(page.locator('[data-a="stepFilePreview"][data-direction="-1"]')).toBeFocused();
     await expect(page.locator('.modal h2')).not.toHaveText(title);
     await expect(page.locator('.file-preview-text')).toBeVisible();
     await page.keyboard.press('ArrowLeft');

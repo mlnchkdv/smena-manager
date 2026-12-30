@@ -947,8 +947,19 @@ handlers.A.stepFilePreview = el => {
   const id = context.ids[context.ids.indexOf(m.file.id) + Number(el.dataset.direction)];
   const file = D().files.find(f => f.id === id);
   if (!file || !entityAllowed(D(), `file:${id}`, graphOptions(), true)) return;
-  S.ui.modals[S.ui.modals.length - 1] = { type: 'filePreview', file, tid: file.task, previewContext: context };
+  const next = { type: 'filePreview', file, tid: file.task, previewContext: context };
+  S.ui.modals[S.ui.modals.length - 1] = next;
   render();
+  requestAnimationFrame(() => {
+    if (S.ui.modals.at(-1) !== next || (document.activeElement !== document.body && document.activeElement !== el)) return;
+    const nav = document.querySelector('#mt-filePreview')?.closest('.modal');
+    const selector = '[data-a="stepFilePreview"]:enabled';
+    const target =
+      nav?.querySelector(selector + '[data-direction="' + Number(el.dataset.direction) + '"]') ||
+      nav?.querySelector(selector) ||
+      nav?.querySelector('#mt-filePreview');
+    target?.focus({ preventScroll: true });
+  });
 };
 handlers.A.chooseStoredFiles = async el => {
   const input = document.getElementById(el.dataset.picker);
