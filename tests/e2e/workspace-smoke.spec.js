@@ -2569,6 +2569,24 @@ test('PDF previews render pages locally without document scripts in Russian and 
       await expect(image.locator('xpath=ancestor::div[@data-kind="pdf"]')).toHaveAttribute('data-scale', 'page');
     }
 
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.locator('.pdf-bar .pdf-zoom > summary').click();
+    await readingMode.click();
+    const pan = page.locator('.pdf-reader .file-preview-content');
+    await pan.evaluate(el => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    const edge = await pan.evaluate(el => el.scrollWidth - el.clientWidth);
+    expect(edge).toBeGreaterThan(100);
+    for (const width of [390, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => pan.evaluate(el => el.clientWidth)).toBe(width);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
+    }
+    await expect.poll(() => pan.evaluate(el => el.scrollLeft)).toBeGreaterThanOrEqual(edge - 2);
+    await page.locator('.pdf-bar .pdf-zoom > summary').click();
+    await readingMode.click();
+    await page.setViewportSize({ width: 768, height: 844 });
     await page.locator('.modal [data-a="pdfPreviewPage"][data-page="2"]').click();
     await expect(page.locator('.modal [data-a="pdfPreviewPage"][data-page="3"]')).toBeDisabled({ timeout: 30000 });
     expect(await page.evaluate(() => globalThis.__pdfPreviewExecuted)).toBeUndefined();

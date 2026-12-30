@@ -264,10 +264,15 @@ function trackPdfCenter(region, state) {
   let width = region.clientWidth,
     height = region.clientHeight;
   const point = (state.pdfPoint ??= { x: 0.5, y: 0.5 });
+  // A resize can temporarily clamp a pan near the edge. Only user changes
+  // on the corresponding axis should replace the requested centre.
+  let appliedX, appliedY;
   function remember() {
     if (width !== region.clientWidth || height !== region.clientHeight) return;
-    if (region.scrollWidth > width) point.x = (region.scrollLeft + width / 2) / region.scrollWidth;
-    if (region.scrollHeight > height) point.y = (region.scrollTop + height / 2) / region.scrollHeight;
+    if (region.scrollWidth > width && region.scrollLeft !== appliedX) point.x = (region.scrollLeft + width / 2) / region.scrollWidth;
+    if (region.scrollHeight > height && region.scrollTop !== appliedY) point.y = (region.scrollTop + height / 2) / region.scrollHeight;
+    appliedX = region.scrollLeft;
+    appliedY = region.scrollTop;
   }
   const observer = new ResizeObserver(() => {
     if (!region.isConnected || !region.clientWidth || !region.clientHeight) return;
@@ -276,6 +281,8 @@ function trackPdfCenter(region, state) {
     height = region.clientHeight;
     if (region.scrollWidth > width) region.scrollLeft = point.x * region.scrollWidth - width / 2;
     if (region.scrollHeight > height) region.scrollTop = point.y * region.scrollHeight - height / 2;
+    appliedX = region.scrollLeft;
+    appliedY = region.scrollTop;
   });
   region.addEventListener('scroll', remember, { passive: true });
   observer.observe(region);
