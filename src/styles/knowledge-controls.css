@@ -1037,8 +1037,25 @@
   color: var(--accent);
 }
 @media (max-width: 540px) {
+  .knowledge-find {
+    flex-wrap: wrap;
+  }
   .knowledge-find > .trunc {
-    display: none;
+    order: 1;
+    flex: 1 1 70px;
+    color: var(--text-2);
+    padding-inline: 4px;
+  }
+  .knowledge-find > .ibtn {
+    order: 2;
+  }
+  .knowledge-find:not(:has([data-a='toggleKnowledgePhrase'])) > .trunc {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .knowledge-find [data-a='toggleKnowledgePhrase'] {
+    max-width: 90px;
+    white-space: normal;
   }
   .knowledge-find [data-knowledge-find-count] {
     flex: 1;
@@ -1055,7 +1072,7 @@
 }
 @media (max-width: 420px) {
   .knowledge-find:has([data-a='toggleKnowledgePhrase']) [data-knowledge-find-count] {
-    flex-basis: calc(100% - 85px);
+    flex-basis: calc(100% - 95px);
   }
   .knowledge-find:has([data-a='toggleKnowledgePhrase']) {
     justify-content: flex-end;
