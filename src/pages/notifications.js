@@ -39,7 +39,7 @@ export function pageNotifications() {
         value: f,
         items: [
           ['all', 'All', unread + read],
-          ['unread', 'Unread', unread],
+          ['unread', 'Unread', unread, isRussian() ? 'Новые' : 'Unread'],
         ],
       })}
       <details class="ui-menu notification-actions"><summary class="ibtn" aria-label="Notification actions" title="Notification actions">${ic('ellipsis', 16)}</summary><div><button class="btn btn-ghost" data-a="markAllRead" ${unread ? '' : 'disabled'}>${ic('check-check', 14)}Mark all as read</button>

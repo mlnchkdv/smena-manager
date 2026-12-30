@@ -86,6 +86,36 @@
 .notifications-page .ph .acts > .seg {
   margin-right: auto;
 }
+.seg .seg-short-label {
+  display: none;
+}
+@media (max-width: 390px) {
+  .notifications-page .ph .acts:has(.notification-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+    gap: 4px;
+  }
+  .notifications-page .ph .acts > .seg {
+    max-width: 100%;
+    gap: 0;
+  }
+  .notifications-page .ph .acts > .seg button {
+    min-height: 44px;
+    gap: 3px;
+    padding-inline: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .notifications-page .ph .acts > .seg .seg-short-label {
+    display: inline;
+  }
+  .notifications-page .ph .acts > .seg .seg-full-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .notification-actions {
   position: relative;
   z-index: var(--z-selection);
