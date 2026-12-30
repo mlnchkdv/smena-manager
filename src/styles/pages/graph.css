@@ -1318,8 +1318,14 @@
     width: auto;
     min-width: 44px;
   }
-  .graph-page .graph-stage:not(:has(.graph-list)) .graph-surface {
-    min-height: 280px;
+  .graph-page:not(.is-focused) .graph-layout.has-detail:not(:has(.graph-list)) {
+    /* On phones the inspector is fixed and its space is already reserved. */
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+  }
+  .graph-page:not(.is-focused) .graph-layout.has-detail .graph-stage:not(:has(.graph-list)) {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
   }
   .graph-page:not(.is-focused):not(:has(.graph-toolbar.options-open)) .graph-controls button:not(.graph-touch-control):not([data-command='fit']) {
     display: none;

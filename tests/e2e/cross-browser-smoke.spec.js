@@ -916,6 +916,16 @@ test('graph search keeps the mobile drawing visible and exposes details on deman
       await expect
         .poll(() => card.evaluate(el => el.getBoundingClientRect().top - document.querySelector('#knowledge-graph-canvas').getBoundingClientRect().top))
         .toBeGreaterThanOrEqual(200);
+      await expect
+        .poll(() =>
+          card.evaluate(el => {
+            const stage = document.querySelector('.graph-stage').getBoundingClientRect();
+            const drawing = document.querySelector('.graph-surface').getBoundingClientRect();
+            const gap = el.getBoundingClientRect().top - stage.bottom;
+            return drawing.bottom <= stage.bottom + 1 && gap >= 0 && gap <= 20;
+          }),
+        )
+        .toBe(true);
       const toggle = card.locator('.graph-detail-expand');
       await toggle.click();
       await expect(card.locator('[data-a="openRelatedEntity"]')).toBeVisible();
