@@ -31,7 +31,7 @@ export function whiteboardLayersPanel(board, state, editable) {
             : ''
       }
       ${editable && !layer.locked ? `<button type="button" class="ibtn whiteboard-layer-handle" data-layer-handle="${esc(layer.id)}" aria-describedby="whiteboard-layer-help" aria-label="${T('Reorder layer', 'Переместить слой')} · ${label}">${ic('grip-vertical', 18)}</button>` : ''}
-      ${active && whiteboardLabel(node).length > 14 ? `<details class="layer-full-name"><summary>${T('Full name', 'Полное название')}</summary><p translate="no">${label}</p></details>` : ''}
+      ${active && whiteboardLabel(node).length > 14 ? `<details class="layer-full-name"><summary aria-label="${T('Full name', 'Полное название')}" title="${T('Full name', 'Полное название')}"><span>${T('Full name', 'Полное название')}</span>${ic('info', 16)}</summary><p translate="no">${label}</p></details>` : ''}
     </li>`;
   });
   return `<aside class="whiteboard-layers-panel ${state.layersCompact ? 'is-compact' : ''}" id="whiteboard-layers-panel" data-whiteboard-layers aria-labelledby="whiteboard-layers-title">
