@@ -309,3 +309,16 @@
   min-width: 0;
   text-align: start;
 }
+
+@media (min-width: 641px) and (max-width: 900px), (min-width: 641px) and (any-pointer: coarse) {
+  .tlist .trow .c-meta button.pillbtn,
+  .member-mobile-meta button.pillbtn,
+  .tlist .trow .task-check-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .tlist .trow:has(.c-meta button.pillbtn) {
+    height: auto;
+    min-height: 52px;
+  }
+}
