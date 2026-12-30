@@ -1,3 +1,4 @@
+import { rememberBoardPage } from './board-reading.js';
 import { downloadWorkspaceFile, mediaContentUrl, getSessionGeneration, getSessionToken, getActiveWorkspace } from './api.js';
 import { S, canSee, proj } from './store.js';
 import { filePreviewPolicy } from '../shared/file-preview-policy.js';
@@ -298,6 +299,7 @@ async function showPdfPage(modal, state, number, refresh, worker) {
       canvas.setAttribute('aria-label', modal.file.name);
       canvas.setAttribute('translate', 'no');
       modal.preview = { kind: 'pdf', page, pages };
+      rememberBoardPage(modal.boardPdfKey, page);
       refresh();
       return true;
     },

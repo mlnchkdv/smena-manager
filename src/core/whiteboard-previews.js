@@ -1,5 +1,5 @@
 import { A } from '../actions/actions.js';
-import { currentWhiteboard, whiteboardMaterial, whiteboardScope, whiteboardState, wbText as T } from './whiteboard-state.js';
+import { currentWhiteboard, whiteboardMaterial, whiteboardScope, boardReadingKey, wbText as T } from './whiteboard-state.js';
 import { downloadWorkspaceFile } from './api.js';
 import { filePreviewPolicy } from '../shared/file-preview-policy.js';
 import { imagePreviewSize } from './file-preview.js';
@@ -8,6 +8,7 @@ import { whiteboardOf } from '../shared/project-whiteboard.js';
 import { WHITEBOARD_PDF_PAGE_BATCH } from '../shared/whiteboard-pdf-pages.js';
 import { render } from '../shell/render.js';
 
+import { boardReadingPage, rememberBoardPage } from './board-reading.js';
 const cache = new Map();
 let scope = '',
   generation = 0,
@@ -17,7 +18,8 @@ let scope = '',
 const live = new Map();
 const elements = () => [...document.querySelectorAll('[data-whiteboard-media]')];
 const nodeFor = id => whiteboardOf(currentWhiteboard()).nodes.find(node => node.id === id);
-export const whiteboardPreviewPage = node => (!node.media?.fixed && whiteboardState().mediaPages?.[node.id]) || node.media?.page || 1;
+export const whiteboardPreviewPage = (node, file = whiteboardMaterial(node)?.item) =>
+  (!node.media?.fixed && file && boardReadingPage(boardReadingKey(node, file))) || node.media?.page || 1;
 const fileKey = file => JSON.stringify([file.id, file.storageFileId || file.storageName, file.bytes, file.mimeType]);
 export async function whiteboardPdfPageCount(file, signal) {
   const policy = filePreviewPolicy(file);
@@ -209,9 +211,7 @@ A.whiteboardMediaPage = el => {
   const state = cache.get(fileKey(source.item))?.pages.get(whiteboardPreviewPage(node));
   if (!state?.pages) return;
   const page = Math.max(1, Math.min(state.pages, state.page + (Number(el.dataset.step) < 0 ? -1 : 1)));
-  const view = whiteboardState();
-  view.mediaPages ||= {};
-  view.mediaPages[node.id] = page;
+  rememberBoardPage(boardReadingKey(node, source.item), page);
   render();
 };
 A.whiteboardRetryMedia = el => {

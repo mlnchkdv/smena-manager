@@ -855,6 +855,7 @@ handlers.A.previewFile = async el => {
         type: 'filePreview',
         file: f,
         initialPage: position.page,
+        boardPdfKey: el.boardPdfKey,
         initialTime: position.seconds,
         tid: f.task,
         previewContext: {

@@ -19,6 +19,26 @@ export function whiteboardNavigationMode(state) {
   if (!state.focus) return state.navigationMode;
   return state.focusNavigationMode || (state.navigationMode === 'pan' ? 'pan' : 'move');
 }
+export function boardReadingKey(node, file) {
+  return (
+    'smena:board-pdf:' +
+    JSON.stringify([
+      S.ui.currentUser?.id,
+      D().me,
+      S.ui.activeWorkspace,
+      D().ws.id || D().ws.url,
+      S.ui.route,
+      S.ui.params.id,
+      node.id,
+      node.media?.page,
+      file.id,
+      file.storageFileId,
+      file.storageName,
+      file.updatedAt,
+      file.bytes,
+    ])
+  );
+}
 let state;
 window.addEventListener('smena:device-view-reset', event => {
   if (state && localViewResetApplies(event, 'other')) Object.assign(state, { minimap: false, resizeAspect: false, resizeGuides: true, collapsedGroups: {} });

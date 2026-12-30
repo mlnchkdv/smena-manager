@@ -1,5 +1,7 @@
 import { ic } from '../core/icons.js';
 import { whiteboardShapePicker } from '../ui/whiteboard-shape-picker.js';
+import { boardReadingPage } from '../core/board-reading.js';
+import { boardReadingKey } from '../core/whiteboard-state.js';
 import { syncWhiteboardPreviews, whiteboardPreviewPage } from '../core/whiteboard-previews.js';
 import { resizedWhiteboardNode, snapWhiteboardResize } from '../shared/whiteboard-resize.js';
 import { resizeWhiteboardGroup, groupResizeNodes } from '../shared/whiteboard-group-resize.js';
@@ -416,8 +418,10 @@ A.whiteboardOpenMedia = el => {
     source = node && whiteboardMaterial(node);
   if (source?.kind !== 'file') return;
   const position = whiteboardMediaPosition(source.item, node.media);
-  const page = position.kind === 'pdf' ? whiteboardPreviewPage(node) : null;
+  const pdfKey = position.kind === 'pdf' ? boardReadingKey(node, source.item) : undefined;
+  const page = pdfKey ? (el.dataset.resume && boardReadingPage(pdfKey)) || whiteboardPreviewPage(node, source.item) : null;
   A.previewFile({
+    boardPdfKey: pdfKey,
     dataset: {
       id: source.id,
       ...(page ? { page: String(page) } : {}),
