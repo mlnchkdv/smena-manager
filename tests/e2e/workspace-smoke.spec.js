@@ -3047,6 +3047,8 @@ test('layers reveal the full name and zoom returns to the previous board camera'
       await page.locator('[data-a="whiteboardFit"]').click();
       const world = page.locator('.whiteboard-world');
       const previous = await world.evaluate(el => el.style.transform);
+      await expect(page.locator('.board-camera-action')).toHaveCSS('position', /static|relative/);
+      expect(await page.locator('.whiteboard-navigation').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await page.locator('.board-camera-action').click();
       await expect(page.locator('.board-camera-action')).toHaveAttribute('data-a', 'whiteboardReturnOverview');
       await expect.poll(() => world.evaluate(el => el.style.transform)).not.toBe(previous);

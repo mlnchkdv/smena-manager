@@ -1681,14 +1681,18 @@
   container-type: inline-size;
 }
 @container (max-width:336px) {
-  .whiteboard-stage .whiteboard-navigation .board-camera-action {
-    position: absolute;
-    bottom: 60px;
-    right: 8px;
-    z-index: 4;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+  .project-whiteboard .whiteboard-stage > .whiteboard-navigation:has(.board-camera-action) {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    width: 100%;
+    gap: 0;
+    padding-inline: 0;
+  }
+  .project-whiteboard .whiteboard-stage > .whiteboard-navigation:has(.board-camera-action) > button {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 0;
   }
 }
 .whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='group'] .whiteboard-drag strong {
