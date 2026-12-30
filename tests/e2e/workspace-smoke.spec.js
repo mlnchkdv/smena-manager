@@ -2548,7 +2548,7 @@ test('PDF previews render pages locally without document scripts in Russian and 
       await zoom.click();
       await bar.locator('[data-step="1"]').click();
       expect(await image.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(fitHeight);
-      await zoom.click();
+      await expect(bar.locator('.pdf-scale-steps output')).toHaveText(/%$/);
       await bar.locator('[data-scale="page"]').click();
       await expect(image.locator('xpath=ancestor::div[@data-kind="pdf"]')).toHaveAttribute('data-scale', 'page');
     }

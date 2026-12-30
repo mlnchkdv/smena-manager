@@ -1266,6 +1266,22 @@ handlers.A.pdfPreviewPage = el => {
   }
   if (!invalid && page !== modal.preview.page) void changePdfPreviewPage(modal, page, render);
 };
+function syncPdfSteps(menu) {
+  const image = menu.closest('.modal')?.querySelector('canvas.file-preview-image');
+  if (!image?.width || !image.height) return;
+  const rect = image.getBoundingClientRect();
+  const ratio = Math.min(rect.width / image.width, rect.height / image.height);
+  menu.querySelector('output').textContent = menu.querySelector('.pdf-zoom-label').textContent;
+  menu.querySelector('[data-step="-1"]').disabled = ratio <= 0.25 + 0.5 / image.width;
+  menu.querySelector('[data-step="1"]').disabled = ratio >= 4 - 0.5 / image.width;
+}
+document.addEventListener(
+  'toggle',
+  event => {
+    if (event.target.matches?.('.pdf-zoom[open]')) syncPdfSteps(event.target);
+  },
+  true,
+);
 function closePdfZoom(button) {
   const menu = button.closest('.pdf-zoom');
   if (!menu) return;
@@ -1305,8 +1321,12 @@ function scalePdf(region, scale, step, point) {
   const next = image.getBoundingClientRect();
   region.scrollLeft = step ? region.scrollLeft + next.left + u * next.width - x : (region.scrollWidth - region.clientWidth) / 2;
   region.scrollTop = step ? region.scrollTop + next.top + v * next.height - y : 0;
-  if (point) menu.querySelector('.pdf-zoom-label').textContent = modal.pdfPercent + '%';
-  else closePdfZoom(menu.querySelector('summary'));
+  if (step) {
+    menu.querySelector('.pdf-zoom-label').textContent = modal.pdfPercent + '%';
+    syncPdfSteps(menu);
+    if (menu.open && menu.querySelector('[data-step="' + step + '"]').disabled)
+      menu.querySelector('[data-step="' + -step + '"]').focus({ preventScroll: true });
+  } else closePdfZoom(menu.querySelector('summary'));
 }
 document.addEventListener('dblclick', event => {
   const region = event.target.closest?.('.pdf-reader [data-kind="pdf"]');

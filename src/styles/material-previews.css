@@ -266,7 +266,20 @@
 
 .pdf-scale-steps {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  grid-template-columns: 44px 1fr 44px;
+}
+.pdf-scale-steps output {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pdf-scale-steps button {
+  grid-row: 1;
+}
+.pdf-scale-steps button:disabled {
+  opacity: 0.45;
 }
 .pdf-zoom .pdf-scale .pdf-scale-steps .btn {
   justify-content: center;
