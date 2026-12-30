@@ -1505,8 +1505,22 @@ function runConditions(record) {
 function experimentOverview(record, editing) {
   const { data } = record;
   const overview = state().runOverview;
-  const definition = ['hypothesis', 'baseline', 'criterion'];
-  return `<section class="research-experiment-overview" aria-label="${rw('Experiment overview', 'Обзор эксперимента')}">${overview?.counts.planned ? `<strong class="research-plan-total">${rw('Planned', 'Запланировано')} · ${overview.counts.planned}</strong>` : ''}<div class="research-actions">${overview?.nextId ? `<button class="btn btn-primary" data-a="researchOpen" data-id="${esc(overview.nextId)}">${rw('Open next run', 'Открыть следующий запуск')}</button>` : ''}${editing ? `<button class="btn ${overview?.nextId ? 'btn-secondary' : 'btn-primary'}" data-a="researchNew" data-kind="run">${rw('Plan run', 'Запланировать запуск')}</button>` : ''}<button class="btn btn-ghost" data-a="researchExperimentRuns">${rw('All runs', 'Все запуски')}</button></div><dl class="research-properties">${definition.map(key => `<div><dt>${rw(...RESEARCH_QUESTION_LABELS[key])}</dt><dd>${esc(data[key] || rw('To be defined', 'Нужно указать'))}</dd></div>`).join('')}</dl>${overview ? `<details class="research-technical" ${researchDisclosure(record, 'counts')}><summary>${rw('Run summary', 'Сводка запусков')}</summary>${overview ? `<dl class="research-run-counts">${['planned', 'running', 'completed', 'failed', 'cancelled'].map(value => `<div><dt>${esc(researchState(value))}</dt><dd>${overview.counts[value] || 0}</dd></div>`).join('')}</dl>` : ''}</details>` : ''}</section>`;
+  const fields = keys =>
+    `<dl class="research-properties">${keys.map(key => `<div><dt>${rw(...RESEARCH_QUESTION_LABELS[key])}</dt><dd>${esc(data[key] || rw('To be defined', 'Нужно указать'))}</dd></div>`).join('')}</dl>`;
+  const plan = editing
+    ? `<button class="btn ${overview?.nextId ? 'btn-ghost' : 'btn-primary'}" data-a="researchNew" data-kind="run">${rw('Plan run', 'Запланировать запуск')}</button>`
+    : '';
+  const allRuns = `<button class="btn btn-ghost" data-a="researchExperimentRuns">${rw('All runs', 'Все запуски')}</button>`;
+  const runActions = overview?.nextId
+    ? `<button class="btn btn-primary" data-a="researchOpen" data-id="${esc(overview.nextId)}">${rw('Open next run', 'Открыть следующий запуск')}</button>
+      <details class="ui-menu research-run-menu"><summary class="ibtn" aria-label="${rw('Run actions', 'Действия с запусками')}" title="${rw('Run actions', 'Действия с запусками')}">${ic('ellipsis', 16)}</summary><div>${plan}${allRuns}</div></details>`
+    : plan + allRuns;
+  return `<section class="research-experiment-overview" aria-label="${rw('Experiment overview', 'Обзор эксперимента')}">
+    ${fields(['hypothesis', 'criterion'])}
+    ${overview?.counts.planned ? `<strong class="research-plan-total">${rw('Planned', 'Запланировано')} · ${overview.counts.planned}</strong>` : ''}
+    <div class="research-actions">${runActions}</div>
+    ${fields(['baseline'])}
+    ${overview ? `<details class="research-technical" ${researchDisclosure(record, 'counts')}><summary>${rw('Run summary', 'Сводка запусков')}</summary>${overview ? `<dl class="research-run-counts">${['planned', 'running', 'completed', 'failed', 'cancelled'].map(value => `<div><dt>${esc(researchState(value))}</dt><dd>${overview.counts[value] || 0}</dd></div>`).join('')}</dl>` : ''}</details>` : ''}</section>`;
 }
 function details(record, canEdit) {
   const data = record.data;

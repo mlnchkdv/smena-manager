@@ -486,3 +486,35 @@
     padding-inline: 3px;
   }
 }
+
+.research-experiment-overview .research-run-menu > summary {
+  width: 44px;
+  height: 44px;
+}
+.research-experiment-overview .research-run-menu > div {
+  width: min(232px, calc(100vw - 32px));
+}
+.research-experiment-overview .research-run-menu button {
+  min-height: 44px;
+  white-space: normal;
+}
+@media (max-width: 640px) {
+  .research-experiment-overview > .research-properties {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .research-experiment-overview > .research-properties > div {
+    gap: 2px;
+  }
+  .research-experiment-overview > .research-actions:has(.research-run-menu) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 4px;
+    margin-block: 4px 10px;
+  }
+  .research-experiment-overview > .research-actions > .btn {
+    min-height: 44px;
+    white-space: normal;
+    height: auto;
+  }
+}
