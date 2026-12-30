@@ -393,7 +393,6 @@ function fileReadingControls(modal) {
     <span class="hint num">${ru ? 'из' : 'of'} ${pages}</span>
     <button class="ibtn" aria-label="${ru ? 'Перейти' : 'Go'}" title="${ru ? 'Перейти' : 'Go'}" type="submit" ${loading ? 'disabled' : ''}>${ic('check', 16)}</button>
     ${step(1, ru ? 'Следующая страница' : 'Next page')}
-    <span role="alert" id="pdf-page-error" class="bad" ${modal.pdfPageInvalid ? '' : 'hidden'}>${ru ? `Введите страницу от 1 до ${pages}` : `Enter a page from 1 to ${pages}`}</span>
   </form>${zoom}`;
 }
 
@@ -461,6 +460,7 @@ export function filePreviewModal(m, H) {
       ${metadata}${fileActions}${related}</div></details>
       <button class="ibtn html-reader-close" data-a="closeModal" aria-label="Close" title="${tr('Close')}">${ic('x', 18)}</button>
       </header>
+      <span role="alert" id="pdf-page-error" class="bad" translate="no" ${m.pdfPageInvalid ? '' : 'hidden'}>${isRussian() ? `Введите страницу от 1 до ${preview.pages}` : `Enter a page from 1 to ${preview.pages}`}</span>
       <div class="pdf-reader">
       <div class="pdf-progress" role="status" translate="no">${preview.loading ? (isRussian() ? `Открываем ${preview.pendingPage} из ${preview.pages}…` : `Opening ${preview.pendingPage} of ${preview.pages}…`) : preview.pageFailed ? (isRussian() ? 'Страница не загрузилась. Повторите переход.' : 'Page could not load. Try again.') : ''}</div>
       <div class="file-preview-content" data-kind="pdf" style="--pdf-width:${m.pdfWidth || 0}px" data-scale="${m.pdfScale || 'page'}" data-actual-size="${!!m.actualSize}" data-keep="file-reading:${esc(m.previewInstance)}:${preview.page}" tabindex="0" role="region" aria-label="${isRussian() ? 'Предпросмотр файла' : 'File preview'}" aria-busy="${Boolean(preview.loading)}">${content}</div>

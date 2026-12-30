@@ -231,7 +231,8 @@
   margin-inline: auto;
 }
 #pdf-page-error {
-  flex-basis: 100%;
+  flex: none;
+  padding: 4px 8px;
   font-size: var(--fs-sm);
   text-align: center;
   overflow-wrap: anywhere;
@@ -337,9 +338,5 @@
     grid-column: 3;
     grid-row: 2;
     font-size: 12px;
-  }
-  .pdf-controls .file-reader-pages #pdf-page-error {
-    grid-row: 3;
-    grid-column: 1/-1;
   }
 }

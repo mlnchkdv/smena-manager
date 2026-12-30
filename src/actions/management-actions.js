@@ -1263,7 +1263,7 @@ handlers.IN.pdfPageDraft = el => {
   modal.pdfPageDraft = el.value;
   modal.pdfPageInvalid = false;
   el.removeAttribute('aria-invalid');
-  el.form.querySelector('#pdf-page-error').hidden = true;
+  document.getElementById('pdf-page-error').hidden = true;
 };
 handlers.A.pdfPreviewPage = el => {
   const modal = S.ui.modals.at(-1);
@@ -1274,7 +1274,7 @@ handlers.A.pdfPreviewPage = el => {
   modal.pdfPageInvalid = invalid;
   modal.pdfPageDraft = invalid ? input?.value : undefined;
   if (input) {
-    el.querySelector('#pdf-page-error').hidden = !invalid;
+    document.getElementById('pdf-page-error').hidden = !invalid;
     input.setAttribute('aria-invalid', String(invalid));
     if (invalid) input.focus();
   }
