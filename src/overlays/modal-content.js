@@ -419,9 +419,9 @@ export function filePreviewModal(m, H) {
   const related = `${m.tid ? `<div class="row faint" style="font-size:12.5px">${ic('link', 13)}${tr('Attached to')} <button class="link" data-a="openTask" data-id="${m.tid}">${esc(task(m.tid)?.title)}</button></div>` : ''}<details class="file-preview-relations"><summary>Related materials</summary>${relationsPanel(`file:${f.id}`)}</details>`;
   if (preview.kind === 'html') {
     const action = m.interactiveHtml ? (isRussian() ? 'Выключить скрипты' : 'Disable scripts') : isRussian() ? 'Включить скрипты' : 'Enable scripts';
-    const modeButton = `<button type="button" id="html-reader-mode" class="btn btn-ghost html-reader-mode" data-a="toggleHtmlInteraction" data-id="${esc(f.id)}" aria-label="${m.interactiveHtml ? interactiveMode : safeMode}. ${action}" aria-describedby="html-reader-mode-help" title="${action}" translate="no">${ic(m.interactiveHtml ? 'code' : 'shield-check', 15)}${action}${m.interactiveHtml ? '' : '…'}</button>`;
     const safeMode = isRussian() ? 'Безопасный режим' : 'Safe mode';
     const interactiveMode = isRussian() ? 'Интерактивный режим' : 'Interactive mode';
+    const modeButton = `<button type="button" id="html-reader-mode" class="btn btn-ghost html-reader-mode" data-a="toggleHtmlInteraction" data-id="${esc(f.id)}" aria-label="${m.interactiveHtml ? interactiveMode : safeMode}. ${action}" aria-describedby="html-reader-mode-help" title="${action}" translate="no">${ic(m.interactiveHtml ? 'code' : 'shield-check', 15)}${action}${m.interactiveHtml ? '' : '…'}</button>`;
     const hint = isRussian()
       ? 'В безопасном режиме скрипты отключены. Интерактивный режим запускает встроенные скрипты файла. Включайте его только для файлов из доверенного источника.'
       : 'Safe mode keeps scripts off. Interactive mode runs scripts embedded in the file. Use it only for files from a trusted source.';
