@@ -294,6 +294,10 @@ test('standalone whiteboards create save archive retain legacy access and fit bo
   await waitForSaved(page);
   await page.reload();
   await expect(page.locator('.whiteboard-card-content')).toHaveText('Saved outside projects');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const camera = page.locator('.whiteboard-navigation:has(.board-camera-action)');
+  await expect(camera).toBeVisible();
+  expect(await camera.evaluate(el => Math.min(...Array.from(el.children, button => button.getBoundingClientRect().width)))).toBeGreaterThanOrEqual(40);
   await page.setViewportSize({ width: 844, height: 390 });
   await revealBoardControl(page, '[data-a="whiteboardToggleFocus"]');
   const focusBox = await page.locator('.project-whiteboard.is-focused').boundingBox();
