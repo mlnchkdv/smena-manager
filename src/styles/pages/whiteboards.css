@@ -621,7 +621,9 @@
   .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-primary-tools {
     display: contents;
   }
-  .whiteboard-page .project-whiteboard[data-has-selection='true'] :is(.whiteboard-mobile-view, .whiteboard-add > summary span) {
+  .whiteboard-page .project-whiteboard[data-has-selection='true']:not(:has(.whiteboard-outline)) .whiteboard-mobile-view,
+  .whiteboard-page .project-whiteboard[data-has-selection='true']:has(.whiteboard-outline) .whiteboard-mobile-view [data-view='list'],
+  .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-add > summary span {
     display: none;
   }
   .whiteboard-page .project-whiteboard[data-has-selection='true'] .whiteboard-add > summary,

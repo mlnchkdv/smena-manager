@@ -87,6 +87,9 @@ A.whiteboardToggleOutline = el => {
   const view = el?.dataset.view;
   const outline = view ? view === 'list' : !state.outline;
   if (outline === !!state.outline) return;
+  if (!outline && state.selected && document.querySelector('.whiteboard-outline')) {
+    return A.whiteboardLocate({ dataset: { id: state.selected, keepSelection: 'true' } });
+  }
   state.outline = outline;
   render();
   const selector = view ? `.whiteboard-mobile-view [data-view="${view}"]` : '.whiteboard-view-toggle';
@@ -237,7 +240,7 @@ export function projectWhiteboard(project) {
   const mobileView = state.presentationId
     ? ''
     : `<div class="seg whiteboard-mobile-view" role="group" aria-label="${T('Whiteboard view', 'Вид холста')}">
-      <button type="button" data-a="whiteboardToggleOutline" data-view="canvas" class="${state.outline ? '' : 'on'}" aria-pressed="${!state.outline}">${ic('layout-dashboard', 15)}${T('Whiteboard', 'Холст')}</button>
+      <button type="button" data-a="whiteboardToggleOutline" data-view="canvas" class="${state.outline ? '' : 'on'}" aria-pressed="${!state.outline}">${ic('layout-dashboard', 15)}${state.outline && state.selected ? T('Back to board', 'На холст') : T('Whiteboard', 'Холст')}</button>
       <button type="button" data-a="whiteboardToggleOutline" data-view="list" class="${state.outline ? 'on' : ''}" aria-pressed="${!!state.outline}">${ic('list', 15)}${T('Cards', 'Карточки')}</button>
     </div>`;
   const addMenu = editable
