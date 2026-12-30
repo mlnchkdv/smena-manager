@@ -533,6 +533,17 @@
     white-space: nowrap;
   }
 }
+.drawer.knowledge-drawer .knowledge-drawer-body:has(> .knowledge-find) {
+  padding-block-start: 0;
+  scroll-padding-block-start: 68px;
+}
+.knowledge-drawer-body:has(> .knowledge-find) > .knowledge-match-details {
+  padding-block-start: 8px;
+}
+.knowledge-drawer-body > .knowledge-find {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
 .knowledge-find {
   position: sticky;
   top: 0;
@@ -990,7 +1001,7 @@
   min-width: 0;
 }
 .knowledge-quick-content mark[data-knowledge-match] {
-  scroll-margin-block-start: 78px;
+  scroll-margin-block-start: 10px;
 }
 @media (max-width: 768px) {
   .knowledge-preview-position .knowledge-counter-label {
