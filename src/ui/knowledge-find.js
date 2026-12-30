@@ -16,6 +16,7 @@ let states = new WeakMap(),
 // Positions live only for the current search and session, never in the note.
 const positions = new Map();
 let lastScope = '';
+let phraseMode = false;
 function rememberMatch(find) {
   if (!find.positionKey) return;
   if (positions.size >= 60) positions.delete(positions.keys().next().value);
@@ -114,8 +115,12 @@ export function knowledgeFind(markup, noteId, version) {
   const find = S.ui.knowledgeFind;
   if (!current(find) || !parseKnowledgeQuery(find.query).terms.length) return { markup, bar: '' };
   const scope = JSON.stringify([find.owner, find.workspace, find.query, S.ui.knowledgeSearchEpoch]);
-  if (lastScope !== scope) positions.clear();
-  lastScope = scope;
+  if (lastScope !== scope) {
+    positions.clear();
+    phraseMode = false;
+    lastScope = scope;
+  }
+  find.phrase ??= phraseMode;
   const words = parseKnowledgeQuery(find.query).terms.filter(Boolean);
   const showPhrase = words.length > 1 && words.length <= 16 && find.query.trim().toLowerCase().replace(/\s+/gu, ' ') === words.join(' ').toLowerCase();
   if (!showPhrase) find.phrase = false;
@@ -132,6 +137,7 @@ A.toggleKnowledgePhrase = () => {
   if (!current(find)) return;
   cancelScan();
   find.phrase = !find.phrase;
+  phraseMode = find.phrase;
   lastTarget = '';
   render();
   document.querySelector('.knowledge-find [data-a="toggleKnowledgePhrase"]')?.focus({ preventScroll: true });
@@ -159,6 +165,7 @@ A.clearKnowledgeFind = () => {
   states.delete(surface(node));
   unmark(node);
   positions.clear();
+  phraseMode = false;
   S.ui.knowledgeFind = null;
   lastTarget = '';
   render();
