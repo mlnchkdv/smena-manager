@@ -669,6 +669,19 @@
     overflow-wrap: anywhere;
   }
 }
+.files-page :is(.workspace-file-name .trunc, .workspace-file-grid .fn):has(.has-version) {
+  display: block;
+  max-height: none;
+}
+.files-page :is(.workspace-file-name, .workspace-file-grid .fn) .file-stem:has(+ .file-version .has-version) {
+  display: block;
+  max-width: 100%;
+}
+.files-page :is(.workspace-file-name, .workspace-file-grid .fn) .file-version:has(.has-version) {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+}
 /* The focused canvas occupies the entire visual viewport. */
 body:has(.project-whiteboard.is-focused) .bottomnav {
   display: none;
