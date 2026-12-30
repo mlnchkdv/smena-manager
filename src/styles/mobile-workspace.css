@@ -636,6 +636,32 @@
     overflow: hidden;
     white-space: nowrap;
   }
+  .files-page :is(.workspace-file-name .trunc, .workspace-file-grid .fn):has(.file-stem) {
+    display: flex;
+    align-items: flex-end;
+    white-space: normal;
+    max-height: none;
+  }
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .file-stem {
+    display: block;
+    min-width: 0;
+  }
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .file-stem .split-title {
+    display: flex;
+    align-items: flex-end;
+    max-height: none;
+  }
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .file-stem .split-title > span:first-child {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .files-page :is(.workspace-file-name, .workspace-file-grid .fn) .file-version {
+    flex: none;
+    max-width: 45%;
+  }
   .html-reader-bar #mt-filePreview:focus {
     max-height: 24dvh;
     overflow: auto;
