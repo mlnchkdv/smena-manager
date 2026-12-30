@@ -1949,7 +1949,7 @@ export function mountProjectWhiteboard() {
           event.stopPropagation();
           return;
         }
-        if (s.zoom >= 0.65 && event.target.closest('[data-board-drag]')) return;
+        if (event.target.closest('[data-board-drag]') && (s.zoom >= 0.65 || event.target.closest('[data-kind="group"]'))) return;
         const hit = event.target.closest('[data-board-id]');
         const frameBackground = s.multiSelect && hit?.dataset.kind === 'group' && !event.target.closest('[data-board-drag]');
         const card = frameBackground ? '' : hit?.dataset.boardId;
@@ -1971,6 +1971,24 @@ export function mountProjectWhiteboard() {
       },
       true,
     );
+    next.addEventListener('contextmenu', event => {
+      if (!event.target.closest('[data-board-drag]') || overlayAboveDiagram() || pointers.size > 1) return;
+      const ids = [
+        ...new Set(
+          document
+            .elementsFromPoint(event.clientX, event.clientY)
+            .map(item => item.closest('[data-board-id]'))
+            .filter(card => card && next.contains(card))
+            .map(card => card.dataset.boardId),
+        ),
+      ];
+      if (ids.length < 2) return;
+      event.preventDefault();
+      event.stopPropagation();
+      for (const pointerId of [...pointers.keys()]) up({ pointerId }, true);
+      whiteboardState().panClickUntil = Date.now() + 500;
+      openCardChooser(ids);
+    });
     next.addEventListener('pointerdown', down);
     next.addEventListener('dblclick', event => {
       if (

@@ -546,11 +546,14 @@
   border: 1px dashed var(--wb-accent);
 }
 .whiteboard-card[data-kind='group']:not(.in-outline) {
+  /* Let the handle participate in the board stacking context, leaving the fill below cards. */
+  z-index: auto;
   overflow: visible;
 }
 .whiteboard-card[data-kind='group']:not(.in-outline) > .whiteboard-card-head {
   position: absolute;
   inset: auto 0 100%;
+  z-index: 4;
   background: var(--surface);
   border-radius: var(--r) var(--r) 0 0;
 }
@@ -1695,8 +1698,9 @@
     padding-inline: 0;
   }
 }
-.whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='group'] .whiteboard-drag strong {
-  transform: translateY(-100%);
+.whiteboard-viewport[data-overview='true'] .whiteboard-card[data-kind='group'] .whiteboard-drag {
+  min-width: calc(44px / var(--whiteboard-zoom, 1));
+  min-height: calc(44px / var(--whiteboard-zoom, 1));
 }
 
 @media (max-width: 640px) {
