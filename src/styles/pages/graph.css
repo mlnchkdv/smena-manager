@@ -1743,6 +1743,18 @@
   }
 }
 
+@media (max-width: 359px) {
+  .graph-page:not(.is-focused) .graph-result-steps + .graph-layout .graph-detail:not(.is-expanded) .graph-selection-title h2:has(.graph-title-prefix) {
+    display: block;
+  }
+  .graph-page .graph-result-steps + .graph-layout .graph-detail:not(.is-expanded) .graph-title-prefix {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
 /* Keep the inspector in flow so even keyboard-selected rows stay visible. */
 @media (max-width: 640px) {
   .graph-page:not(.is-focused) .graph-layout:has(.graph-list) {

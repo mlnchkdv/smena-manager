@@ -61,6 +61,11 @@ function graphGroupInfo(node) {
 function graphGroupButton(node, list = false) {
   return `<button class="${list ? 'graph-list-item graph-group-item' : 'btn btn-secondary btn-sm'}" data-a="expandGraphCluster" data-cluster="${esc(node.clusterId)}" data-first-key="${esc(node.members[0])}" aria-label="${esc((isRussian() ? 'Раскрыть группу: ' : 'Expand group: ') + node.title + '. ' + graphGroupInfo(node))}">${ic('layers', 16)}<span class="graph-list-copy"><strong translate="no">${esc(node.title)}</strong><small translate="no">${esc(graphGroupInfo(node))}</small></span></button>`;
 }
+function selectionTitle(title) {
+  const tail = title.length > 27 && title.match(/\s\S{1,9}\s\S{1,10}$/u)?.[0];
+  if (!tail) return esc(title);
+  return `<span class="graph-title-prefix">${esc(title.slice(0, -tail.length))}</span><span>${esc(tail)}</span>`;
+}
 function graphDetails(node) {
   if (!node) return '';
   const pinned = diagramPreferences(S.prefs.diagramViews).pins.some(p => p.id === node.key);
@@ -68,7 +73,7 @@ function graphDetails(node) {
   const back = S.ui.graphInspectorExpanded && S.ui.graphView !== 'list' ? (isRussian() ? 'К карте' : 'Back to map') : '';
   const description = node.item.summary || node.item.description || node.item.url;
   return `<aside class="graph-detail ${S.ui.graphInspectorExpanded ? 'is-expanded' : ''}" aria-label="Material details"><div class="graph-detail-primary"><div class="graph-detail-head"><span class="badge">${ic(ENTITY_ICONS[node.kind], 12)}${ENTITY_LABELS[node.kind]}</span><button class="ibtn graph-detail-expand" data-a="toggleGraphInspector" aria-pressed="${!!S.ui.graphInspectorExpanded}" aria-label="${back || 'Expand or reduce details'}">${back ? `<span class="graph-return" translate="no">${back}</span>` : ''}${ic(S.ui.graphInspectorExpanded ? 'chevron-down' : 'chevron-up', 15)}</button><button class="ibtn" data-a="clearGraphSelection" aria-label="Close material details">${ic('x', 15)}</button></div>
-    <div class="graph-selection-title"><h2 translate="no" title="${esc(node.title)}">${esc(node.title)}</h2>${context ? `<small translate="no">${esc(context)}</small>` : ''}</div>
+    <div class="graph-selection-title"><h2 translate="no" title="${esc(node.title)}">${selectionTitle(node.title)}</h2>${context ? `<small translate="no">${esc(context)}</small>` : ''}</div>
     <div class="graph-detail-actions"><button class="btn btn-primary btn-sm" data-a="openRelatedEntity" data-key="${esc(node.key)}">Open material</button><button class="ibtn" data-a="toggleGraphPin" data-key="${esc(node.key)}" aria-pressed="${pinned}" aria-label="${tr(pinned ? 'Unpin node' : 'Pin node')}">${ic('pin', 14)}</button><button class="btn btn-secondary btn-sm" data-a="showGraph" data-key="${esc(node.key)}">Local graph</button></div></div>
     ${pinned ? '<p class="hint">Pinned nodes stay in place. Unpin to move with the cluster.</p>' : ''}${description ? `<details class="graph-description-disclosure"><summary>Description</summary><p class="graph-description" translate="no">${esc(description)}</p></details>` : ''}
     ${S.ui.graphView === 'list' ? '' : '<button class="btn btn-ghost btn-sm" data-a="graphControl" data-command="selection">Focus connections</button>'}
