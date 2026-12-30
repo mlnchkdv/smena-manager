@@ -92,24 +92,40 @@ A.whiteboardToggleOutline = el => {
   const selector = view ? `.whiteboard-mobile-view [data-view="${view}"]` : '.whiteboard-view-toggle';
   document.querySelector(selector)?.focus({ preventScroll: true });
 };
-function outlineHtml(board, editable, state, lockedIds, renderEdges) {
+A.whiteboardResetSearch = () => {
+  whiteboardState().outlineQuery = '';
+  render();
+  document.querySelector('[data-in="whiteboardOutlineQuery"]')?.focus();
+};
+function outlineResults(board, state) {
   const query = (state.outlineQuery || '').trim().toLocaleLowerCase();
   const frames = board.nodes.filter(n => n.type === 'group').sort((a, b) => a.width * a.height - b.width * b.height);
   const owner = n =>
     frames.find(f => n.id !== f.id && n.x >= f.x && n.y >= f.y && n.x + n.width <= f.x + f.width && n.y + n.height <= f.y + f.height)?.id || '';
-  const card = n =>
-    `<div class="whiteboard-outline-entry">${whiteboardCard(n, editable, true, lockedIds.has(n.id))}<button class="btn btn-ghost btn-sm" data-a="whiteboardLocate" data-id="${esc(n.id)}">${ic('locate', 14)}${T('Find on canvas', 'Найти на холсте')}</button></div>`;
+
   const matchingFrames = frames.filter(f => whiteboardLabel(f).toLocaleLowerCase().includes(query));
   const matches = board.nodes.filter(
     n => n.type !== 'group' && (matchingFrames.some(f => f.id === owner(n)) || `${whiteboardLabel(n)} ${n.text || ''}`.toLocaleLowerCase().includes(query)),
   );
   const ids = new Set([...matchingFrames, ...matches].map(n => n.id));
+  return { query, frames, owner, matchingFrames, matches, ids };
+}
+function outlineHtml(board, editable, state, lockedIds, renderEdges, results) {
+  const { query, frames, owner, matchingFrames, matches, ids } = results;
+  const card = n =>
+    `<div class="whiteboard-outline-entry">${whiteboardCard(n, editable, true, lockedIds.has(n.id))}<button class="btn btn-ghost btn-sm" data-a="whiteboardLocate" data-id="${esc(n.id)}">${ic('locate', 14)}${T('Find on canvas', 'Найти на холсте')}</button></div>`;
   const related = query ? board.edges.filter(edge => ids.has(edge.from) || ids.has(edge.to)) : board.edges;
   const others = board.edges.filter(edge => !related.includes(edge));
   const emptyLabel = query ? T('No connections for these results.', 'У найденных объектов нет связей.') : T('No connections yet.', 'Связей пока нет.');
   const collapse = frames.every(f => !state.collapsedGroups?.[f.id]);
   const toggleLabel = collapse ? T('Collapse all', 'Свернуть все') : T('Expand all', 'Развернуть все');
-  return `<div class="whiteboard-outline-search">${frames.length && !query ? `<button class="ibtn" data-a="whiteboardOutlineGroups" data-collapse="${collapse}" aria-label="${toggleLabel}" title="${toggleLabel}">${ic(collapse ? 'chevrons-up' : 'chevrons-down', 16)}</button>` : ''}<label class="field"><span class="sr">${T('Search cards', 'Поиск карточек')}</span><input class="input" data-in="whiteboardOutlineQuery" value="${esc(state.outlineQuery || '')}" placeholder="${T('Search cards', 'Поиск карточек')}"></label><p class="hint" role="status">${C(matches.length + frames.filter(f => matchingFrames.includes(f) || matches.some(n => owner(n) === f.id)).length, 'result')}</p></div>${matches
+  const search = `<div class="whiteboard-outline-search">${frames.length && !query ? `<button class="ibtn" data-a="whiteboardOutlineGroups" data-collapse="${collapse}" aria-label="${toggleLabel}" title="${toggleLabel}">${ic(collapse ? 'chevrons-up' : 'chevrons-down', 16)}</button>` : ''}<label class="field"><span class="sr">${T('Search cards', 'Поиск карточек')}</span><input class="input" data-in="whiteboardOutlineQuery" value="${esc(state.outlineQuery || '')}" placeholder="${T('Search cards', 'Поиск карточек')}"></label><p class="hint" role="status">${C(matches.length + frames.filter(f => matchingFrames.includes(f) || matches.some(n => owner(n) === f.id)).length, 'result')}</p></div>`;
+  if (query && !ids.size)
+    return (
+      search +
+      `<p class="hint">${T('No matching cards.', 'Карточки не найдены.')}</p><button class="btn btn-secondary" data-a="whiteboardResetSearch">${T('Clear search', 'Сбросить поиск')}</button>`
+    );
+  return `${search}${matches
     .filter(n => !owner(n))
     .map(card)
     .join('')}${frames
@@ -121,7 +137,7 @@ function outlineHtml(board, editable, state, lockedIds, renderEdges) {
     })
     .join(
       '',
-    )}${!matches.length && !matchingFrames.length && query ? `<p class="hint">${T('No matching cards.', 'Карточки не найдены.')}</p>` : ''}<h3>${T('Connections', 'Связи')}</h3>${renderEdges(related) || `<p class="hint">${emptyLabel}</p>`}${others.length ? `<details class="whiteboard-outline-other"><summary>${T('Other connections', 'Остальные связи')} (${others.length})</summary>${renderEdges(others)}</details>` : ''}`;
+    )}<h3>${T('Connections', 'Связи')}</h3>${renderEdges(related) || `<p class="hint">${emptyLabel}</p>`}${others.length ? `<details class="whiteboard-outline-other"><summary>${T('Other connections', 'Остальные связи')} (${others.length})</summary>${renderEdges(others)}</details>` : ''}`;
 }
 export function whiteboardCard(node, editable, outline = false, locked = !!node.locked) {
   const label = esc(whiteboardLabel(node)),
@@ -178,6 +194,19 @@ export function projectWhiteboard(project) {
   const navigationMode = whiteboardNavigationMode(state);
   const layersOpen = state.layersOpen && !state.outline && !state.presentationId;
   const lockedIds = whiteboardLockedIds(board);
+  const results = state.outline ? outlineResults(board, state) : null;
+  if (state.filteredSelection && (state.selected || state.selectedEdge)) state.filteredSelection = null;
+  if (!results?.query && state.filteredSelection) {
+    Object.assign(state, state.filteredSelection);
+    state.filteredSelection = null;
+  }
+  if (results?.query) {
+    const selected = expandWhiteboardSelection(board, state.selection?.length ? state.selection : state.selected ? [state.selected] : []);
+    if (selected.some(id => !results.ids.has(id)) || (state.selectedEdge && !results.ids.size)) {
+      state.filteredSelection = { selected: state.selected, selection: selected, selectedEdge: state.selectedEdge };
+      Object.assign(state, { selected: '', selection: [], selectedEdge: '', resizeSelection: false });
+    }
+  }
   if (state.connectFrom && !board.nodes.some(node => node.id === state.connectFrom)) state.connectFrom = '';
   if (state.reconnect && !board.edges.some(edge => edge.id === state.reconnect.id)) state.reconnect = null;
   if (state.selectedEdge && !board.edges.some(edge => edge.id === state.selectedEdge)) state.selectedEdge = '';
@@ -235,7 +264,7 @@ export function projectWhiteboard(project) {
   <span class="sr" role="status" data-whiteboard-layer-status></span>${whiteboardPresentationNavigation(board, state)}${connectionSource ? whiteboardConnectionControls(connectionSource, state.reconnect) : selectedIds.length > 1 ? groupSelectionToolbar(project.id, board, selectedIds, state, editable) : whiteboardContext(board, state, editable)}${state.multiSelect ? `<p class="${selectedIds.length ? 'sr' : 'whiteboard-multi-hint'}" id="whiteboard-multi-help">${selectionHelp}</p>` : ''}
   ${
     state.outline
-      ? `<div class="whiteboard-outline" data-keep="whiteboard-outline:${esc(state.scope)}">${outlineHtml(board, editable, state, lockedIds, edgeList)}</div>`
+      ? `<div class="whiteboard-outline" data-keep="whiteboard-outline:${esc(state.scope)}">${outlineHtml(board, editable, state, lockedIds, edgeList, results)}</div>`
       : `${layersOpen ? '<div class="whiteboard-board-area">' : ''}<div class="whiteboard-stage"><div class="whiteboard-viewport" role="region" data-overview="${state.zoom < 0.65}" data-navigation="${navigationMode}" tabindex="0" aria-label="${T('Whiteboard navigation', 'Навигация по холсту')}" aria-describedby="whiteboard-help"><div class="whiteboard-world" style="--whiteboard-zoom:${state.zoom};transform:translate(${state.x}px,${state.y}px) scale(${state.zoom})"><div class="whiteboard-saved-groups" aria-hidden="true">${savedWhiteboardGroups(board)}</div>${whiteboardEdges(board)}${whiteboardPaintOrder(
           board.nodes,
         )

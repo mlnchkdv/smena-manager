@@ -235,10 +235,16 @@ test('whiteboard outline searches frame titles and children at the two hundred c
     await expect(search).toBeFocused();
     await expect(search).toHaveValue('Idea-39-3');
     await expect(page.locator('.whiteboard-outline .whiteboard-card')).toHaveCount(2);
+    const selectedCard = page.locator('.whiteboard-outline [data-board-drag]').last();
+    await selectedCard.click();
+    await expect(selectedCard).toHaveAttribute('aria-pressed', 'true');
     await search.fill('absent-card-title');
     await expect(page.locator('.whiteboard-outline .whiteboard-card')).toHaveCount(0);
-    await search.fill('');
+    await expect(page.locator('.whiteboard-context')).toBeHidden();
+    await page.locator('[data-a="whiteboardResetSearch"]').click();
+    await expect(search).toBeFocused();
     await expect(page.locator('.whiteboard-outline .whiteboard-card')).toHaveCount(200);
+    await expect(page.locator('.whiteboard-outline [data-board-drag][aria-pressed=true]')).toHaveCount(1);
     await page.locator('[data-a="whiteboardOutlineGroups"][data-collapse="true"]').click();
     await expect(page.locator('.whiteboard-outline-group[open]')).toHaveCount(0);
     await page.reload();
