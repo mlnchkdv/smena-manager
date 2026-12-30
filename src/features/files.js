@@ -9,7 +9,7 @@ import { streamSelectedFiles, startPreparedFileStream, cancelFileStream } from '
 import { mutate, toast } from '../ui/toast.js';
 import { canEditProject } from '../shared/project-access.js';
 import { canEditFile } from '../shared/file-access.js';
-import { saveFilePreferences, saveFileFilterPresets, fileFolderView } from '../core/file-preferences.js';
+import { captureFileLocation, restoreFileLocation, saveFilePreferences, saveFileFilterPresets, fileFolderView } from '../core/file-preferences.js';
 import { writeLayoutPreference } from '../core/view-layout-preferences.js';
 import { filePresetFilters, reorderFilePreset } from '../shared/file-presets.js';
 import { getSessionGeneration } from '../core/api.js';
@@ -164,6 +164,67 @@ A.reorderFileFilter = el => {
   persistFilters();
 };
 
+// A reader opened from search may have advanced to a different file.
+let reveal;
+const revealScope = () => JSON.stringify([getSessionGeneration(), owner(), S.ui.route, S.ui.params.id]);
+export function currentFileReveal() {
+  if (
+    reveal &&
+    (reveal.scope !== revealScope() || reveal.project !== S.ui.fileProject || reveal.folder !== S.ui.fileFolder || S.ui.fileQ || S.ui.fileType !== 'all')
+  )
+    reveal = null;
+  return reveal?.id;
+}
+A.showPreviewInFolder = () => {
+  const modal = S.ui.modals.at(-1),
+    ctx = modal?.previewContext;
+  if (modal?.type !== 'filePreview' || !ctx?.pageKey || ctx.owner !== getSessionGeneration() || ctx.workspace !== S.ui.activeWorkspace) return;
+  const file = D().files.find(f => f.id === modal.file.id);
+  if (!file || !collectionLocationAllowed('files', { values: { fileProject: file.project, fileFolder: file.folderId } }))
+    return toast('This file is unavailable or access changed.', { kind: 'err' });
+  const scope = revealScope();
+  const previous = currentFileReveal() ? reveal.previous : captureFileLocation();
+  const open = () => {
+    if (scope !== revealScope() || S.ui.modals.length || !document.querySelector('.files-page')) return;
+    reveal = { id: file.id, project: file.project, folder: file.folderId || null, previous, scope };
+    restoreFileLocation({
+      fileProject: file.project,
+      fileFolder: reveal.folder,
+      fileQ: '',
+      fileType: 'all',
+      fileRecursive: false,
+      fileFolderOffset: 0,
+      fileFolderQuery: '',
+      fileSelectedPreset: null,
+    });
+    S.ui.fileFoldersArchived = false;
+    render();
+    requestAnimationFrame(() => {
+      if (currentFileReveal() !== file.id) return;
+      const target =
+        document.querySelector('.files-page [data-ctx="file"][data-id="' + CSS.escape(file.id) + '"] [data-a="previewFile"]') ||
+        document.querySelector('.file-reveal button');
+      target?.scrollIntoView({ block: 'center' });
+      target?.focus({ preventScroll: true });
+    });
+  };
+  if (history.state?.fromFileCatalog) {
+    window.addEventListener('popstate', () => queueMicrotask(open), { once: true });
+    closeModal(true);
+  } else {
+    closeModal();
+    open();
+  }
+};
+A.returnFromFileReveal = () => {
+  if (!currentFileReveal()) return;
+  const { previous } = reveal;
+  reveal = null;
+  if (!collectionLocationAllowed('files', { values: previous })) return render();
+  restoreFileLocation(previous);
+  render();
+  document.querySelector('#workspace-file-q')?.focus({ preventScroll: true });
+};
 A.openFileFolder = el => {
   if (!collectionLocationAllowed('files', { values: { fileProject: el.dataset.project || 'all', fileFolder: el.dataset.folder || null } })) return;
   navigateCollection(

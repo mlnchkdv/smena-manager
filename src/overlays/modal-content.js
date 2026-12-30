@@ -412,7 +412,11 @@ export function filePreviewModal(m, H) {
     context?.ids.length > 1
       ? `<nav class="file-preview-navigation" aria-label="Files"><button class="ibtn" data-a="stepFilePreview" data-direction="-1" aria-label="Previous file" ${at <= 0 ? 'disabled' : ''}>${ic('chevron-left', 16)}</button><span class="hint num" translate="no"><span class="reader-file-word">${isRussian() ? 'Файл' : 'File'}</span> ${at + 1} / ${context.ids.length}</span><button class="ibtn" data-a="stepFilePreview" data-direction="1" aria-label="Next file" ${at < 0 || at >= context.ids.length - 1 ? 'disabled' : ''}>${ic('chevron-right', 16)}</button></nav>`
       : '';
-  const fileActions = `${canEditFile(f, D(), S.ui.currentUser?.role) && f.storageName ? `<button class="btn btn-ghost" data-a="publicFileLink" data-id="${esc(f.id)}" translate="no">${ic('globe', 14)}${isRussian() ? 'Публичная ссылка' : 'Public link'}</button>` : ''}<button class="btn btn-ghost" data-a="copyLink" data-fid="${f.id}">${ic('link', 14)}Copy link</button>${f.storageName ? `<button class="btn btn-ghost" data-a="keepFileOffline" data-id="${esc(f.id)}" translate="no">${isRussian() ? 'Сохранить офлайн' : 'Keep offline'}</button>` : ''}`;
+  const reveal =
+    m.previewContext?.pageKey && f.project
+      ? `<button class="btn btn-ghost" data-a="showPreviewInFolder" translate="no">${ic('folder', 15)}${isRussian() ? 'Показать в папке' : 'Show in folder'}</button>`
+      : '';
+  const fileActions = `${reveal}${canEditFile(f, D(), S.ui.currentUser?.role) && f.storageName ? `<button class="btn btn-ghost" data-a="publicFileLink" data-id="${esc(f.id)}" translate="no">${ic('globe', 14)}${isRussian() ? 'Публичная ссылка' : 'Public link'}</button>` : ''}<button class="btn btn-ghost" data-a="copyLink" data-fid="${f.id}">${ic('link', 14)}Copy link</button>${f.storageName ? `<button class="btn btn-ghost" data-a="keepFileOffline" data-id="${esc(f.id)}" translate="no">${isRussian() ? 'Сохранить офлайн' : 'Keep offline'}</button>` : ''}`;
   const related = `${m.tid ? `<div class="row faint" style="font-size:12.5px">${ic('link', 13)}${tr('Attached to')} <button class="link" data-a="openTask" data-id="${m.tid}">${esc(task(m.tid)?.title)}</button></div>` : ''}<details class="file-preview-relations"><summary>Related materials</summary>${relationsPanel(`file:${f.id}`)}</details>`;
   if (preview.kind === 'html') {
     const action = m.interactiveHtml ? (isRussian() ? 'Выключить скрипты' : 'Disable scripts') : isRussian() ? 'Включить скрипты' : 'Enable scripts';

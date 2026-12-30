@@ -973,7 +973,10 @@ test('HTML reader fits a fixed report in both languages and keeps scripts opt-in
     await expect(frame.locator('h1')).toHaveText('Interactive');
     await page.locator('#html-reader-mode').click();
     await expect(frame.locator('h1')).toHaveText('Research / Исследования');
-    await page.locator('.html-reader-close').click();
+    await page.locator('.html-reader-menu summary').click();
+    await page.locator('[data-a="showPreviewInFolder"]').click();
+    await expect(page.locator('.files-page .is-revealed')).toHaveAttribute('data-id', file.id);
+    await page.locator('[data-a="returnFromFileReveal"]').click();
     await expect(page.locator('#workspace-file-q')).toHaveValue('audit-report');
   }
 });
