@@ -1667,17 +1667,34 @@
   min-width: 0;
   white-space: pre;
 }
-.graph-result-identity > span {
+.graph-result-identity {
+  align-items: center;
+}
+.graph-result-identity svg {
+  flex: none;
+  margin-inline-end: 4px;
+}
+.graph-result-identity > bdi {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
-.graph-result-identity > span:last-child {
+.graph-result-identity > bdi + bdi {
   flex: none;
-  max-width: 58%;
-  direction: rtl;
-  text-align: right;
-  unicode-bidi: isolate;
+  max-width: 55%;
+}
+@media (max-width: 420px) {
+  .graph-result-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    text-align: left;
+  }
+  .graph-result-identity svg {
+    grid-row: 1 / span 2;
+  }
+  .graph-result-identity > bdi + bdi {
+    max-width: 100%;
+  }
 }
 
 /* Keep the inspector in flow so even keyboard-selected rows stay visible. */

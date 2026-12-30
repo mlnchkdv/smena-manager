@@ -183,8 +183,9 @@ export function pageGraph() {
   const matchIndex = selected ? view.nodes.indexOf(selected) : -1;
   const resultIdentity = node => {
     const title = Array.from(node.title);
-    const split = title.length > 18 ? title.length - Math.min(20, Math.ceil(title.length / 2)) : title.length;
-    return `<span class="graph-result-identity" title="${esc(node.title)}"><span>${esc(tr(ENTITY_LABELS[node.kind]))} · ${esc(title.slice(0, split).join(''))}</span><span><bdi dir="ltr">${esc(title.slice(split).join(''))}</bdi></span></span>`;
+    const split = title.length > 25 ? title.length - 13 : title.length;
+    const kind = esc(tr(ENTITY_LABELS[node.kind]));
+    return `<span class="graph-result-identity" translate="no" title="${kind} · ${esc(node.title)}"><span class="sr">${kind} · </span>${ic(ENTITY_ICONS[node.kind], 13)}<bdi>${esc(title.slice(0, split).join(''))}</bdi>${split < title.length ? `<bdi dir="ltr">${esc(title.slice(split).join(''))}</bdi>` : ''}</span>`;
   };
   const stepResult = direction => {
     const back = direction < 0;
