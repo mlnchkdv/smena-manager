@@ -864,3 +864,18 @@
   text-underline-offset: 2px;
   border-radius: 2px;
 }
+
+/* Keep global controls available with the toolbox and always surface sync warnings. */
+@media (max-width: 640px) {
+  .main:has(.whiteboard-page:not(.show-toolbox) .whiteboard-viewport) > .topbar:has(#sync-indicator[data-state='saved']):not(:focus-within) {
+    display: none;
+  }
+  .whiteboard-page .whiteboard-viewport[data-overview='true'] .whiteboard-card:not([data-kind='group']) .whiteboard-drag strong {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+  }
+}
