@@ -15,6 +15,8 @@ let states = new WeakMap(),
   lastTarget = '';
 // Positions live only for the current search and session, never in the note.
 const positions = new Map();
+// Focusing a sticky control can scroll its container before click/keydown.
+const matchPositions = new WeakMap();
 let lastScope = '';
 let phraseMode = false;
 function rememberMatch(find) {
@@ -96,8 +98,11 @@ function reveal(find) {
       match = target.getBoundingClientRect();
     const toolbar = body.querySelector('.knowledge-find')?.getBoundingClientRect();
     const visible = match.top >= Math.max(box.top, toolbar?.bottom || 0) + 8 && match.bottom <= box.bottom - 8;
-    if (visible) stable++;
-    else {
+    if (visible) {
+      stable++;
+      const anchor = readingAnchor(node);
+      if (anchor) matchPositions.set(target, anchor);
+    } else {
       stable = 0;
       body.scrollTop += match.top - box.top - body.clientHeight / 2 + match.height / 2;
     }
@@ -117,7 +122,14 @@ function reveal(find) {
   settle();
 }
 
-for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown']) document.addEventListener(event, cancelReveal, { capture: true, passive: true });
+function interruptReveal(event) {
+  cancelReveal();
+  if (event.type === 'keydown' && !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return;
+  if (event.type !== 'wheel' && event.target.closest?.('.knowledge-find')) return;
+  const hit = root()?.querySelector('mark[aria-current]');
+  if (hit) matchPositions.delete(hit);
+}
+for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown']) document.addEventListener(event, interruptReveal, { capture: true, passive: true });
 
 // Shell markup contains only the toolbar. Mark live, sanitized text nodes after
 // insertion instead of serializing/reparsing a multi-megabyte reader.
@@ -185,7 +197,8 @@ function readingAnchor(node) {
 A.clearKnowledgeFind = () => {
   cancelScan();
   const node = root();
-  const anchor = readingAnchor(node);
+  const hit = node?.querySelector('mark[aria-current]');
+  const anchor = matchPositions.get(hit) || readingAnchor(node);
   states.delete(surface(node));
   unmark(node);
   positions.clear();

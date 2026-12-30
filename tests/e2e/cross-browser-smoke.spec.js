@@ -122,7 +122,19 @@ test('reaudit reader matches range selection and personal views work in both lan
     await expect(page.locator('.knowledge-outline nav')).toBeVisible();
     await expect(page.locator('.knowledge-outline nav [data-a="viewKnowledgeHistory"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await page.locator('[data-a="stepKnowledgeMatch"][data-direction="1"]').press('Enter');
+    await expect(activeHit).toBeInViewport();
+    const paragraph = activeHit.locator('xpath=ancestor::p[1]');
+    const beforeClear = await paragraph.evaluate(el => el.getBoundingClientRect().top);
     await page.locator('[data-a="clearKnowledgeFind"]').press('Enter');
+    await expect
+      .poll(() =>
+        page
+          .locator('.knowledge-quick-content p')
+          .filter({ hasText: 'n24needle last' })
+          .evaluate(el => Math.abs(el.getBoundingClientRect().top - beforeClear)),
+      )
+      .toBeLessThanOrEqual(8);
     await expect(page.locator('.knowledge-drawer-body')).toBeFocused();
     await expect(page.locator('[data-knowledge-match]')).toHaveCount(0);
     await expect(query).toHaveValue('n24needle');
