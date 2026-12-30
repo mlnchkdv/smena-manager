@@ -58,6 +58,62 @@ test('block editor keeps focus and caret through autosave on desktop and mobile 
   }
 });
 
+test('clearing match 19 in a long digest retains its reading position in both languages', async ({ page }) => {
+  test.setTimeout(240000);
+  await signIn(page);
+  await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
+  const url = '/api/workspace-documents/knowledge';
+  const data = (await (await page.request.get(url)).json()).data;
+  const text = Array.from(
+    { length: 20 },
+    (_, i) =>
+      '## Section ' + i + '\n\n' + 'Long paragraph. '.repeat(24) + '\n\n- Compare sample ' + i + ' [spatialneedle](https://example.org/)\n- Next item\n\n',
+  ).join('');
+  data.knowledgeNotes.push({ id: 'sim-digest', title: 'Sim digest', formatted_markdown: text, tags: [] });
+  expect((await page.request.put(url, { data: { revision: data.revision, data } })).ok()).toBeTruthy();
+  for (const lang of ['Русский', 'English (US)']) {
+    await page.goto('/e2e-team/settings/language');
+    await page.locator('select[data-k="lang"]').selectOption(lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang === 'Русский' ? 'ru' : 'en');
+    await expect(page.locator('#sync-indicator')).toHaveAttribute('data-state', 'saved');
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [768, 1024],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/e2e-team/knowledge');
+      await page.locator('[data-in="knowledgeQuery"]').fill('spatialneedle');
+      await page.locator('.knowledge-preview-open').filter({ hasText: 'Sim digest' }).click();
+      const prev = page.locator('[data-a="stepKnowledgeMatch"][data-direction="-1"]');
+      await expect(prev).toBeEnabled();
+      await prev.press('Enter');
+      await prev.press('Enter');
+      const item = page.locator('.knowledge-quick-content li').filter({ hasText: 'Compare sample 18' });
+      await expect(item).toBeInViewport();
+      const settle = () =>
+        page.evaluate(
+          () =>
+            new Promise(r => {
+              let i = 10;
+              function next() {
+                if (--i) requestAnimationFrame(next);
+                else r(true);
+              }
+              next();
+            }),
+        );
+      await settle();
+      const start = (await item.boundingBox()).y;
+      await page.locator('[data-a="clearKnowledgeFind"]').press('Enter');
+      await settle();
+      const end = (await item.boundingBox()).y;
+      await expect(page.locator('.knowledge-drawer-body')).toBeFocused();
+      expect(Math.abs(end - start)).toBeLessThanOrEqual(8);
+    }
+  }
+});
+
 test('reaudit reader matches range selection and personal views work in both languages', async ({ page }) => {
   test.setTimeout(240000);
   page.setDefaultTimeout(15000);
@@ -122,19 +178,7 @@ test('reaudit reader matches range selection and personal views work in both lan
     await expect(page.locator('.knowledge-outline nav')).toBeVisible();
     await expect(page.locator('.knowledge-outline nav [data-a="viewKnowledgeHistory"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await page.locator('[data-a="stepKnowledgeMatch"][data-direction="1"]').press('Enter');
-    await expect(activeHit).toBeInViewport();
-    const paragraph = activeHit.locator('xpath=ancestor::p[1]');
-    const beforeClear = await paragraph.evaluate(el => el.getBoundingClientRect().top);
     await page.locator('[data-a="clearKnowledgeFind"]').press('Enter');
-    await expect
-      .poll(() =>
-        page
-          .locator('.knowledge-quick-content p')
-          .filter({ hasText: 'n24needle last' })
-          .evaluate(el => Math.abs(el.getBoundingClientRect().top - beforeClear)),
-      )
-      .toBeLessThanOrEqual(8);
     await expect(page.locator('.knowledge-drawer-body')).toBeFocused();
     await expect(page.locator('[data-knowledge-match]')).toHaveCount(0);
     await expect(query).toHaveValue('n24needle');
