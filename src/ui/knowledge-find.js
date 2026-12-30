@@ -15,8 +15,6 @@ let states = new WeakMap(),
   lastTarget = '';
 // Positions live only for the current search and session, never in the note.
 const positions = new Map();
-// Focusing a sticky control can scroll its container before click/keydown.
-const matchPositions = new WeakMap();
 let lastScope = '';
 let phraseMode = false;
 function rememberMatch(find) {
@@ -96,13 +94,9 @@ function reveal(find) {
     if (generation !== revealGeneration || S.ui.knowledgeFind !== find || !current(find) || !target.isConnected || !body.isConnected) return;
     const box = body.getBoundingClientRect(),
       match = target.getBoundingClientRect();
-    const toolbar = body.querySelector('.knowledge-find')?.getBoundingClientRect();
-    const visible = match.top >= Math.max(box.top, toolbar?.bottom || 0) + 8 && match.bottom <= box.bottom - 8;
-    if (visible) {
-      stable++;
-      const anchor = readingAnchor(node);
-      if (anchor) matchPositions.set(target, anchor);
-    } else {
+    const visible = match.top >= box.top + 8 && match.bottom <= box.bottom - 8;
+    if (visible) stable++;
+    else {
       stable = 0;
       body.scrollTop += match.top - box.top - body.clientHeight / 2 + match.height / 2;
     }
@@ -122,14 +116,7 @@ function reveal(find) {
   settle();
 }
 
-function interruptReveal(event) {
-  cancelReveal();
-  if (event.type === 'keydown' && !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return;
-  if (event.type !== 'wheel' && event.target.closest?.('.knowledge-find')) return;
-  const hit = root()?.querySelector('mark[aria-current]');
-  if (hit) matchPositions.delete(hit);
-}
-for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown']) document.addEventListener(event, interruptReveal, { capture: true, passive: true });
+for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown']) document.addEventListener(event, cancelReveal, { capture: true, passive: true });
 
 // Shell markup contains only the toolbar. Mark live, sanitized text nodes after
 // insertion instead of serializing/reparsing a multi-megabyte reader.
@@ -185,7 +172,7 @@ function readingAnchor(node) {
   const body = node?.closest('.knowledge-drawer-body');
   if (!body) return;
   const rect = body.getBoundingClientRect();
-  const top = body.querySelector('.knowledge-find')?.getBoundingClientRect().bottom ?? rect.top;
+  const top = rect.top;
   const hit = node.querySelector('mark[aria-current]');
   const y = hit?.getBoundingClientRect().top;
   const visible = y >= top && y < rect.bottom ? hit : document.elementFromPoint(rect.left + rect.width / 2, (top + rect.bottom) / 2);
@@ -197,8 +184,7 @@ function readingAnchor(node) {
 A.clearKnowledgeFind = () => {
   cancelScan();
   const node = root();
-  const hit = node?.querySelector('mark[aria-current]');
-  const anchor = matchPositions.get(hit) || readingAnchor(node);
+  const anchor = readingAnchor(node);
   states.delete(surface(node));
   unmark(node);
   positions.clear();
@@ -209,7 +195,7 @@ A.clearKnowledgeFind = () => {
   // Rebuilding the drawer would reset the off-screen heights to estimates.
   const body = node?.closest('.knowledge-drawer-body');
   if (!body) return;
-  body.querySelector(':scope > .knowledge-find')?.remove();
+  if (body.previousElementSibling?.matches('.knowledge-find')) body.previousElementSibling.remove();
   body.tabIndex = -1;
   body.focus({ preventScroll: true });
   if (!anchor) return;

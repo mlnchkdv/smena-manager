@@ -164,8 +164,8 @@ test('reaudit reader matches range selection and personal views work in both lan
       .poll(async () =>
         page.locator('.knowledge-find').evaluate(el => {
           const bar = el.getBoundingClientRect(),
-            body = el.closest('.knowledge-drawer-body').getBoundingClientRect();
-          return bar.top >= body.top - 1 && bar.bottom <= body.bottom + 1;
+            body = el.nextElementSibling.getBoundingClientRect();
+          return bar.top >= 0 && bar.bottom <= body.top + 1 && body.top - bar.bottom <= 12 && body.top < innerHeight;
         }),
       )
       .toBeTruthy();
