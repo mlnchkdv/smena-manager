@@ -1606,3 +1606,14 @@
     max-width: 136px;
   }
 }
+
+.html-reader-bar .html-reader-mode svg {
+  flex: none;
+}
+.html-reader-bar .html-reader-mode:has(svg.lucide-code) {
+  color: var(--accent);
+}
+.html-reader-menu [data-html-width-status] {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}

@@ -899,6 +899,8 @@ handlers.A.toggleHtmlWidth = el => {
   if (modal?.preview?.kind !== 'html') return;
   modal.originalWidth = !modal.originalWidth;
   el.setAttribute('aria-pressed', String(!modal.originalWidth));
+  const status = el.closest('.html-reader-bar')?.querySelector('[data-html-width-status]');
+  if (status) status.textContent = modal.originalWidth ? (isRussian() ? 'Исходная ширина' : 'Original width') : isRussian() ? 'По ширине' : 'Fit width';
   el.focus({ preventScroll: true });
   fitHtmlReader();
 };
