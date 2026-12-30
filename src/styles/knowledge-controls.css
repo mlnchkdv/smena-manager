@@ -995,6 +995,10 @@
   text-align: center;
   white-space: nowrap;
 }
+.knowledge-find [data-knowledge-find-count][title] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .knowledge-find [data-knowledge-find-count] {
   white-space: normal;
   overflow-wrap: anywhere;

@@ -59,6 +59,14 @@ function updateBar(find, pending = false) {
         : find.phrase
           ? kc('No exact phrase in this note', 'В этой заметке нет точной фразы')
           : kc('Match in note details', 'Совпадение в сведениях');
+  if (label && !pending && find.count) {
+    label.title = label.textContent;
+    label.setAttribute('aria-label', label.title);
+    label.textContent = `${find.index + 1} / ${find.count}${find.count === 300 ? '+' : ''}`;
+  } else {
+    label?.removeAttribute('aria-label');
+    label?.removeAttribute('title');
+  }
   const phrase = bar.querySelector('[data-a="toggleKnowledgePhrase"]');
   if (phrase) phrase.textContent = !pending && find.phrase && !find.count ? kc('Match words', 'По словам') : kc('Phrase', 'Фраза');
   for (const button of bar.querySelectorAll('[data-a="stepKnowledgeMatch"]')) button.disabled = pending || !find.count;
@@ -131,7 +139,7 @@ export function knowledgeFind(markup, noteId, version) {
     ? `<button class="btn btn-sm btn-ghost" data-a="toggleKnowledgePhrase" translate="no" aria-pressed="${!!find.phrase}" title="${kc('Match entire phrase', 'Искать фразу целиком')}">${kc('Phrase', 'Фраза')}</button>`
     : '';
   if (find.positionKey !== positionKey) Object.assign(find, { noteId, positionKey, index: positions.get(positionKey) || 0, count: 0 });
-  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}">${phraseToggle}<span class="trunc" title="${esc(find.query)}" translate="no">${esc(find.query)}</span><span class="num" role="status" aria-atomic="true" translate="no" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="firstKnowledgeMatch" aria-label="${kc('First match', 'К первому совпадению')}" title="${kc('First match', 'К первому совпадению')}" hidden>${ic('arrow-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
+  const bar = `<div class="knowledge-find" role="group" aria-label="${kc('Search matches', 'Совпадения поиска')}">${phraseToggle}<span class="trunc" title="${esc(find.query)}" translate="no">${esc(find.query)}</span><span class="num" role="status" aria-atomic="true" translate="no" data-knowledge-find-count></span><button class="ibtn ibtn-sm" data-a="firstKnowledgeMatch" aria-label="${kc('First match', 'К первому совпадению')}" title="${kc('First match', 'К первому совпадению')}" hidden>${ic('arrow-up-to-line', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="-1" aria-label="${kc('Previous match', 'Предыдущее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-up', 15)}</button><button class="ibtn ibtn-sm" data-a="stepKnowledgeMatch" data-direction="1" aria-label="${kc('Next match', 'Следующее совпадение')}" ${find.count ? '' : 'disabled'}>${ic('chevron-down', 15)}</button><button class="ibtn ibtn-sm" data-a="clearKnowledgeFind" aria-label="${kc('Clear highlights', 'Убрать подсветку')}">${ic('x', 15)}</button></div>`;
   return { markup, bar };
 }
 A.toggleKnowledgePhrase = () => {
