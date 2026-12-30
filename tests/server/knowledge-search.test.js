@@ -121,6 +121,14 @@ test('summary hits avoid the body, while additional distant terms still select m
   assert.equal(note.formatted_markdown, source);
 });
 
+test('dated digest labels can differ in punctuation but not the reporting period', () => {
+  const title = 'Gaussian Splatting — дайджест за 21–27 декабря 2026';
+  const heading = 'Gaussian Splatting · 21–27 декабря 2026';
+  assert.equal(noteCardExcerpt({ title, formatted_markdown: '# ' + heading + '\n\nНовости' }, ''), 'Новости');
+  assert.equal(noteCardExcerpt({ title, bodyPending: true, summary: heading + ' Новости' }, ''), 'Новости');
+  assert.equal(noteCardExcerpt({ title, bodyPending: true, summary: heading.replace('21', '20') + ' Новости' }, ''), heading.replace('21', '20') + ' Новости');
+});
+
 test('preview cards omit repeated digest titles without hiding different periods or search matches', () => {
   const note = { title: 'Weekly digest 21–27 Dec 2026', summary: 'Digest 21-27 Dec 2026 Next steps' };
   assert.equal(noteCardExcerpt(note, ''), 'Next steps');

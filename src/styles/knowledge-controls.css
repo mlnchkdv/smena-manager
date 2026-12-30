@@ -928,7 +928,7 @@
   }
 }
 @media (max-width: 640px) {
-  .knowledge-drawer-body .knowledge-quick-preview:has(.knowledge-quick-content > :is(h1, h2, h3, h4):first-child) .knowledge-reader-title {
+  .knowledge-drawer-body .knowledge-quick-preview:has(.knowledge-quick-content > :is(h1, h2, h3, h4):first-child:not(.sr)) .knowledge-reader-title {
     font-size: 16px;
     line-height: 1.35;
     white-space: nowrap;

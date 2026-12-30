@@ -46,6 +46,9 @@ export function sameReadingTitle(heading, title) {
       .normalize('NFKC')
       .toLowerCase()
       .replace(/еженедельный\s+дайджест/gu, 'дайджест')
-      .replace(/\bweekly\s+digest\b/gu, 'digest');
+      .replace(/\bweekly\s+digest\b/gu, 'digest')
+      .replace(/(\d{4})\s+года$/u, '$1')
+      .replace(/[–—−]/gu, '-')
+      .replace(/\s+[-·:]\s+(?:(?:дайджест за|digest for)\s+)?(?=\d{1,2}\s*-\s*\d{1,2}\s+\p{L}+\s+\d{4}$)/u, ' ');
   return Boolean(title) && key(heading) === key(title);
 }
