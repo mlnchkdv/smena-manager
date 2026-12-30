@@ -112,6 +112,7 @@ export function disposeClosedPreviews() {
         player.load();
       }
     });
+    state.stopTrackingPdf?.();
     state.controller.abort();
     if (open && !current) S.ui.modals = S.ui.modals.filter(item => item !== modal);
     if (state.url) URL.revokeObjectURL(state.url);
@@ -254,6 +255,36 @@ export function preserveFilePlayers() {
   };
 }
 
+// A temporarily fitting page cannot scroll. Keep its last readable point
+// so rotation back to a narrow viewport does not reset to the left edge.
+function trackPdfCenter(region, state) {
+  if (!region || state.pdfRegion === region) return;
+  state.stopTrackingPdf?.();
+  state.pdfRegion = region;
+  let width = region.clientWidth,
+    height = region.clientHeight;
+  const point = (state.pdfPoint ??= { x: 0.5, y: 0.5 });
+  function remember() {
+    if (width !== region.clientWidth || height !== region.clientHeight) return;
+    if (region.scrollWidth > width) point.x = (region.scrollLeft + width / 2) / region.scrollWidth;
+    if (region.scrollHeight > height) point.y = (region.scrollTop + height / 2) / region.scrollHeight;
+  }
+  const observer = new ResizeObserver(() => {
+    if (!region.isConnected || !region.clientWidth || !region.clientHeight) return;
+    if (width === region.clientWidth && height === region.clientHeight) return;
+    width = region.clientWidth;
+    height = region.clientHeight;
+    if (region.scrollWidth > width) region.scrollLeft = point.x * region.scrollWidth - width / 2;
+    if (region.scrollHeight > height) region.scrollTop = point.y * region.scrollHeight - height / 2;
+  });
+  region.addEventListener('scroll', remember, { passive: true });
+  observer.observe(region);
+  state.stopTrackingPdf = () => {
+    observer.disconnect();
+    region.removeEventListener('scroll', remember);
+  };
+}
+
 export function mountPdfPreviews() {
   for (const [modal, state] of previews) {
     if (!state.canvas || modal.preview?.kind !== 'pdf') continue;
@@ -268,6 +299,7 @@ export function mountPdfPreviews() {
           state.pageCenter = null;
         }
       }
+      trackPdfCenter(slot.closest('.file-preview-content'), state);
       state.canvasMounted = true;
     }
   }
