@@ -624,6 +624,17 @@ async function hydrateRelatedFiles(keys) {
     return false;
   }
 }
+A.connectBoardMaterials = async el => {
+  const m = S.ui.modals.at(-1);
+  const { from, to } = el.dataset;
+  if (m?.kind !== 'edge' || !from || !to || from === to) return;
+  if (!(await hydrateRelatedFiles([from, to])) || m !== S.ui.modals.at(-1)) return;
+  if (![from, to].every(key => entityAllowed(D(), key, graphOptions(), true) && !resolveGraphEntity(D(), key)?.item.archived))
+    return toast(document.documentElement.lang.startsWith('ru') ? 'Нужен доступ к обоим материалам.' : 'Access to both materials is required.', {
+      kind: 'err',
+    });
+  openModal({ type: 'relations', source: from, fixedTarget: to, relationType: 'related' });
+};
 A.addRelationPicker = async el => {
   const key = el.dataset.key;
   if (!(await hydrateRelatedFiles([key]))) return;
@@ -648,6 +659,7 @@ IN.relationType = el => {
 A.createRelation = async el => {
   const modal = S.ui.modals.at(-1);
   if (modal?.type !== 'relations' || !Object.hasOwn(RELATION_TYPES, modal.relationType)) return;
+  if (modal.fixedTarget && el.dataset.key !== modal.fixedTarget) return;
   if (modal.inline) {
     if (!(await hydrateRelatedFiles([el.dataset.key])) || S.ui.modals.at(-1) !== modal) return;
     return (await import('../features/knowledge-inline.js')).insertInlineTarget(modal, el.dataset.key);
@@ -656,6 +668,8 @@ A.createRelation = async el => {
     to = el.dataset.key;
   if (!(await hydrateRelatedFiles([from, to])) || S.ui.modals.at(-1) !== modal) return;
   if (from === to || ![from, to].every(key => entityAllowed(D(), key, graphOptions(), true))) return;
+  if (modal.fixedTarget && D().relations?.some(edge => !edge.deletedAt && edge.from === from && edge.to === to && edge.type === modal.relationType))
+    return toast(document.documentElement.lang.startsWith('ru') ? 'Такая связь уже есть.' : 'This connection already exists.');
   if (modal.wikiLabel && (!from.startsWith('note:') || !to.startsWith('note:'))) return;
   mutate(() => {
     if (modal.wikiLabel) {

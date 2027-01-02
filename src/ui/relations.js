@@ -3,7 +3,7 @@ const kc = (en, ru) => (isRussian() ? ru : en);
 import { D, S } from '../core/store.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { entityAllowed, RELATION_TYPES, workspaceGraph } from '../shared/relations.js';
+import { resolveGraphEntity, entityAllowed, RELATION_TYPES, workspaceGraph } from '../shared/relations.js';
 import { graphReadModel } from '../core/graph-query-state.js';
 import { graphChoiceContexts } from '../shared/graph-list-context.js';
 import { disclosureAttributes } from './disclosure.js';
@@ -63,6 +63,21 @@ export function relationsPanel(key, compact = false, hideEmpty = false, inspecto
 }
 
 export function relationPicker(m) {
+  if (m.fixedTarget) {
+    const labels = [m.source, m.fixedTarget].map(key => {
+      if (!entityAllowed(D(), key, { role: S.ui.currentUser?.role, memberId: D().me }, true)) return null;
+      const item = resolveGraphEntity(D(), key)?.item;
+      return !item?.archived && (item?.title || item?.name || item?.url);
+    });
+    const ok = labels.every(Boolean);
+    return `<div class="modal-h"><h2>${kc('Link materials in graph', 'Связать материалы в графе')}</h2><button class="ibtn" data-a="closeModal" aria-label="Close">${ic('x', 16)}</button></div><div class="modal-b"><p translate="no" style="overflow-wrap:anywhere">${ok ? labels.map(esc).join(' → ') : kc('Material unavailable', 'Материал недоступен')}</p><label class="field">${kc('Relation type', 'Тип связи')}<select class="select" data-in="relationType">${Object.entries(
+      RELATION_TYPES,
+    )
+      .map(([v, label]) => `<option value="${v}" ${m.relationType === v ? 'selected' : ''}>${esc(tr(label))}</option>`)
+      .join(
+        '',
+      )}</select></label><p class="hint">${kc('Deleting the arrow later will keep this graph connection.', 'После удаления стрелки связь в графе сохранится.')}</p></div><div class="modal-f"><button class="btn btn-secondary" data-a="closeModal">Cancel</button><button class="btn btn-primary" data-a="createRelation" data-key="${esc(m.fixedTarget)}" ${ok ? '' : 'disabled'}>${kc('Link materials', 'Связать материалы')}</button></div>`;
+  }
   const query = String(m.query || '')
     .trim()
     .toLocaleLowerCase();

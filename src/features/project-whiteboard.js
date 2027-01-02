@@ -160,8 +160,10 @@ function modalForm(m, H) {
       `<label class="field">${label}<select class="select" data-in="whiteboardField" data-field="${key}">${whiteboardVisibleBoard(board)
         .nodes.map(n => `<option value="${esc(n.id)}" ${m[key] === n.id ? 'selected' : ''}>${esc(whiteboardLabel(n))}</option>`)
         .join('')}</select></label>`;
+    const endpoints = [m.from, m.to].map(id => board.nodes.find(n => n.id === id && n.type === 'material')?.target);
+    const canLink = m.id && endpoints.every(Boolean) && endpoints[0] !== endpoints[1] && S.ui.currentUser?.role !== 'viewer';
     const ends = [T('None', 'Нет'), T('Arrow', 'Стрелка'), T('Dot', 'Точка')];
-    body = `<p class="hint">${T('Visual connection on this canvas. It does not create a relation between source materials.', 'Визуальная связь на этом холсте. Она не создаёт отношение между исходными материалами.')}</p><div class="whiteboard-form-grid whiteboard-endpoints">${select('from', T('From card', 'От карточки'))}${select('to', T('To card', 'К карточке'))}${optionField(m, 'fromEnd', T('Start', 'Начало'), BOARD_ENDINGS, ends)}${optionField(m, 'toEnd', T('End', 'Конец'), BOARD_ENDINGS, ends)}</div>${field('label', T('Label', 'Подпись'), m.label, 'text', 'maxlength="120"')}<div class="whiteboard-form-grid">${optionField(m, 'style', T('Line style', 'Стиль линии'), BOARD_LINE_STYLES, [T('Solid', 'Сплошная'), T('Dashed', 'Штриховая'), T('Dotted', 'Пунктирная')])}${optionField(m, 'route', T('Path', 'Маршрут'), ['curve', 'auto', 'x', 'y'], [T('Curve', 'Кривая'), T('Elbow · automatic', 'Ломаная · авто'), T('Vertical segment', 'Вертикальный участок'), T('Horizontal segment', 'Горизонтальный участок')])}${colorField(m)}${['x', 'y'].includes(m.route) ? field('bend', T('Offset from centre (px)', 'Сдвиг от центра (пикс.)'), m.bend ?? 0, 'number', 'min="-5000" max="5000" step="1"') : ''}</div>`;
+    body = `<p class="hint">${T('Visual connection on this canvas. It does not create a relation between source materials.', 'Визуальная связь на этом холсте. Она не создаёт отношение между исходными материалами.')}</p>${canLink ? `<button type="button" class="btn btn-secondary" data-a="connectBoardMaterials" data-from="${esc(endpoints[0])}" data-to="${esc(endpoints[1])}">${T('Link materials in graph', 'Связать материалы в графе')}</button>` : ''}<div class="whiteboard-form-grid whiteboard-endpoints">${select('from', T('From card', 'От карточки'))}${select('to', T('To card', 'К карточке'))}${optionField(m, 'fromEnd', T('Start', 'Начало'), BOARD_ENDINGS, ends)}${optionField(m, 'toEnd', T('End', 'Конец'), BOARD_ENDINGS, ends)}</div>${field('label', T('Label', 'Подпись'), m.label, 'text', 'maxlength="120"')}<div class="whiteboard-form-grid">${optionField(m, 'style', T('Line style', 'Стиль линии'), BOARD_LINE_STYLES, [T('Solid', 'Сплошная'), T('Dashed', 'Штриховая'), T('Dotted', 'Пунктирная')])}${optionField(m, 'route', T('Path', 'Маршрут'), ['curve', 'auto', 'x', 'y'], [T('Curve', 'Кривая'), T('Elbow · automatic', 'Ломаная · авто'), T('Vertical segment', 'Вертикальный участок'), T('Horizontal segment', 'Горизонтальный участок')])}${colorField(m)}${['x', 'y'].includes(m.route) ? field('bend', T('Offset from centre (px)', 'Сдвиг от центра (пикс.)'), m.bend ?? 0, 'number', 'min="-5000" max="5000" step="1"') : ''}</div>`;
   } else {
     const material = m.nodeType === 'material';
     const locked = m.id && whiteboardLockedIds(board).has(m.id);
@@ -310,7 +312,7 @@ IN.whiteboardField = el => {
   const m = activeModal();
   if (!m) return;
   m[el.dataset.field] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
-  if (el.dataset.field === 'route') render();
+  if (['route', 'from', 'to'].includes(el.dataset.field)) render();
 };
 function saveWhiteboardForm(addAnother = false) {
   const m = activeModal(),
