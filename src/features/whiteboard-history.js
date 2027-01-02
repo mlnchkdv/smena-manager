@@ -23,6 +23,13 @@ function form(m, H) {
   const version = m.data?.versions.find(v => v.id === m.version),
     p = current();
   const diff = version && compareWhiteboards(m.base, version.board);
+  const rows = diff?.rows.filter(row => !m.diffFilter || row.change === m.diffFilter) || [];
+  const filters = [
+    ['', T('All', 'Все')],
+    ['added', T('Added', 'Добавлено')],
+    ['changed', T('Changed', 'Изменено')],
+    ['removed', T('Removed', 'Удалено')],
+  ];
   const author = v => D().members.find(member => member.id === (v.sourceBy || v.by))?.name || T('Author unavailable', 'Автор недоступен');
   const text = n =>
     n
@@ -48,15 +55,15 @@ function form(m, H) {
   const kinds = { card: T('Card', 'Карточка'), connection: T('Connection', 'Связь'), group: T('Group', 'Группа') };
   return `${H(T('Whiteboard history', 'История холста'))}<div class="modal-b" translate="no"><p class="hint">${T('Compare with the current whiteboard before restoring. The current state will remain in history.', 'Сравните версию с текущим холстом перед восстановлением. Текущее состояние останется в истории.')}</p><details class="whiteboard-history-limits"><summary>${T('History limits', 'Ограничения истории')}</summary><p class="hint">${T('Up to 5 previous versions per whiteboard within a shared 700,000-character budget. Linked materials remain unchanged.', 'До 5 предыдущих версий холста в общем лимите 700 000 символов. Исходные материалы не меняются.')}</p></details>${m.loading ? `<p role="status">${T('Loading…', 'Загрузка…')}</p>` : ''}${m.error ? `<p class="err" role="alert">${esc(m.error)}</p>` : ''}${m.data ? `<div class="whiteboard-version-list">${m.data.versions.map(v => `<button class="btn btn-secondary" data-a="chooseWhiteboardVersion" data-id="${esc(v.id)}" aria-pressed="${v.id === m.version}"><span>${esc(fmtTimestamp(v.sourceAt || v.at))} · ${esc(author(v))}</span><small>${C(v.board.nodes.length, 'card')} · ${C(v.board.edges.length, 'connection')}</small></button>`).join('') || `<p>${T('No previous versions yet. A version is saved when the board changes.', 'Предыдущих версий пока нет. Версия сохраняется при изменении холста.')}</p>`}</div>` : ''}${
     version
-      ? `${whiteboardVersionDiff(m.base, version.board, diff, !!m.changedOnly)}<section class="whiteboard-version-comparison"><h3>${T('Changes on restore', 'Изменения при восстановлении')}</h3><p>${T('Added', 'Добавлено')}: ${diff.added} · ${T('Removed', 'Удалено')}: ${diff.removed} · ${T('Changed', 'Изменено')}: ${diff.changed}</p>${diff.layerIds.length ? `<p>${T('The stacking order changes.', 'Изменится порядок наложения карточек.')}</p>` : ''}${diff.rows
-          .slice(0, 50)
+      ? `${whiteboardVersionDiff(m.base, version.board, diff, !!m.changedOnly)}<section class="whiteboard-version-comparison"><h3>${T('Changes on restore', 'Изменения при восстановлении')}</h3><p>${T('Added', 'Добавлено')}: ${diff.added} · ${T('Removed', 'Удалено')}: ${diff.removed} · ${T('Changed', 'Изменено')}: ${diff.changed}</p>${diff.layerIds.length ? `<p>${T('The stacking order changes.', 'Изменится порядок наложения карточек.')}</p>` : ''}${diff.rows.length ? `<div class="row" style="flex-wrap:wrap" role="group" aria-label="${T('Changes', 'Изменения')}">${filters.map(([key, title]) => `<button class="btn btn-ghost" data-a="filterBoardDiff" data-change="${key}" aria-pressed="${(m.diffFilter || '') === key}">${title} · ${key ? diff.rows.filter(row => row.change === key).length : diff.rows.length}</button>`).join('')}</div>` : ''}${rows
+          .slice(0, m.diffLimit || 50)
           .map(
             r =>
               `<details><summary>${kinds[r.kind]}: ${esc(r.kind === 'group' ? C((r.after || r.before).members.length, 'card') : (r.after || r.before).title || (r.after || r.before).label || r.id)}</summary><div class="whiteboard-diff-pair"><section><strong>${T('Current', 'Сейчас')}</strong><p>${esc(describe(r.kind, m.base, r.before))}</p></section><section><strong>${T('Selected version', 'Выбранная версия')}</strong><p>${esc(describe(r.kind, version.board, r.after))}</p></section></div></details>`,
           )
           .join(
             '',
-          )}${diff.rows.length > 50 ? `<p class="hint">${T('First 50 changes shown. The full version is below.', 'Показаны первые 50 изменений. Полная версия ниже.')}</p>` : ''}</section><h3>${T('Version preview', 'Предпросмотр версии')}</h3><div class="whiteboard-version-preview">${version.board.nodes
+          )}${rows.length > (m.diffLimit || 50) ? `<button class="btn btn-secondary" data-a="moreBoardDiff">${T('More changes', 'Ещё изменения')} · ${m.diffLimit || 50} / ${rows.length}</button>` : ''}</section><h3>${T('Version preview', 'Предпросмотр версии')}</h3><div class="whiteboard-version-preview">${version.board.nodes
           .slice(0, m.limit || 50)
           .map(
             n =>
@@ -68,6 +75,25 @@ function form(m, H) {
       : ''
   }</div><div class="modal-f" translate="no"><button class="btn btn-secondary" data-a="closeModal">${T('Close', 'Закрыть')}</button>${version && p && !p.archived && canEditWhiteboard(D(), p, D().me, S.ui.currentUser?.role) ? `<button class="btn btn-primary" data-a="restoreWhiteboardVersion">${T('Restore version', 'Восстановить версию')}</button>` : ''}</div>`;
 }
+A.filterBoardDiff = el => {
+  const m = active();
+  if (!m) return;
+  m.diffFilter = el.dataset.change;
+  m.diffLimit = 50;
+  render();
+  document.querySelector(`[data-a="filterBoardDiff"][data-change="${CSS.escape(m.diffFilter)}"]`)?.focus({ preventScroll: true });
+};
+A.moreBoardDiff = () => {
+  const m = active();
+  if (!m) return;
+  m.diffLimit = (m.diffLimit || 50) + 50;
+  render();
+  document
+    .querySelectorAll('.modal [data-a="filterBoardDiff"]')[0]
+    ?.parentElement?.parentElement?.querySelectorAll('details > summary')
+    .item(m.diffLimit - 50)
+    ?.focus();
+};
 A.whiteboardHistory = async () => {
   const p = current();
   if (!p) return;
@@ -101,6 +127,8 @@ A.chooseWhiteboardVersion = el => {
   const m = active();
   if (m?.data?.versions.some(v => v.id === el.dataset.id)) {
     m.version = el.dataset.id;
+    m.diffLimit = 50;
+    m.diffFilter = '';
     m.limit = 50;
     render();
   }
