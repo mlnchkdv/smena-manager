@@ -87,6 +87,10 @@ test('clearing match 19 in a long digest retains its reading position in both la
       await page.locator('.knowledge-preview-open').filter({ hasText: 'Sim digest' }).click();
       const prev = page.locator('[data-a="stepKnowledgeMatch"][data-direction="-1"]');
       await expect(prev).toBeEnabled();
+      const drawer = page.locator('.knowledge-drawer');
+      await expect(drawer).toHaveCSS('animation-name', 'none');
+      const clear = drawer.locator('[data-a="clearKnowledgeFind"]');
+      await expect(clear).toBeInViewport({ ratio: 1 });
       await prev.press('Enter');
       await prev.press('Enter');
       const item = page.locator('.knowledge-quick-content li').filter({ hasText: 'Compare sample 18' });
@@ -105,7 +109,8 @@ test('clearing match 19 in a long digest retains its reading position in both la
         );
       await settle();
       const start = (await item.boundingBox()).y;
-      await page.locator('[data-a="clearKnowledgeFind"]').press('Enter');
+      if (width === 320) await clear.click();
+      else await clear.press('Enter');
       await settle();
       const end = (await item.boundingBox()).y;
       await expect(page.locator('.knowledge-drawer-body')).toBeFocused();
