@@ -40,12 +40,23 @@ window.addEventListener('smena:rendered', () => {
   if (!S.ui.palette || S.ui.palette.mode === 'ws' || !S.ui.palette.q?.trim()) clearConsumer('palette');
   if (S.ui.route !== 'knowledge') clearKnowledgeSearch('knowledge');
 });
+export function retrySearchSource(consumer, key) {
+  if (key === 'knowledge') clearKnowledgeSearch('workspace:' + consumer);
+  else consumers.get(consumer)?.[key === 'whiteboards' ? 'boards' : key]?.clear();
+}
 export function searchAll(query, options = {}) {
   const consumer = options.consumer === 'palette' ? 'palette' : 'page';
   const { boards, files, research } = sourcesFor(consumer);
-  const knowledge = query.trim() && knowledgeCatalogMode() ? knowledgeServerPage({ query, mode: 'workspace', channel: 'workspace:' + consumer }) : null;
+  const wanted = key => !options.category || options.category === 'all' || options.category === key;
+  if (!wanted('knowledge')) clearKnowledgeSearch('workspace:' + consumer);
+  if (!wanted('files')) files.clear();
+  if (!wanted('whiteboards')) boards.clear();
+  const knowledge =
+    wanted('knowledge') && query.trim() && knowledgeCatalogMode() ? knowledgeServerPage({ query, mode: 'workspace', channel: 'workspace:' + consumer }) : null;
   const knowledgeIds = knowledge && !knowledge.localOnly ? knowledge.matches || [] : null;
   const result = searchWorkspace(D(), query, { ...options, role: S.ui.currentUser?.role, knowledgeIds });
+  result.consumer = consumer;
+  result.knowledgeErrorCode = knowledge?.reason;
   result.research = [];
   result.knowledgeStatus = knowledge?.pending ? 'loading' : knowledge?.error ? 'error' : knowledge?.localOnly ? 'local' : '';
   if (!query.trim()) {
@@ -56,10 +67,12 @@ export function searchAll(query, options = {}) {
     revision = S.ui.workspaceRevision;
   const scope = JSON.stringify([session, S.ui.activeWorkspace, revision, query]);
   const clean = !S.ui.offline && workspaceSyncIsClean(S.data);
-  if (query.length <= 500 && !S.ui.offline) {
+  if (!wanted('research')) research.clear();
+  else if (query.length <= 500 && !S.ui.offline) {
     const offset = options.offsets?.research || 0;
     const limit = consumer === 'palette' ? 12 : 30;
     const value = research.query(scope, String(offset), { query, offset, limit });
+    result.researchErrorCode = value.error?.code;
     result.researchStatus = value.error ? 'error' : value.pending ? 'loading' : '';
     if (value.data) {
       result.research = value.data.items;
@@ -70,7 +83,7 @@ export function searchAll(query, options = {}) {
     research.clear();
     result.researchStatus = query.length > 500 ? 'too-long' : 'local';
   }
-  if (fileCatalogInfo()?.mode === 'demand') {
+  if (wanted('files') && fileCatalogInfo()?.mode === 'demand') {
     if (!clean) {
       files.clear();
       result.fileStatus = 'local';
@@ -87,7 +100,7 @@ export function searchAll(query, options = {}) {
       } else result.files = [];
     }
   }
-  if (whiteboardDemandEnabled()) {
+  if (wanted('whiteboards') && whiteboardDemandEnabled()) {
     if (!clean) {
       boards.clear();
       result.whiteboardStatus = 'local';
@@ -95,6 +108,7 @@ export function searchAll(query, options = {}) {
       const offset = options.offsets?.whiteboards || 0,
         limit = options.limit || 30;
       const value = boards.query(scope, JSON.stringify([offset, limit]), { query, limit, offset });
+      result.whiteboardErrorCode = value.error?.code;
       result.whiteboardStatus = value.error ? 'error' : value.pending ? 'loading' : '';
       if (value.data) {
         result.whiteboards = value.data.whiteboards;

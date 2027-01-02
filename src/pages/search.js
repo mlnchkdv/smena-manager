@@ -63,10 +63,11 @@ export function pageSearch() {
   S.ui.searchPageContext = context;
   const offsets = (S.ui.searchOffsets ||= {}),
     totals = {};
-  const r = searchAll(q, { totals, offsets });
+  const cat = S.ui.searchCat || 'all';
+  const r = searchAll(q, { totals, offsets, category: cat });
   const demandFiles = fileCatalogInfo()?.mode === 'demand' && !r.filesComplete;
   const folderMap = new Map(D().knowledgeFolders.map(folder => [folder.id, folder]));
-  const cat = S.ui.searchCat;
+
   const cats = [
     ['all', 'All'],
     ['tasks', 'Tasks'],
@@ -88,7 +89,7 @@ export function pageSearch() {
     researchStatus: r.researchStatus,
     locale: isRussian() ? 'ru' : 'en',
   });
-  const categoryCount = coverage.categoryLabel;
+  const categoryCount = key => (cat !== 'all' && cat !== key ? '…' : coverage.categoryLabel(key));
   const visibleTotal = coverage.count;
   const fileScopePending = isRussian() ? 'Полный каталог файлов ещё не проверен.' : 'The complete file catalog has not been searched yet.';
   const pager = k =>
