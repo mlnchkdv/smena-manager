@@ -20,7 +20,7 @@ import {
 } from './lib.mjs';
 import { activateRelease } from './transaction.mjs';
 import { verifyBackend, verifyVhost, waitForVhost } from './health.mjs';
-import { assertBuildDisk, buildDiskStatus, buildInvocation } from './build-resources.mjs';
+import { assertBuildDisk, buildForecast, buildInvocation } from './build-resources.mjs';
 import { applyReleaseCleanup, releaseCleanupPlan } from './cleanup-releases.mjs';
 import { provisionCaptureRuntime } from './capture-runtime.mjs';
 
@@ -304,8 +304,8 @@ export async function publishAssets(from, to) {
   }
 }
 async function prepareReleaseDisk(current) {
-  const disk = await buildDiskStatus(ROOT);
-  if (disk.free >= disk.warning) return;
+  const disk = await buildForecast(ROOT, [current, await releaseLink('previous')]);
+  if (disk.free >= disk.warning && !disk.shortfall) return;
   console.warn(`Build disk warning: ${(disk.free / 1024 ** 3).toFixed(1)} GiB free; target ${(disk.warning / 1024 ** 3).toFixed(1)} GiB.`);
   // Deployment already holds the same lock as the manual cleanup command.
   if (current) {
@@ -316,7 +316,13 @@ async function prepareReleaseDisk(current) {
       console.log(`Removed ${removed} eligible release directories.`);
     }
   }
-  await assertBuildDisk(ROOT);
+  const remaining = await assertBuildDisk(ROOT);
+  if (remaining.free < disk.minimum)
+    throw Error(
+      'Insufficient space for predicted build peak. Additional bytes needed: ' +
+        (disk.minimum - remaining.free) +
+        '. Review each project with its owner before retrying.',
+    );
 }
 async function buildRelease(config, ref, fetchSource) {
   if (fetchSource) {

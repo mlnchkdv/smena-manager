@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +12,36 @@ export async function buildDiskStatus(directory, statfs = fs.statfs) {
   const required = Math.max(8 * GIB, Math.ceil(total * 0.1)),
     warning = required + Math.max(4 * GIB, Math.ceil(total * 0.05));
   return { free, required, warning };
+}
+export function forecastBuild(disk, samples) {
+  const peak = Math.max(GIB, Math.ceil(1.25 * Math.max(0, ...samples)));
+  const minimum = disk.required + peak;
+  return { ...disk, peak, minimum, shortfall: Math.max(0, minimum - disk.free) };
+}
+async function size(directory) {
+  if (!directory) return null;
+  try {
+    if ((await fs.realpath(directory)) !== directory) return null;
+    const { stdout } = await promisify(execFile)('/usr/bin/du', ['-sx', '--block-size=1', '--', directory], { timeout: 20000, maxBuffer: 8192 });
+    const bytes = Number(stdout.split(/\s/)[0]);
+    return Number.isSafeInteger(bytes) && bytes >= 0 ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+export async function buildForecast(directory, versions) {
+  const samples = [];
+  for (const version of new Set(versions)) {
+    const bytes = await size(version);
+    if (bytes !== null) samples.push(bytes);
+  }
+  const estimate = forecastBuild(await buildDiskStatus(directory), samples);
+  const projects =
+    estimate.free < Math.max(estimate.warning, estimate.minimum)
+      ? { team: await size(path.join(directory, 'releases')), host: await size('/srv/smena-host/releases') }
+      : undefined;
+  console.log(JSON.stringify({ buildDiskBytes: { ...estimate, samples, projects } }));
+  return estimate;
 }
 export async function assertBuildDisk(directory, statfs = fs.statfs) {
   const disk = await buildDiskStatus(directory, statfs);

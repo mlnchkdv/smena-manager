@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { assertBuildDisk, buildInvocation } from '../../deploy/vps/build-resources.mjs';
+import { forecastBuild, assertBuildDisk, buildInvocation } from '../../deploy/vps/build-resources.mjs';
 import { releaseCleanupPlan, applyReleaseCleanup } from '../../deploy/vps/cleanup-releases.mjs';
+test('disk preflight reserves the largest recent release plus headroom before staging', () => {
+  const g = 1024 ** 3;
+  const disk = { required: 12 * g, free: 14 * g };
+  assert.equal(forecastBuild(disk, [g, 2 * g]).shortfall, g / 2);
+  assert.equal(forecastBuild({ ...disk, free: 18 * g }, [2 * g]).shortfall, 0);
+  assert.equal(forecastBuild(disk, []).peak, g);
+});
 test('all build children share a bounded cgroup and a secret-free environment; low disk fails before staging', async () => {
   const invocation = buildInvocation('/srv/smena-manager/releases/.stage-a', '/opt/smena-node/bin/npm', ['run', 'build'], {
     PATH: '/usr/bin',
