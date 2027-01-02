@@ -541,6 +541,7 @@ A.searchBookmarkCatalog = () => {
   else document.getElementById('bookmark-search')?.focus({ preventScroll: true });
 };
 A.searchBookmarkArchives = el => {
+  const fromSearch = el?.dataset?.fromSearch === 'true';
   if (globalThis.SmenaSession && S.ui.route === 'bookmarks' && !S.ui.modals.length) {
     S.ui.inlineBookmarkSearch = {
       type: 'bookmarkArchiveSearch',
@@ -555,7 +556,7 @@ A.searchBookmarkArchives = el => {
   openModal(
     {
       type: 'bookmarkArchiveSearch',
-      query: S.ui.bookmarkQuery || '',
+      query: fromSearch ? String(S.ui.searchQ || '').trim() : S.ui.bookmarkQuery || '',
       results: [],
       generation: getSessionGeneration(),
       onClose() {
@@ -565,6 +566,7 @@ A.searchBookmarkArchives = el => {
     },
     el,
   );
+  if (fromSearch) void A.runBookmarkArchiveSearch(el);
 };
 A.runBookmarkArchiveSearch = async el => {
   const m = S.ui.modals.at(-1) || activeArchive();

@@ -108,6 +108,7 @@ export function pageSearch() {
     <div class="search-category-picker"><label class="sr" for="search-category">Search categories</label><select class="select" id="search-category" data-in="searchCategory" aria-label="Search categories">${cats.map(([k, n]) => `<option value="${k}" ${cat === k ? 'selected' : ''} translate="no">${esc(t(n))}${q ? ' · ' + categoryCount(k) : ''}</option>`).join('')}</select></div>
     ${q ? `<details class="ui-menu search-tools" ${disclosureAttributes('search:tools')}><summary id="search-tools-summary" aria-label="Search tools" title="Search tools">${ic('ellipsis', 18)}</summary><div class="ui-menu-content"><button class="btn btn-ghost btn-sm" data-a="searchInGraph">Search in graph</button><p class="hint">Search results are paged. File results continue in Files.</p></div></details>` : ''}</div>
     ${q ? sourceSearchStatus(r, cat) : recentNotes()}
+${q && (cat === 'all' || cat === 'bookmarks') ? `<button class="btn btn-ghost btn-sm" data-a="searchBookmarkArchives" data-from-search="true" translate="no">${ic('archive', 16)}${isRussian() ? 'Искать также в архивах страниц' : 'Include saved page archives'}</button>` : ''}
     ${
       !q && !recentSearches().length
         ? `<p class="hint" translate="no">${isRussian() ? 'Например, введите название проекта или имя файла.' : 'Try a project name or a filename.'}</p>`
