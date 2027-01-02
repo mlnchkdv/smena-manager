@@ -524,12 +524,42 @@ A.researchRemoveMetric = el => {
   saveFormDraft(m);
   render();
 };
+import { decisionDraft } from '../shared/research-decision.js';
+A.researchDecision = el => {
+  const m = S.ui.modals.at(-1),
+    model = state();
+  if (m?.type !== 'researchCompare' || !active(model) || m.project !== model.project || !model.catalog?.canEdit || m.generation !== getSessionGeneration())
+    return;
+  const values = new FormData(el),
+    reason = String(values.get('reason') || '').trim();
+  if (!reason || !values.get('choice')) return toast(rw('Choose a decision and explain why.', 'Выберите решение и укажите основание.'), { kind: 'err' });
+  let record;
+  try {
+    record = decisionDraft(
+      m.ids.map(id => m.records.get(id)),
+      m.owners.find(o => o.id === values.get('owner')),
+      values.get('choice'),
+      reason,
+      rw(false, true),
+    );
+  } catch {
+    return toast(rw('Check runs and owner.', 'Проверьте запуски и ответственного.'), { kind: 'err' });
+  }
+  if (record.body.length > 64000) return toast(rw('Select fewer runs.', 'Выберите меньше запусков.'), { kind: 'err' });
+  S.ui.modals.pop();
+  const draft = form(model, null, 'article');
+  draft.record = record;
+  saveFormDraft(draft);
+  render();
+};
 A.researchCompare = () => {
   const model = state();
   const source = model.selected;
   if (!source) return;
   const m = {
     type: 'researchCompare',
+    canDecide: model.catalog?.canEdit,
+    owners: model.catalog?.reviewers || [],
     project: model.project,
     experiment: source.kind === 'experiment' ? source.id : source.data.experimentId,
     baseline: source.kind === 'run' && source.data.state === 'completed' ? source : null,
@@ -1416,9 +1446,11 @@ function researchReadingActions(record, canEdit) {
   }[job?.status];
   const error = job?.message || job?.saveError;
   const article =
-    canEdit && ['run', 'experiment'].includes(record.kind)
-      ? `<button class="btn btn-secondary" data-a="researchDraftArticle" ${model.draftingArticle ? 'disabled' : ''}>${model.draftingArticle === record.id ? rw('Preparing article…', 'Готовим мини-статью…') : rw('Draft findings article', 'Подготовить мини-статью')}</button>`
-      : '';
+    canEdit && record.kind === 'article' && record.tags?.includes('comparison-repeat')
+      ? `<button class="btn btn-secondary" data-a="newTask" data-project="${esc(model.project)}" data-assignee="${esc(record.data.ownerId || '')}" data-source-id="${esc(record.id)}" data-decision-title="${esc(record.title)}">${rw('Create repeat task', 'Создать задачу на повтор')}</button>`
+      : canEdit && ['run', 'experiment'].includes(record.kind)
+        ? `<button class="btn btn-secondary" data-a="researchDraftArticle" ${model.draftingArticle ? 'disabled' : ''}>${model.draftingArticle === record.id ? rw('Preparing article…', 'Готовим мини-статью…') : rw('Draft findings article', 'Подготовить мини-статью')}</button>`
+        : '';
   const save =
     job?.href && !busy
       ? typeof window.showSaveFilePicker === 'function' && !job.downloadOnly

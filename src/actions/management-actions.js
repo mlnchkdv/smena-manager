@@ -477,7 +477,7 @@ handlers.A.newTask = el => {
     (S.ui.drawer && task(S.ui.drawer)?.project) ||
     visibleProjects().find(p => canSee(p) && p.status !== 'complete')?.id;
   S.ui.form = {
-    title: '',
+    title: d.decisionTitle || '',
     desc: '',
     project: canSee(proj(pid)) ? pid : 'p1',
     cycleId: newTaskCycle(proj(pid), filteredTaskCycle(proj(pid), viewOf(S.ui.params.tab?.startsWith('v:') ? 's' + S.ui.params.tab : 'p:' + pid).filters)),
