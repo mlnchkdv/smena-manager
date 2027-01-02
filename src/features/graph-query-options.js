@@ -1,3 +1,4 @@
+import { graphListPage } from '../core/graph-query-state.js';
 import { S } from '../core/store.js';
 
 export function graphQueryOptions(mode, source = '') {
@@ -18,6 +19,7 @@ export function graphQueryOptions(mode, source = '') {
   return {
     ...options,
     mode,
+    page: mode === 'view' ? graphListPage() : 0,
     center: ui.params.center || '',
     depth: Number(ui.graphDepth || 1),
     query: ui.graphQuery || '',

@@ -13,6 +13,7 @@ export function validateGraphQuery(input = {}) {
   }
   if (options.kind && !Object.hasOwn(ENTITY_COLLECTIONS, options.kind)) throw new TypeError('Invalid graph type.');
   if (options.mode && !['view', 'candidates', 'export'].includes(options.mode)) throw new TypeError('Invalid graph mode.');
+  if (options.page !== undefined && (!Number.isSafeInteger(options.page) || options.page < 0)) throw new TypeError('Invalid graph page.');
   if (options.depth !== undefined && ![1, 2].includes(Number(options.depth))) throw new TypeError('Invalid graph depth.');
   for (const field of ['connectedOnly', 'includeArchived', 'wikiOnly', 'inline', 'summary'])
     if (options[field] !== undefined && typeof options[field] !== 'boolean') throw new TypeError('Invalid graph flag.');
@@ -55,7 +56,7 @@ export function queryGraph(data, user, input) {
     );
     view = { nodes: nodes.slice(0, 50), total: nodes.length, truncated: nodes.length > 50, edges: [], unresolved: [] };
   } else {
-    view = graphView(graph, { ...options, limit: options.mode === 'export' ? Infinity : 250 });
+    view = graphView(graph, { ...options, page: options.mode === 'export' ? 0 : options.page, limit: options.mode === 'export' ? Infinity : 250 });
   }
   return {
     ...view,

@@ -26,6 +26,13 @@ export function showGraph(el) {
   S.ui.drawer = null;
   go('graph', S.ui.graphCenter ? { center: S.ui.graphCenter } : {});
 }
+A.graphListPage = el => {
+  S.ui.graphView = 'list';
+  S.ui.graphPage = Number(el.dataset.page);
+  S.ui.graphSelected = '';
+  S.ui.graphSelectionClosed = true;
+  render();
+};
 A.graphEntryCenter = el => showGraph(el);
 export function searchInGraph() {
   S.ui.graphQuery = S.ui.searchQ || '';
