@@ -51,6 +51,20 @@ export class PublicLinksRegistry {
     this.queue = pending.catch(() => {});
     return pending;
   }
+  // Serialize the final exposure check and commit with link creation/revocation.
+  withFolderLinks(workspaceId, callback) {
+    const run = async () => {
+      if (process.env.SMENA_PUBLIC_LINKS_ENABLED === 'false') return callback([]);
+      const data = await readPublicLinkRegistry(this.provider());
+      return callback(data.records.filter(r => r.workspaceId === workspaceId && r.kind.endsWith('-folder')));
+    };
+    const pending = this.queue.then(run, run);
+    this.queue = pending.then(
+      () => undefined,
+      () => undefined,
+    );
+    return pending;
+  }
   async events(workspaceId) {
     const data = await readPublicLinkRegistry(this.provider());
     return (data.events || [])

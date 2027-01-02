@@ -1,3 +1,4 @@
+import { protectDestination } from './public-destination.js';
 import { workspaceState, workspaceScope } from './workspace-context.js';
 const state = workspaceState(() => ({ database: null, initializationPromise: null, reloadPromise: null, localWriteQueue: Promise.resolve(), lastLoadedAt: 0 }));
 import { getStorageProvider } from './storage/index.js';
@@ -254,7 +255,7 @@ export async function mutateWorkspaceCatalogCommand(mutator, expectedRevision, o
     validateMembershipTransition(current, next);
     validateTransportSize(next, false);
     try {
-      const result = await storage.saveDatabaseFileDelta(snapshot, next, () => coordination?.assertOwnership?.());
+      const result = await protectDestination(current, next, () => storage.saveDatabaseFileDelta(snapshot, next, () => coordination?.assertOwnership?.()));
       state().database = null;
       state().lastLoadedAt = 0;
       return clone(result);
@@ -609,7 +610,7 @@ async function mutateInsideLock(mutator, expectedRevision, options = {}) {
     await options.coordination?.assertOwnership?.();
   }
   try {
-    await storage.saveDatabase(next, { expectedEtag: storageVersion(current) });
+    await protectDestination(current, next, () => storage.saveDatabase(next, { expectedEtag: storageVersion(current) }));
   } catch (error) {
     const status = Number(error?.response?.status || error?.code);
     if (status !== 412) throw error;
@@ -718,7 +719,9 @@ export async function mutateWorkspaceMetadata(mutator, expectedRevision, options
     validateTransportSize(next, false);
     await coordination?.assertOwnership?.();
     try {
-      const result = await storage.saveDatabaseMetadata(next, baseline, { scope: options.scope, memberId: options.memberId });
+      const result = await protectDestination(current, next, () =>
+        storage.saveDatabaseMetadata(next, baseline, { scope: options.scope, memberId: options.memberId }),
+      );
       state().database = null;
       state().lastLoadedAt = 0;
       return clone(result);
@@ -792,7 +795,9 @@ export async function tryMutateWorkspaceFiles(incoming, changes, expectedRevisio
     if (!isDeepStrictEqual(next, normalizeDatabase(clone(next)))) return null;
     validateTransportSize(next, false);
     try {
-      const result = await storage.saveDatabaseFilePatch(snapshot, files, plan.tasks, next.revision, updatedAt, () => coordination?.assertOwnership?.());
+      const result = await protectDestination({ ...snapshot.data, files: snapshot.files }, next, () =>
+        storage.saveDatabaseFilePatch(snapshot, files, plan.tasks, next.revision, updatedAt, () => coordination?.assertOwnership?.()),
+      );
       state().database = null;
       state().lastLoadedAt = 0;
       return clone(result);

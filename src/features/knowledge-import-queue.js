@@ -241,6 +241,7 @@ A.cancelKnowledgeQueue = async () => {
     if (current() === m) render();
   }
 };
+import { confirmDestination } from '../core/api.js';
 A.runKnowledgeQueue = async () => {
   const m = current();
   if (!m || m.busy || m.reading || (!m.review?.handles?.size && !m.job?.backupProgress) || S.ui.atomicOperation) return;
@@ -253,6 +254,7 @@ A.runKnowledgeQueue = async () => {
   S.ui.atomicOperation = true;
   render();
   try {
+    if (m.folderId && !m.job && !(await confirmDestination(m.folderId, null, m.review.entries.length, () => current() === m))) return;
     if (!workspaceSyncIsClean(S.data)) {
       save();
       await queueWorkspaceSync(S.data);

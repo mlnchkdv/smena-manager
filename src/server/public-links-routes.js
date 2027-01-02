@@ -64,7 +64,19 @@ async function targetFor(target, user, profiles = []) {
   return { data, actor, role, object: note };
 }
 
+import { folderExposure } from './public-destination.js';
 export const publicLinksManagementRouter = express.Router();
+publicLinksManagementRouter.get('/destination', async (request, response, next) => {
+  try {
+    const target = targetInput(request.query);
+    if (!target.kind.endsWith('-folder')) throw publicLinkError('INVALID_PUBLIC_LINK', 422);
+    const { data } = await targetFor(target, request.user, request.configuredProfiles);
+    const proof = await publicLinksRegistry.withFolderLinks(workspaceScope(), records => folderExposure(data, target, records));
+    response.set('Cache-Control', 'private, no-store').json({ proof });
+  } catch (error) {
+    next(error);
+  }
+});
 publicLinksManagementRouter.get('/events', async (request, response, next) => {
   try {
     const data = await getWorkspaceDatabase({ fields: ['members', '_adminEvents'] });

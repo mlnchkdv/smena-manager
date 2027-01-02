@@ -12,7 +12,7 @@ import { canEditFile } from '../shared/file-access.js';
 import { captureFileLocation, restoreFileLocation, saveFilePreferences, saveFileFilterPresets, fileFolderView } from '../core/file-preferences.js';
 import { writeLayoutPreference } from '../core/view-layout-preferences.js';
 import { filePresetFilters, reorderFilePreset } from '../shared/file-presets.js';
-import { getSessionGeneration } from '../core/api.js';
+import { confirmDestination, getSessionGeneration } from '../core/api.js';
 import { activeFileFolder, archiveFileFolder, moveFilesToFolder, moveFileFolder, restoreFileFolder, saveFileFolder } from '../shared/file-organization.js';
 import { navigateCollection, collectionLocationAllowed } from '../core/collection-navigation.js';
 
@@ -403,9 +403,20 @@ A.fileMovePage = el => {
   render();
   document.querySelector('.file-move-folders')?.scrollTo(0, 0);
 };
-A.confirmFileMove = () => {
+A.confirmFileMove = async () => {
   const modal = modalFor('fileMove');
-  if (!modal) return;
+  if (!modal || modal.checking) return;
+  const id = modal.folderId;
+  modal.checking = true;
+  try {
+    if (
+      id &&
+      !(await confirmDestination(id, modal.projectId, modal.folderMoveId ? 1 : modal.ids.length, () => modalFor('fileMove') === modal && id === modal.folderId))
+    )
+      return;
+  } finally {
+    modal.checking = false;
+  }
   if (
     !change(() =>
       modal.folderMoveId

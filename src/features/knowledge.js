@@ -339,9 +339,18 @@ A.pageKnowledgeMove = el => {
   render();
   document.querySelector('.knowledge-move-dialog .modal-b')?.scrollTo(0, 0);
 };
-A.confirmKnowledgeMove = () => {
+import { confirmDestination } from '../core/api.js';
+A.confirmKnowledgeMove = async () => {
   const m = moveModal();
   if (!m || knowledgeEditBlocked() || m.owner !== S.ui.currentUser?.id || m.workspace !== D().ws?.id) return;
+  const id = m.folder;
+  if (m.checking) return;
+  m.checking = true;
+  try {
+    if (id && !(await confirmDestination(id, null, m.ids.length, () => moveModal() === m && id === m.folder))) return;
+  } finally {
+    m.checking = false;
+  }
   let result;
   if (
     !mutate(() => {

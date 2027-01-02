@@ -251,7 +251,9 @@ app.post('/api/workspaces/:id/archive', async (request, response, next) => {
     next(error);
   }
 });
+import { destinationConsent } from './public-destination.js';
 app.use('/api', requireWorkspace);
+app.use('/api', destinationConsent);
 app.use('/api/integrations', integrationRouter);
 app.use('/api/public-links', publicLinksManagementRouter);
 app.post('/api/workspaces', requireRole('admin', 'editor'), async (request, response, next) => {
@@ -1070,5 +1072,6 @@ app.use((error, request, response, next) => {
   if (Number.isSafeInteger(error.maxBytes)) body.maxBytes = error.maxBytes;
   if (Number.isSafeInteger(error.actualBytes)) body.actualBytes = error.actualBytes;
   if (Array.isArray(error.fields)) body.fields = error.fields;
+  if (error.code === 'PUBLIC_DESTINATION') body.exposure = error.exposure;
   response.status(status).json(body);
 });

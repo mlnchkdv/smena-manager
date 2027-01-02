@@ -16,7 +16,7 @@ import { recoverUploadSource, uploadSourceActions } from '../shared/upload-sourc
 import { uploadDirectFile } from './direct-upload-session.js';
 import { uploadJournal, canPersistUploadHandles } from './upload-journal.js';
 import { uploadResumeForecast } from '../shared/upload-resume-forecast.js';
-import { getSessionGeneration, getSessionToken, uploadWorkspaceFile, SESSION_STORAGE_KEY } from './api.js';
+import { confirmDestination, getSessionGeneration, getSessionToken, uploadWorkspaceFile, SESSION_STORAGE_KEY } from './api.js';
 import { queueWorkspaceSync, retryWorkspaceSync, workspaceSyncIsClean } from './workspace-sync.js';
 import { applyExternalCoreSnapshot } from './bootstrap.js';
 import { openModal, closeModal, fileModalRenderers } from '../overlays/modals.js';
@@ -146,6 +146,8 @@ A.confirmUploadReview = async () => {
   m.startError = '';
   render();
   try {
+    const exposure = await confirmDestination(m.ctx.folderId, m.ctx.project, m.entries.length, () => currentUploadReview(m), 'upload');
+    if (!exposure || !currentUploadReview(m)) return;
     if (!(await owner.acquire()))
       throw new Error(
         text(
@@ -173,6 +175,7 @@ A.confirmUploadReview = async () => {
     }
     m.entries.forEach((job, index) => {
       job.project = m.ctx.project;
+      job.destinationProof = exposure.proof;
       job.folderId = plan.paths[index];
       job.destinationPath = uploadDestination(job, project).path;
     });
@@ -523,6 +526,7 @@ async function run(job, signal) {
       project: job.project,
       task: job.task,
       folderId: job.folderId,
+      destinationProof: job.destinationProof,
       direct,
       directTransfer: uploadDirectFile,
       signal,

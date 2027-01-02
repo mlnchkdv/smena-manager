@@ -130,6 +130,38 @@ function addAccountHeader(headers) {
   return headers;
 }
 
+const moveProofs = new Map();
+function acceptPublic(count) {
+  return window.confirm(
+    document.documentElement.lang.startsWith('ru')
+      ? 'Любой, у кого есть ссылка на эту или родительскую папку, сможет открыть материалы (' +
+          count +
+          '), включая содержимое вложенных папок. Продолжить? Для выбора другой папки нажмите «Отмена».'
+      : 'Anyone with a link to this folder or a parent folder can open these items (' +
+          count +
+          '), including subfolder contents. Continue? Cancel to choose a different folder.',
+  );
+}
+export async function confirmDestination(targetId, projectId, count, current, operation = 'move') {
+  if (!targetId) return { proof: null };
+  const query = new URLSearchParams({ kind: projectId ? 'file-folder' : 'note-folder', targetId });
+  if (projectId) query.set('projectId', projectId);
+  let result;
+  try {
+    result = await publicLinksRequest('/destination?' + query);
+  } catch {
+    if (current())
+      window.alert(
+        document.documentElement.lang.startsWith('ru')
+          ? 'Не удалось проверить доступ к папке. Повторите попытку.'
+          : 'Could not check folder access. Please retry.',
+      );
+    return null;
+  }
+  if (!current() || (result.proof && !acceptPublic(count))) return null;
+  if (result.proof && operation === 'move') moveProofs.set(targetId, { ...result, generation: sessionGeneration, expires: Date.now() + 60000 });
+  return result;
+}
 async function request(path, options = {}, authenticated = false) {
   const generation = sessionGeneration;
   const { returnMeta = false, allowCookieOnly = false, catalogHydration = true, responseFormat = 'json', ...fetchOptions } = options;
@@ -143,6 +175,17 @@ async function request(path, options = {}, authenticated = false) {
     if (!token && !allowCookieOnly) throw new ApiError('Authentication required.', 401, 'AUTH_REQUIRED');
     if (token && token !== 'cookie') headers.set('Authorization', `Bearer ${token}`);
     addAccountHeader(headers);
+    if (typeof fetchOptions.body === 'string' && !headers.has('X-Smena-Destination') && moveProofs.size) {
+      const proofs = [];
+      for (const [id, item] of moveProofs) {
+        if (item.generation !== generation || Date.now() > item.expires) moveProofs.delete(id);
+        else if (fetchOptions.body.includes(JSON.stringify(id))) {
+          proofs.push(item.proof);
+          moveProofs.delete(id);
+        }
+      }
+      if (proofs.length) headers.set('X-Smena-Destination', proofs.join(','));
+    }
   }
 
   let response;
@@ -164,6 +207,15 @@ async function request(path, options = {}, authenticated = false) {
   if (authenticated && generation !== sessionGeneration)
     throw new ApiError('The signed-in account changed. Sign in again.', 0, 'SESSION_CHANGED', { staleSession: true });
   if (!response.ok && !notModified) {
+    if (authenticated && response.status === 428 && body.code === 'PUBLIC_DESTINATION' && body.exposure?.length && !options.destinationRetried) {
+      if (acceptPublic(body.exposure.reduce((n, r) => n + r.count, 0))) {
+        headers.set('X-Smena-Destination', [headers.get('X-Smena-Destination'), ...body.exposure.map(r => r.proof)].filter(Boolean).join(','));
+        return request(path, { ...options, headers, destinationRetried: true }, authenticated);
+      }
+      body.error = document.documentElement.lang.startsWith('ru')
+        ? 'Доступ не подтверждён. Выберите другую папку.'
+        : 'Access not confirmed. Choose another folder.';
+    }
     if (authenticated && body.code === 'SESSION_ACCOUNT_CHANGED') throw accountChanged();
     const message =
       typeof body.error === 'string'
@@ -589,6 +641,8 @@ function uploadWorkspaceFileThroughApi(file, metadata, onProgress) {
     if (metadata.task) form.append('task', metadata.task);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/files/upload');
+    if (metadata.destinationProof) xhr.setRequestHeader('X-Smena-Destination', metadata.destinationProof);
+    if (activeWorkspace) xhr.setRequestHeader('X-Smena-Workspace', activeWorkspace);
     xhr.setRequestHeader('X-Smena-File-Catalog', 'demand');
     xhr.setRequestHeader('X-Smena-Whiteboards', 'demand');
     xhr.withCredentials = true;
@@ -638,7 +692,11 @@ async function uploadWorkspaceFileDirect(file, metadata, onProgress) {
   // must not depend on a lazy script fetch interrupted by the network outage.
   const uploadDirectFile = metadata.directTransfer || (await import('./direct-upload-session.js')).uploadDirectFile;
   assertSessionGeneration(generation);
-  return uploadDirectFile(file, metadata, onProgress, { request, assertScope: () => assertSessionGeneration(generation) });
+  return uploadDirectFile(file, metadata, onProgress, {
+    request: (path, opts, ...args) =>
+      request(path, metadata.destinationProof ? { ...opts, headers: { ...opts?.headers, 'X-Smena-Destination': metadata.destinationProof } } : opts, ...args),
+    assertScope: () => assertSessionGeneration(generation),
+  });
 }
 export function uploadWorkspaceFile(file, metadata, onProgress) {
   return metadata.direct && file.size > 0 ? uploadWorkspaceFileDirect(file, metadata, onProgress) : uploadWorkspaceFileThroughApi(file, metadata, onProgress);
