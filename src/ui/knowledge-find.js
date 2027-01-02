@@ -1,3 +1,4 @@
+import { noteMatches, markMatch } from './note-matches.js';
 import { D, S } from '../core/store.js';
 import { A } from '../actions/actions.js';
 import { render } from '../shell/render.js';
@@ -73,10 +74,10 @@ function updateBar(find, pending = false) {
 }
 function reveal(find) {
   const node = root();
-  node?.querySelector('[data-knowledge-match][aria-current]')?.removeAttribute('aria-current');
+  node?.querySelectorAll('[data-knowledge-match][aria-current]').forEach(element => element.removeAttribute('aria-current'));
   const target = node?.querySelector(`[data-knowledge-match="${find.index}"]`);
   if (!target) return;
-  target.setAttribute('aria-current', 'true');
+  node.querySelectorAll(`[data-knowledge-match="${find.index}"]`).forEach(element => element.setAttribute('aria-current', 'true'));
   const key = JSON.stringify([find.owner, find.workspace, find.noteId, find.query, find.index]);
   if (key === lastTarget) return;
   lastTarget = key;
@@ -252,8 +253,8 @@ export function refreshKnowledgeFind() {
     (find.phrase ? terms : terms.sort((a, b) => b.length - a.length)).map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(find.phrase ? '\\s+' : '|'),
     'giu',
   );
-  const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-  const work = { target, key, find, walker, next: walker.nextNode(), count: 0 };
+  const iterator = noteMatches(target, pattern);
+  const work = { target, key, find, iterator, count: 0 };
   scan = work;
   find.count = 0;
   updateBar(find, true);
@@ -261,31 +262,17 @@ export function refreshKnowledgeFind() {
     if (scan !== work) return;
     if (!target.isConnected || S.ui.knowledgeFind !== find || !current(find)) return cancelScan();
     const until = performance.now() + 8;
-    let visited = 0;
-    while (work.next && work.count < 300 && visited++ < 200 && performance.now() < until) {
-      const textNode = work.next;
-      work.next = walker.nextNode(); // Advance before replacing the current node.
-      if (textNode.parentElement?.closest('button,mark,[aria-hidden="true"],template')) continue;
-      pattern.lastIndex = 0;
-      const text = textNode.textContent,
-        fragment = document.createDocumentFragment();
-      let offset = 0;
-      for (const match of text.matchAll(pattern)) {
-        if (work.count >= 300) break;
-        fragment.append(text.slice(offset, match.index));
-        const mark = document.createElement('mark');
-        mark.dataset.knowledgeMatch = String(work.count++);
-        mark.tabIndex = -1;
-        mark.textContent = match[0];
-        fragment.append(mark);
-        offset = match.index + match[0].length;
+    let done = false,
+      visited = 0;
+    while (work.count < 300 && visited++ < 200 && performance.now() < until) {
+      const step = iterator.next();
+      if (step.done) {
+        done = true;
+        break;
       }
-      if (offset) {
-        fragment.append(text.slice(offset));
-        textNode.replaceWith(fragment);
-      }
+      if (step.value) markMatch(step.value, work.count++);
     }
-    if (work.next && work.count < 300) frame = requestAnimationFrame(advance);
+    if (!done && work.count < 300) frame = requestAnimationFrame(advance);
     else {
       find.count = work.count;
       find.index = Math.min(find.index || 0, Math.max(0, work.count - 1));
