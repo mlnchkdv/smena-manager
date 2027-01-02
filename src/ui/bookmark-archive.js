@@ -1,3 +1,4 @@
+import { diffHtml } from './snapshot-diff.js';
 import { getActiveWorkspace } from '../core/api.js';
 import { S } from '../core/store.js';
 import { esc, fmtTimestamp } from '../core/utils.js';
@@ -46,5 +47,7 @@ export function bookmarkArchiveView(m, russian) {
     html && m.selected !== 'live'
       ? `<div class="bookmark-archive-actions"><button class="btn btn-ghost btn-sm" data-a="${m.offlineCopy ? 'removeBookmarkArchiveOffline' : 'keepBookmarkArchiveOffline'}" ${m.offlineBusy || m.documentState !== 'ready' ? 'disabled' : ''}>${m.offlineBusy ? T('Saving on this device…', 'Сохраняем на устройстве…') : m.offlineCopy ? T('Remove local archive', 'Убрать локальный архив') : T('Save this version offline', 'Сохранить эту версию офлайн')}</button>${m.offlineCopy ? `<span class="hint">${T('On this device: ', 'На устройстве: ')}${esc(fmtTimestamp(m.offlineCopy.savedAt))} · ${Math.ceil(m.offlineCopy.bytes / 1024)} KB · <a href="/offline.html" target="_blank" rel="noopener">${T('Open offline library', 'Открыть офлайн-библиотеку')}</a></span>` : ''}</div>`
       : '';
-  return controls + body + `<div class="bookmark-archive-details">${width}${offline}${status}${report}</div>`;
+  const comparison = diffHtml(m, T);
+  if (m.diff) return comparison;
+  return comparison + controls + body + `<div class="bookmark-archive-details">${width}${offline}${status}${report}</div>`;
 }

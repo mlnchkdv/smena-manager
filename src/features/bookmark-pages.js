@@ -195,7 +195,45 @@ A.bookmarkArchiveWidth = () => {
     render();
   }
 };
+import { archivePair } from '../ui/snapshot-diff.js';
+A.diffTab = el => {
+  const m = S.ui.modals.at(-1);
+  if (!m?.diff || !['before', 'after', 'changes'].includes(el.dataset.tab)) return;
+  m.diffTab = el.dataset.tab;
+  render();
+};
+A.moreSnapshotChanges = () => {
+  const m = S.ui.modals.at(-1);
+  if (m?.diff) {
+    m.diffCount = (m.diffCount || 50) + 50;
+    render();
+  }
+};
+IN.compareSnapshot = async el => {
+  const m = S.ui.modals.at(-1);
+  if (m?.type !== 'bookmarkViewer' || !m.page || m.selected === 'live') return;
+  const id = el.value;
+  const other = m.snapshots.find(o => o.id === id && !o.isArchived && id !== m.selected);
+  const selected = m.snapshots.find(o => o.id === m.selected);
+  m.diffRequest?.abort();
+  Object.assign(m, { diff: null, diffId: id, diffTab: 'changes', diffCount: 50, diffStatus: '' });
+  if (!other || !selected) return render();
+  const request = (m.diffRequest = new AbortController());
+  m.diffStatus = words('Comparing copies…', 'Сравниваем копии…');
+  render();
+  try {
+    const snapshot = await bookmarkPageRequest('/' + encodeURIComponent(m.id) + '/snapshots/' + encodeURIComponent(id), { signal: request.signal });
+    if (!currentViewer(m) || request.signal.aborted) return;
+    m.diff = Date.parse(other.capturedAt) <= Date.parse(selected.capturedAt) ? archivePair(snapshot, m.page) : archivePair(m.page, snapshot);
+  } catch {
+    if (request.signal.aborted || !currentViewer(m)) return;
+    m.diffStatus = words('Saved copy unavailable. Choose a version again.', 'Копия недоступна. Выберите версию повторно.');
+  }
+  render();
+};
 async function loadPage(m) {
+  m.diffRequest?.abort();
+  Object.assign(m, { diff: null, diffId: '', diffStatus: '' });
   m.downloadError = null;
   m.controller?.abort();
   m.controller = new AbortController();
