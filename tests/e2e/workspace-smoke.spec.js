@@ -2210,6 +2210,7 @@ test('page three keeps the selected PDF and reading position across catalog chan
 
     for (const [width, height] of [
       [390, 844],
+      [320, 640],
       [768, 1024],
     ]) {
       await test.step(locale + ' at ' + width + ' px', async () => {

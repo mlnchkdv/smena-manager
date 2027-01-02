@@ -352,6 +352,11 @@
   font-weight: 500;
   text-align: left;
 }
+/* A catalog refresh can replace the stem and extension between press and release.
+   Keep the retained preview button as the hit target throughout the gesture. */
+.workspace-file-name * {
+  pointer-events: none;
+}
 .workspace-file-name:hover span:last-child {
   text-decoration: underline;
 }
