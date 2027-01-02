@@ -352,6 +352,32 @@ async function showPdfPage(modal, state, number, refresh, worker) {
   });
 }
 
+export async function searchPdf(modal, query, notify) {
+  const state = previews.get(modal);
+  if (!state?.pdf || !previewScopeCurrent(state)) return;
+  state.searchController?.abort();
+  const controller = (state.searchController = new AbortController());
+  const signal = AbortSignal.any([controller.signal, state.controller.signal]);
+  const result = (modal.pdfFind = { query, checked: 0, total: 0, index: -1, hits: [], hasText: false });
+  notify();
+  if (!query) return;
+  try {
+    const { findPdfPages } = await import('./pdf-preview.js');
+    await findPdfPages(state.pdf, query, signal, (page, text, count) => {
+      if (signal.aborted || !previewScopeCurrent(state)) return;
+      result.checked = page;
+      result.hasText ||= text;
+      if (count) {
+        result.hits.push(page);
+        result.total += count;
+      }
+      if (page % 5 === 0 || count) notify();
+    });
+  } catch {
+    result.error = true;
+  }
+  if (!signal.aborted && previewScopeCurrent(state)) notify();
+}
 export async function changePdfPreviewPage(modal, number, refresh) {
   const state = previews.get(modal);
   if (!state?.pdf || modal.preview?.kind !== 'pdf' || modal.preview.loading) return;

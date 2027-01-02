@@ -65,6 +65,46 @@ export async function readPdfPageCount(blob, signal) {
   }
 }
 
+export async function findPdfPages(blob, query, signal, progress) {
+  const { loading } = await openPdf(blob, signal);
+  const cancel = () => void loading.destroy().catch(() => {});
+  signal.addEventListener('abort', cancel, { once: true });
+  let timer;
+  try {
+    signal.throwIfAborted();
+    timer = setTimeout(cancel, 20000);
+    const pdf = await loading.promise;
+    const term = query.toLowerCase().replace(/\s+/gu, ' ');
+    for (let page = 1; page <= pdf.numPages; page++) {
+      signal.throwIfAborted();
+      clearTimeout(timer);
+      timer = setTimeout(cancel, 20000);
+      const source = await pdf.getPage(page);
+      let text = '';
+      try {
+        const content = await source.getTextContent();
+        text = content.items
+          .map(item => item.str || '')
+          .join(' ')
+          .replace(/\s+/gu, ' ')
+          .trim()
+          .toLowerCase();
+      } finally {
+        source.cleanup();
+      }
+      signal.throwIfAborted();
+      let count = 0;
+      for (let i = text.indexOf(term); i !== -1; i = text.indexOf(term, i + term.length)) count++;
+      progress(page, !!text, count);
+      if (page % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
+    await loading.destroy().catch(() => {});
+  }
+}
+
 export async function renderPdfPage(blob, pageNumber, signal, { thumbnail = false, worker, onPage, onText } = {}) {
   if (onPage) performance.mark('smena:pdf:document-start');
   const { loading } = await openPdf(blob, signal, worker);

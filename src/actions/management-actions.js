@@ -68,7 +68,8 @@ import { canEditProject } from '../shared/project-access.js';
 
 import { persistPersonalChange } from './notification-loader.js';
 
-import { changePdfPreviewPage } from '../core/file-preview.js';
+import { updatePdfFind } from '../ui/pdf-find.js';
+import { searchPdf, changePdfPreviewPage } from '../core/file-preview.js';
 import { retryPersonalPreferences } from '../core/personal-preferences.js';
 
 import { newTaskCycle, copiedTaskCycle, taskCycleProject, filteredTaskCycle } from '../shared/task-cycles.js';
@@ -1258,6 +1259,43 @@ handlers.A.listPage = el => {
     document.querySelector('.tl-agenda')?.scrollTo(0, 0);
     document.querySelector('.content')?.scrollTo(0, 0);
   }
+};
+handlers.A.togglePdfSearch = el => {
+  const modal = S.ui.modals.at(-1);
+  if (modal?.preview?.kind === 'pdf') modal.pdfSearchOpen = !el.closest('details').open;
+};
+handlers.IN.pdfFindDraft = el => {
+  const m = S.ui.modals.at(-1);
+  if (m?.preview?.kind !== 'pdf') return;
+  m.pdfFindDraft = el.value;
+  if (m.pdfFind?.query) void searchPdf(m, '', () => updatePdfFind(m));
+};
+handlers.A.findInPdf = form => {
+  const m = S.ui.modals.at(-1);
+  if (m?.preview?.kind !== 'pdf') return;
+  m.pdfSearchOpen = true;
+  const query = (m.pdfFindDraft = form.elements.namedItem('query').value.trim());
+  void searchPdf(m, query, () => {
+    if (S.ui.modals.at(-1) === m) updatePdfFind(m);
+  });
+};
+handlers.A.cancelPdfFind = el => {
+  const input = el.form.elements.namedItem('query');
+  input.value = '';
+  handlers.IN.pdfFindDraft(input);
+  input.focus();
+};
+handlers.A.pdfHit = el => {
+  const m = S.ui.modals.at(-1),
+    f = m?.pdfFind;
+  if (!f?.hits.length || m.preview.loading) return;
+  const step = Number(el.dataset.step);
+  f.index = ((f.index < 0 && step < 0 ? 0 : f.index) + step + f.hits.length) % f.hits.length;
+  const page = f.hits[f.index];
+  m.pdfPageDraft = undefined;
+  m.pdfPageInvalid = false;
+  if (m.preview.page !== page) void changePdfPreviewPage(m, page, render);
+  updatePdfFind(m);
 };
 handlers.IN.pdfPageDraft = el => {
   const modal = S.ui.modals.at(-1);

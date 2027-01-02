@@ -112,6 +112,37 @@
     grid-area: 1/2;
   }
 }
+.pdf-find {
+  padding-inline: 10px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.pdf-find summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.pdf-find form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+.pdf-find input {
+  flex: 1;
+  min-width: 80px;
+  font-size: 16px;
+}
+.pdf-find .ibtn {
+  width: 42px;
+  height: 42px;
+}
+.pdf-find output {
+  flex-basis: 100%;
+  font-size: 13px;
+}
 .pdf-document .pdf-reader {
   display: flex;
   flex: 1 1 0;
