@@ -56,17 +56,27 @@ function updateBar(find, pending = false) {
     label.textContent = pending
       ? kc('Searching…', 'Поиск…')
       : find.count
-        ? `${kc('In note', 'В тексте')} ${find.index + 1} ${kc('of', 'из')} ${find.count}${find.count === 300 ? '+' : ''}`
+        ? `${kc('In note', 'В тексте')} ${find.index + 1} ${kc('of', 'из')} ${find.count}${find.more ? '+' : ''}`
         : find.phrase
           ? kc('No exact phrase in this note', 'В этой заметке нет точной фразы')
           : kc('Match in note details', 'Совпадение в сведениях');
   if (label && !pending && find.count) {
     label.title = label.textContent;
     label.setAttribute('aria-label', label.title);
-    label.textContent = `${find.index + 1} / ${find.count}${find.count === 300 ? '+' : ''}`;
+    label.textContent = `${find.index + 1} / ${find.count}${find.more ? '+' : ''}`;
   } else {
     label?.removeAttribute('aria-label');
     label?.removeAttribute('title');
+  }
+  const next = bar.querySelector('[data-direction="1"]');
+  if (next) {
+    const more = find.more && find.index === find.count - 1;
+    next.title = more ? kc('Find more', 'Искать дальше') : kc('Next match', 'Следующее совпадение');
+    next.setAttribute('aria-label', next.title);
+    if (next.dataset.more !== String(more)) {
+      next.innerHTML = ic(more ? 'plus' : 'chevron-down', 15);
+      next.dataset.more = String(more);
+    }
   }
   const phrase = bar.querySelector('[data-a="toggleKnowledgePhrase"]');
   if (phrase) phrase.textContent = !pending && find.phrase && !find.count ? kc('Match words', 'По словам') : kc('Phrase', 'Фраза');
@@ -164,6 +174,20 @@ A.firstKnowledgeMatch = () => {
 A.stepKnowledgeMatch = el => {
   const find = S.ui.knowledgeFind;
   if (!current(find) || !find.count || scan) return;
+  if (find.more && find.index === find.count - 1 && el.dataset.direction === '1') {
+    const work = states.get(surface(root()));
+    if (work?.pending) {
+      scan = work;
+      states.delete(work.target);
+      work.limit += 300;
+      find.index = find.count;
+      markMatch(work.pending, work.count++);
+      work.pending = null;
+      updateBar(find, true);
+      frame = requestAnimationFrame(work.advance);
+    }
+    return;
+  }
   find.index = (find.index + Number(el.dataset.direction) + find.count) % find.count;
   rememberMatch(find);
   updateBar(find);
@@ -234,7 +258,7 @@ export function refreshKnowledgeFind() {
     key = JSON.stringify([find.owner, find.workspace, find.noteId, find.query, !!find.phrase]);
   const cached = states.get(target);
   if (cached?.key === key) {
-    Object.assign(find, { count: cached.count, index: Math.min(find.index || 0, Math.max(0, cached.count - 1)) });
+    Object.assign(find, { count: cached.count, more: !!cached.pending, index: Math.min(find.index || 0, Math.max(0, cached.count - 1)) });
     updateBar(find);
     reveal(find);
     return;
@@ -254,34 +278,40 @@ export function refreshKnowledgeFind() {
     'giu',
   );
   const iterator = noteMatches(target, pattern);
-  const work = { target, key, find, iterator, count: 0 };
+  const work = { target, key, find, iterator, limit: Math.max(300, Math.ceil(((find.index || 0) + 1) / 300) * 300), count: 0 };
   scan = work;
   find.count = 0;
   updateBar(find, true);
-  const advance = () => {
+  const advance = (work.advance = () => {
     if (scan !== work) return;
     if (!target.isConnected || S.ui.knowledgeFind !== find || !current(find)) return cancelScan();
     const until = performance.now() + 8;
     let done = false,
       visited = 0;
-    while (work.count < 300 && visited++ < 200 && performance.now() < until) {
+    while (visited++ < 200 && performance.now() < until) {
       const step = iterator.next();
       if (step.done) {
         done = true;
         break;
       }
+      if (step.value && work.count >= work.limit) {
+        work.pending = step.value;
+        break;
+      }
       if (step.value) markMatch(step.value, work.count++);
     }
-    if (!done && work.count < 300) frame = requestAnimationFrame(advance);
+    if (!done && !work.pending) frame = requestAnimationFrame(advance);
     else {
       find.count = work.count;
       find.index = Math.min(find.index || 0, Math.max(0, work.count - 1));
-      states.set(target, { key, count: work.count });
+      find.more = !!work.pending;
+      if (find.index) rememberMatch(find);
+      states.set(target, work.pending ? work : { key, count: work.count });
       scan = null;
       updateBar(find);
       reveal(find);
     }
-  };
+  });
   frame = requestAnimationFrame(advance);
 }
 for (const event of ['smena:upload-scope-change', 'smena:session-account-changed'])
