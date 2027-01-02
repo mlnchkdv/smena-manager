@@ -105,15 +105,33 @@ export async function findPdfPages(blob, query, signal, progress) {
   }
 }
 
-export async function renderPdfPage(blob, pageNumber, signal, { thumbnail = false, worker, onPage, onText } = {}) {
+export async function renderPdfPage(blob, pageNumber, signal, { thumbnail = false, worker, onPage, onText, owner } = {}) {
   if (onPage) performance.mark('smena:pdf:document-start');
-  const { loading } = await openPdf(blob, signal, worker);
+  const lifetime = owner?.controller.signal || signal;
+  const { loading } = owner?.pdfSession || (await openPdf(blob, lifetime, worker));
+  if (owner && !owner.pdfSession) {
+    const dispose = () => {
+      if (owner.pdfSession?.loading !== loading) return;
+      owner.pdfSession = null;
+      lifetime.removeEventListener('abort', dispose);
+      void loading
+        .destroy()
+        .catch(() => {})
+        .finally(() => worker?.destroy());
+    };
+    owner.pdfSession = { loading, dispose };
+    lifetime.addEventListener('abort', dispose, { once: true });
+    if (lifetime.aborted) dispose();
+  }
+  let source;
   let rendering;
   let canvas;
   let pageShown = false;
   const cancel = () => {
+    if (pageShown && signal.aborted && !lifetime.aborted) return;
     rendering?.cancel();
-    void loading.destroy().catch(() => {});
+    if (owner?.pdfSession?.loading === loading) owner.pdfSession.dispose();
+    else if (!owner) void loading.destroy().catch(() => {});
   };
   signal.addEventListener('abort', cancel, { once: true });
   const timer = setTimeout(cancel, 15000);
@@ -122,7 +140,7 @@ export async function renderPdfPage(blob, pageNumber, signal, { thumbnail = fals
     const pdf = await loading.promise;
     if (onPage) performance.mark('smena:pdf:document-ready');
     const page = Math.max(1, Math.min(pdf.numPages, Math.floor(pageNumber) || 1));
-    const source = await pdf.getPage(page);
+    source = await pdf.getPage(page);
     const original = source.getViewport({ scale: 1 });
     if (!Number.isFinite(original.width) || !Number.isFinite(original.height) || original.width <= 0 || original.height <= 0)
       throw new Error('Invalid page size.');
@@ -165,6 +183,8 @@ export async function renderPdfPage(blob, pageNumber, signal, { thumbnail = fals
     clearTimeout(timer);
     signal.removeEventListener('abort', cancel);
     if (canvas && !pageShown) canvas.width = canvas.height = 0;
-    await loading.destroy().catch(() => {});
+    source?.cleanup();
+    if (!owner) await loading.destroy().catch(() => {});
+    else if (!pageShown && owner.pdfSession?.loading === loading) owner.pdfSession.dispose();
   }
 }

@@ -197,7 +197,7 @@ export function ensureFilePreview(modal, refresh, { measureImage = false } = {})
         : { kind: 'error', message: policy.kind === 'pdf' ? 'PDF preview is unavailable. Download the file instead.' : error.message };
     } finally {
       // A denied or cancelled download can settle before the worker starts.
-      if (workerReady)
+      if (workerReady && !state.pdfSession)
         void workerReady.then(
           worker => worker.destroy(),
           () => {},
@@ -320,6 +320,7 @@ async function showPdfPage(modal, state, number, refresh, worker) {
   const current = () => !signal.aborted && previews.has(modal) && S.ui.modals.includes(modal) && previewScopeCurrent(state);
   await renderPdfPage(state.pdf, number, signal, {
     worker,
+    owner: state,
     onPage({ canvas, page, pages }) {
       if (!current()) return false;
       // Read before replacing the old canvas. Each page has a separate scroll key.
