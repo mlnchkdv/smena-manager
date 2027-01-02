@@ -1,4 +1,4 @@
-/* ---------- HOME ---------- */
+import { resumeBlock } from '../ui/resume-work.js';
 import { disclosureAttributes } from '../ui/disclosure.js';
 import { appLocationPath } from '../shared/app-location.js';
 import { TODAY, diffD, esc, fmtFullDate, iso, parse } from '../core/utils.js';
@@ -75,6 +75,7 @@ export function pageHome() {
     <div class="ph"><div><h1>${greet}, ${esc(S.prefs.name.split(' ')[0])}</h1><p><span class="num">${fmtFullDate(TODAY)}</span><span class="home-greeting-context"> · Here's what's happening across your workspace.</span></p></div>
       ${S.ui.currentUser?.role === 'viewer' ? '' : `<div class="acts"><button class="btn btn-secondary hide-m" data-a="invite">${ic('user-plus', 14)}Invite member</button><button class="btn btn-secondary hide-m" data-a="newProject">${ic('folder-plus', 14)}New project</button><button class="btn btn-primary" data-a="newTask" aria-label="New task">${ic('circle-check', 16)}<span class="hide-m">New task</span></button></div>`}</div>
     <div class="seg home-view-switch" role="group" aria-label="Home view"><button data-a="setHomeView" data-view="personal" aria-pressed="${personal}" class="${personal ? 'on' : ''}">My work</button><button data-a="setHomeView" data-view="team" aria-pressed="${!personal}" class="${!personal ? 'on' : ''}">Team overview</button></div>
+    ${personal ? resumeBlock() : ''}
     ${tab === 'overdue' ? '' : lateCard}
     ${tab === 'upcoming' ? '' : nextCard}
     <details class="home-team-summary" ${disclosureAttributes('home:workspace-summary')}><summary>Workspace summary</summary><div class="stats" style="margin-bottom:16px">

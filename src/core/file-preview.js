@@ -1,3 +1,4 @@
+import { rememberWork, fileVersion } from './resume-work.js';
 import { rememberBoardPage } from './board-reading.js';
 import { downloadWorkspaceFile, mediaContentUrl, getSessionGeneration, getSessionToken, getActiveWorkspace } from './api.js';
 import { S, canSee, proj } from './store.js';
@@ -340,6 +341,7 @@ async function showPdfPage(modal, state, number, refresh, worker) {
       canvas.setAttribute('translate', 'no');
       modal.preview = { kind: 'pdf', page, pages };
       rememberBoardPage(modal.boardPdfKey, page);
+      rememberWork({ kind: 'pdf', id: modal.file.id, version: fileVersion(modal.file), page });
       refresh();
       return true;
     },

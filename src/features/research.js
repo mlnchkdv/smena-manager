@@ -524,6 +524,7 @@ A.researchRemoveMetric = el => {
   saveFormDraft(m);
   render();
 };
+import { rememberWork, takeResume } from '../core/resume-work.js';
 import { decisionDraft } from '../shared/research-decision.js';
 A.researchDecision = el => {
   const m = S.ui.modals.at(-1),
@@ -552,7 +553,7 @@ A.researchDecision = el => {
   saveFormDraft(draft);
   render();
 };
-A.researchCompare = () => {
+A.researchCompare = (_el, resume) => {
   const model = state();
   const source = model.selected;
   if (!source) return;
@@ -572,7 +573,12 @@ A.researchCompare = () => {
     generation: getSessionGeneration(),
     render: (m, H) => H(rw('Compare runs', 'Сравнение запусков')) + researchComparisonHtml(m),
   };
+  if (resume?.runs) {
+    m.ids = resume.runs.map(r => r.id);
+    m.baseline = null;
+  }
   openModal(m);
+  if (resume?.runs) loadComparisonRecords(m);
   void loadComparisonRuns(m);
 };
 async function loadComparisonRuns(m) {
@@ -603,7 +609,18 @@ async function loadComparisonRuns(m) {
     if (S.ui.modals.includes(m) && m.generation === getSessionGeneration()) render();
   }
 }
+function rememberComparison(m) {
+  if (
+    m.generation !== getSessionGeneration() ||
+    !S.ui.modals.includes(m) ||
+    m.ids.length < 2 ||
+    !m.ids.every(id => m.records.get(id)?.data.state === 'completed')
+  )
+    return;
+  rememberWork({ kind: 'comparison', id: m.ids[0], project: m.project, runs: m.ids.map(id => ({ id, revision: m.records.get(id).revision })) });
+}
 function loadComparisonRecords(m) {
+  rememberComparison(m);
   if (m.ids.length < 2) return;
   for (const id of m.ids) {
     if (m.records.has(id) || m.requests.has(id)) continue;
@@ -615,6 +632,7 @@ function loadComparisonRecords(m) {
       })
       .finally(() => {
         m.requests.delete(id);
+        rememberComparison(m);
         if (S.ui.modals.includes(m) && m.generation === getSessionGeneration()) render();
       });
   }
@@ -912,6 +930,8 @@ async function loadResearchRecord(model, id) {
       model.related = result.related || [];
       model.runOverview = result.runOverview;
       if (model.catalog) model.catalog.canReview = result.canReview;
+      const resume = takeResume('comparison', id);
+      if (resume && resume.project === model.project && !S.ui.modals.length) A.researchCompare(null, resume);
     }
   } catch (error) {
     if (current()) model.recordError = { id, message: researchFailure(error) };

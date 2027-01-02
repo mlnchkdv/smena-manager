@@ -879,10 +879,13 @@ function refitLocatedCard(owner, el) {
   Object.assign(owner, camera);
   return true;
 }
+import { takeResume, rememberWork, boardVersion } from '../core/resume-work.js';
 function focusWhiteboardCard(id) {
   const node = visibleBoard().nodes.find(node => node.id === id);
   const camera = cardCamera(node, document.querySelector('.whiteboard-viewport'));
   if (!camera) return;
+  const board = current();
+  if (board && S.ui.route === 'whiteboard' && node?.type === 'group') rememberWork({ kind: 'frame', id: board.id, node: id, version: boardVersion(board) });
   Object.assign(whiteboardState(), camera, { fit: false, autoFit: false, locatedCard: id });
   paintView(true);
   return true;
@@ -1903,6 +1906,13 @@ export function mountProjectWhiteboard() {
   syncWhiteboardPreviews();
   mountWhiteboardLayerDrag(document.querySelector('[data-whiteboard-layers]'), dropWhiteboardLayer);
   const next = document.querySelector('.whiteboard-viewport');
+  if (next && current()) {
+    const entry = takeResume('frame', current().id);
+    if (entry)
+      requestAnimationFrame(() => {
+        if (current()?.id === entry.id && boardVersion(current()) === entry.version) focusWhiteboardCard(entry.node);
+      });
+  }
   if (next !== viewport) {
     stopSpacePan();
     const owner = next && whiteboardState();
