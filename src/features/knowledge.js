@@ -760,7 +760,7 @@ document.addEventListener('dragleave', event => {
   const target = event.target.closest?.('.knowledge-drop-target');
   if (target && !target.contains(event.relatedTarget)) target.classList.remove('knowledge-drop-target');
 });
-document.addEventListener('drop', event => {
+document.addEventListener('drop', async event => {
   const target = event.target.closest?.('[data-a="setKnowledgeFolder"]');
   if (!target || !dragged) return;
   event.preventDefault();
@@ -770,6 +770,16 @@ document.addEventListener('drop', event => {
   dragged = null;
   clearKnowledgeDropMarks();
   if (knowledgeEditBlocked() || item.owner !== S.ui.currentUser?.id || item.workspace !== D().ws?.id) return;
+  if (
+    parent !== 'root' &&
+    !(await confirmDestination(
+      parent,
+      null,
+      item.ids?.length || 1,
+      () => !knowledgeEditBlocked() && item.owner === S.ui.currentUser?.id && item.workspace === D().ws?.id && S.ui.route === 'knowledge',
+    ))
+  )
+    return;
   let moved = false;
   mutate(() => {
     if (item.kind === 'folder') {

@@ -254,7 +254,7 @@ A.runKnowledgeQueue = async () => {
   S.ui.atomicOperation = true;
   render();
   try {
-    if (m.folderId && !m.job && !(await confirmDestination(m.folderId, null, m.review.entries.length, () => current() === m))) return;
+    if (m.folderId && !m.job && !(await confirmDestination(m.folderId, null, m.review.entries.length, () => current() === m, 'import'))) return;
     if (!workspaceSyncIsClean(S.data)) {
       save();
       await queueWorkspaceSync(S.data);

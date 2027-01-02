@@ -467,10 +467,20 @@ A.collectExistingFolderFiles = () => {
   S.ui.fileSelection = [];
   A.openFileFolder({ dataset: { project: project.id, folder: '' } });
 };
-A.moveCollectedFolderFiles = () => {
+A.moveCollectedFolderFiles = async () => {
   const target = collectTarget(),
     ids = [...(S.ui.fileSelection || [])];
   if (!target || !ids.length) return;
+  if (
+    target.folder &&
+    !(await confirmDestination(
+      target.folder,
+      target.project,
+      ids.length,
+      () => collectTarget() === target && JSON.stringify(ids) === JSON.stringify(S.ui.fileSelection),
+    ))
+  )
+    return;
   if (!change(() => moveFilesToFolder(D(), ids, target.project, target.folder, S.ui.currentUser?.role))) return;
   S.ui.fileCollectDestination = null;
   S.ui.fileSelection = [];

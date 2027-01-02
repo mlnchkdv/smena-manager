@@ -21,6 +21,25 @@
   padding-top: 10dvh;
   overflow-y: auto;
 }
+.destination-consent {
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface, Canvas);
+  color: var(--text, CanvasText);
+  margin: auto;
+}
+.destination-consent::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+.destination-consent .btn {
+  width: 100%;
+  margin-top: 10px;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
 .modal {
   width: 100%;
   max-width: 560px;

@@ -142,6 +142,52 @@ function acceptPublic(count) {
           '), including subfolder contents. Continue? Cancel to choose a different folder.',
   );
 }
+async function folderPrompt(count, operation) {
+  if (typeof HTMLDialogElement === 'undefined') return acceptPublic(count);
+  const ru = document.documentElement.lang.startsWith('ru');
+  const dialog = document.createElement('dialog');
+  dialog.className = 'destination-consent';
+  dialog.setAttribute('aria-labelledby', 'destination-warning');
+  const message = document.createElement('p');
+  message.id = 'destination-warning';
+  message.textContent = ru
+    ? 'Любой, у кого есть ссылка на эту или родительскую папку, сможет открыть добавленные материалы, включая содержимое вложенных папок. Выбрано объектов — ' +
+      count
+    : 'Anyone with a link to this folder or a parent folder can open these items, including subfolder contents. Selected items — ' + count;
+  const cancel = document.createElement('button');
+  cancel.className = 'btn btn-secondary';
+  cancel.autofocus = true;
+  cancel.textContent = ru ? 'Выбрать другую папку' : 'Choose another folder';
+  const ok = document.createElement('button');
+  ok.className = 'btn btn-primary';
+  ok.textContent =
+    operation === 'upload'
+      ? ru
+        ? 'Загрузить и открыть доступ'
+        : 'Upload and share'
+      : operation === 'import'
+        ? ru
+          ? 'Импортировать и открыть доступ'
+          : 'Import and share'
+        : ru
+          ? 'Перенести и открыть доступ'
+          : 'Move and share';
+  dialog.append(message, cancel, ok);
+  document.body.append(dialog);
+  return new Promise(resolve => {
+    const dismiss = () => dialog.close('cancel');
+    cancel.onclick = dismiss;
+    ok.onclick = () => dialog.close('share');
+    dialog.onkeydown = event => event.stopPropagation();
+    window.addEventListener('smena:upload-scope-change', dismiss);
+    dialog.onclose = () => {
+      window.removeEventListener('smena:upload-scope-change', dismiss);
+      dialog.remove();
+      resolve(dialog.returnValue === 'share');
+    };
+    dialog.showModal();
+  });
+}
 export async function confirmDestination(targetId, projectId, count, current, operation = 'move') {
   if (!targetId) return { proof: null };
   const query = new URLSearchParams({ kind: projectId ? 'file-folder' : 'note-folder', targetId });
@@ -158,8 +204,8 @@ export async function confirmDestination(targetId, projectId, count, current, op
       );
     return null;
   }
-  if (!current() || (result.proof && !acceptPublic(count))) return null;
-  if (result.proof && operation === 'move') moveProofs.set(targetId, { ...result, generation: sessionGeneration, expires: Date.now() + 60000 });
+  if (!current() || (result.proof && (!(await folderPrompt(count, operation)) || !current()))) return null;
+  if (result.proof && operation !== 'upload') moveProofs.set(targetId, { ...result, generation: sessionGeneration, expires: Date.now() + 60000 });
   return result;
 }
 async function request(path, options = {}, authenticated = false) {
